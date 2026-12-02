@@ -1,13 +1,22 @@
 ﻿package org.churchpresenter.server
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.churchpresenter.settings.ClientPlaybackSettings
 import org.churchpresenter.settings.utils.Constants
+
+/** How long the operator has to answer a pending client-playback claim on the desktop. */
+private const val PLAYBACK_CLAIM_TIMEOUT_MS = 5_000L
+
+/** What the server did with a client's request to be the one driving the module. */
+internal enum class PlaybackClaimDecision { CLAIMED, WAITING }
 
 fun CompanionServer.updateClientPlaybackSettings(settings: ClientPlaybackSettings) {
     clientPlaybackEnabled = settings.enabled
     clientPlaybackModule = settings.module
     if (!settings.enabled) {
         activePlaybackClientId = null
+        _playbackClaim.value = null
         updatePlaybackState(PlaybackStateDto())
     }
 }
@@ -33,4 +42,43 @@ internal fun CompanionServer.claimPlaybackController(clientId: String): Boolean 
         return true
     }
     return false
+}
+
+/**
+ * A client asks to be the one device driving the module.
+ *
+ * When the desk is not presenting, the claim is granted at once. When it is, the server is the only
+ * one that decides: the operator is asked on the desktop and, if nobody answers within five seconds,
+ * the claim is granted anyway. The client only ever waits for the server to answer.
+ */
+internal fun CompanionServer.requestPlaybackClaim(clientId: String): PlaybackClaimDecision {
+    if (!presentationIsLive) {
+        claimPlaybackController(clientId)
+        announcePlaybackClaim(clientId)
+        return PlaybackClaimDecision.CLAIMED
+    }
+    _playbackClaim.value = PlaybackClaimRequest(clientId = clientId)
+    broadcast(WebSocketMessage(type = Constants.WS_EVENT_PLAYBACK_WAITING, payload = ""))
+    scope.launch {
+        delay(PLAYBACK_CLAIM_TIMEOUT_MS)
+        if (_playbackClaim.value?.clientId == clientId) resolvePlaybackClaim(accepted = true)
+    }
+    return PlaybackClaimDecision.WAITING
+}
+
+/** The operator's answer on the desktop; a timeout answers "yes", so the client takes over. */
+fun CompanionServer.resolvePlaybackClaim(accepted: Boolean) {
+    val claim = _playbackClaim.value ?: return
+    _playbackClaim.value = null
+    if (accepted) {
+        claimPlaybackController(claim.clientId)
+        announcePlaybackClaim(claim.clientId)
+    } else {
+        broadcast(WebSocketMessage(type = Constants.WS_EVENT_PLAYBACK_DENIED, payload = ""))
+    }
+}
+
+private fun CompanionServer.announcePlaybackClaim(clientId: String) {
+    updatePlaybackState(_playbackState.value.copy(deviceId = clientId))
+    broadcast(WebSocketMessage(type = Constants.WS_EVENT_PLAYBACK_CLAIMED, payload = ""))
 }

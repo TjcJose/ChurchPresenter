@@ -220,6 +220,10 @@ class CompanionServer(
     internal val _playbackState = MutableStateFlow(PlaybackStateDto())
     val playbackState: StateFlow<PlaybackStateDto> = _playbackState.asStateFlow()
 
+    /** A claim awaiting the operator's decision on the desktop; null when none is pending. */
+    internal val _playbackClaim = MutableStateFlow<PlaybackClaimRequest?>(null)
+    val playbackClaimRequests: StateFlow<PlaybackClaimRequest?> = _playbackClaim.asStateFlow()
+
     /**
      * How long a song typically runs here, from the app's duration log; null for one never measured.
      * Set by the app once the log exists; the server itself keeps no durations.

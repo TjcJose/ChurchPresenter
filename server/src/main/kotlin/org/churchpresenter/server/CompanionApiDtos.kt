@@ -693,3 +693,10 @@ data class HymnAudioRequest(
     val command: String,
     val positionMs: Long? = null,
 )
+
+/** A client asking to be the one device driving the module. */
+@Serializable
+data class PlaybackClaimRequest(
+    val clientId: String = "",
+    val module: String = Constants.CLIENT_PLAYBACK_MODULE_HYMN,
+)

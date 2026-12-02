@@ -371,6 +371,9 @@ object Constants {
     const val WS_EVENT_MEDIA_STATE_CHANGED                = "media_state_changed"
     const val WS_EVENT_HYMNS_UPDATED                      = "hymns_updated"
     const val WS_EVENT_PLAYBACK_CHANGED                   = "playback_changed"
+    const val WS_EVENT_PLAYBACK_WAITING                   = "playback_waiting"
+    const val WS_EVENT_PLAYBACK_CLAIMED                   = "playback_claimed"
+    const val WS_EVENT_PLAYBACK_DENIED                    = "playback_denied"
 
     // WebSocket command types (client → server)
     const val WS_CMD_SELECT_SONG            = "select_song"
@@ -392,6 +395,7 @@ object Constants {
     const val WS_CMD_HYMN_PLAY              = "hymn_play"
     const val WS_CMD_HYMN_AUDIO             = "hymn_audio"
     const val WS_CMD_HYMN_STOP              = "hymn_stop"
+    const val WS_CMD_HYMN_CLAIM             = "hymn_claim"
 
     /** ID-less navigation commands — operate on whatever the primary currently has live, since a
      *  Controller has no way to learn the primary's internally-assigned folderId/presentationId

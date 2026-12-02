@@ -37,6 +37,7 @@ internal suspend fun DefaultWebSocketServerSession.handleWsCommand(
         propCommand(msg, server, json, scope) -> Unit
         macroCommand(msg, server, json, scope) -> Unit
         scheduleCommand(msg, server, wsClientId, json, scope) -> Unit
+        hymnClaimCommand(msg, server, wsClientId, json) -> Unit
         hymnCommand(msg, server, wsClientId, json, scope) -> Unit
         else -> sendCommandAck(msg.commandId, ok = false, reason = "unknown_command", json = json)
     }
@@ -280,6 +281,32 @@ internal fun requestedIndex(payload: String, json: Json): Int? =
     runCatching { json.parseToJsonElement(payload).jsonObject["index"]?.jsonPrimitive?.intOrNull }
         .getOrNull()
         ?.takeIf { it >= 0 }
+
+/** A client asks to drive the module; the server answers at once or asks the operator on the desk. */
+private suspend fun DefaultWebSocketServerSession.hymnClaimCommand(
+    msg: WebSocketMessage,
+    server: CompanionServer,
+    wsClientId: String,
+    json: Json,
+): Boolean {
+    if (msg.type != Constants.WS_CMD_HYMN_CLAIM) return false
+    if (!server.clientPlaybackEnabled || server.clientPlaybackModule != Constants.CLIENT_PLAYBACK_MODULE_HYMN) {
+        sendCommandAck(msg.commandId, ok = false, reason = "playback_disabled", json = json)
+        return true
+    }
+    if (!server.permits(wsClientId, DevicePermission.CONTROL_PLAYBACK)) {
+        sendCommandAck(msg.commandId, ok = false, reason = "not_permitted", json = json)
+        return true
+    }
+    val decision = server.requestPlaybackClaim(wsClientId)
+    sendCommandAck(
+        msg.commandId,
+        ok = true,
+        reason = if (decision == PlaybackClaimDecision.CLAIMED) "claimed" else "waiting",
+        json = json,
+    )
+    return true
+}
 
 private suspend fun DefaultWebSocketServerSession.hymnCommand(
     msg: WebSocketMessage,

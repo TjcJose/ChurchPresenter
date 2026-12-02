@@ -24,6 +24,16 @@ import org.churchpresenter.core.models.songs.SongItem
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import org.churchpresenter.server.resolvePlaybackClaim
+import org.churchpresenter.strings.generated.resources.Res
+import org.churchpresenter.strings.generated.resources.playback_claim_message
+import org.churchpresenter.strings.generated.resources.playback_claim_no
+import org.churchpresenter.strings.generated.resources.playback_claim_title
+import org.churchpresenter.strings.generated.resources.playback_claim_yes
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.launch
@@ -194,8 +204,31 @@ internal fun MainWindowScope.MainDesktopHost() {
                 playback = playbackCommands(),
                 signage = root.signageTabInput(),
             )
+            PlaybackClaimDialog()
         }
     }
+}
+
+/** The operator's 5-second answer when a client asks to drive the live Hymn playback. */
+@Composable
+private fun MainWindowScope.PlaybackClaimDialog() = with(root) {
+    val claim by companionServer.playbackClaimRequests.collectAsState()
+    if (claim == null) return@with
+    AlertDialog(
+        onDismissRequest = { companionServer.resolvePlaybackClaim(accepted = false) },
+        title = { Text(stringResource(Res.string.playback_claim_title)) },
+        text = { Text(stringResource(Res.string.playback_claim_message)) },
+        confirmButton = {
+            TextButton(onClick = { companionServer.resolvePlaybackClaim(accepted = true) }) {
+                Text(stringResource(Res.string.playback_claim_yes))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { companionServer.resolvePlaybackClaim(accepted = false) }) {
+                Text(stringResource(Res.string.playback_claim_no))
+            }
+        },
+    )
 }
 
 private fun MainWindowScope.liveOutputCallbacks(): LiveOutputCallbacks = with(root) {
