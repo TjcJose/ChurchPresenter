@@ -37,6 +37,9 @@ internal fun AppRootState.SettingsDrivenEffects() {
     LaunchedEffect(appSettings.atemSettings) {
         presenterManager.setAtemRenderSettings(appSettings.atemSettings)
     }
+    LaunchedEffect(appSettings.projectionSettings.restorePresentationOnClear) {
+        presenterManager.presentationRestoreEnabled = appSettings.projectionSettings.restorePresentationOnClear
+    }
     LaunchedEffect(appSettings.bibleEngineSettings.helpDevMode) {
         sttManager.helpDevModeEnabled = appSettings.bibleEngineSettings.helpDevMode
     }

@@ -312,7 +312,7 @@ private fun demoSchedule(actions: ScheduleActions) {
     actions.addMedia(File(LIBRARY, "Media/Welcome Loop.mp4").absolutePath, "Welcome Loop", "video", "")
     actions.addSong(320, "Come Thou Fount Of Every Blessing", "Hymnal", "song-320")
     actions.addSong(12, "Amazing Grace", "Hymnal", "song-12")
-    actions.addPresentation(File(LIBRARY, "Decks/Sermon.pdf").absolutePath, "Sermon", 6, "pdf")
+    actions.addPresentation(File(LIBRARY, "Decks/Sermon.pdf").absolutePath, "Sermon", 6, "pdf", "")
     actions.addPicture(File(LIBRARY, "Gallery").absolutePath, "Gallery", 12)
     actions.addAnnouncement(
         ScheduleItem.AnnouncementItem(id = "ann-1", text = "Fellowship lunch in the hall after the service"),

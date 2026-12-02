@@ -80,6 +80,14 @@ internal class LiveSlidesState(private val context: PresenterContext) : LiveSlid
     }
 
     override fun setLiveSlide(fileName: String?, index: Int) {
+        // A different deck is another item covering the presentation, not a step in it. This runs
+        // before the new slide's bitmaps arrive, so the old one is still intact when it is held.
+        val previous = _liveSlide.value
+        if (context.slideMode.value == Presenting.PRESENTATION &&
+            previous != null && previous.fileName != fileName
+        ) {
+            context.suspendPresentationForNewSlide()
+        }
         _liveSlide.value = LiveSlide(fileName, index)
         if (context.slideMode.value == Presenting.PRESENTATION) context.notify(Presenting.PRESENTATION)
     }

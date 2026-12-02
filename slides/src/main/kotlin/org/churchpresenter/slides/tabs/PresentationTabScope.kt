@@ -1,7 +1,6 @@
 package org.churchpresenter.slides.tabs
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -241,8 +240,8 @@ fun PresentationLiveSlideEffect(viewModel: PresentationViewModel, presenterManag
                     }
                 }
             }
-            manager.setSelectedSlide(bitmap)
             manager.setLiveSlide(viewModel.selectedPresentation?.name, idx)
+            manager.setSelectedSlide(bitmap)
             manager.setNextSlide(nextBitmap)
             manager.setPresenterNotes(viewModel.slideNotes.getOrElse(idx) { "" })
             // Animated playback: point the player at the new slide (no-op → static path

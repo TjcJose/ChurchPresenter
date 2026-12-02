@@ -61,6 +61,34 @@ internal class PresentationPlaybackState(private val context: PresenterContext) 
 
     internal var presentationPlayer: PresentationPlayer? = null
 
+    /**
+     * The player of a presentation held under other content. It is kept, not closed, so its build
+     * step survives; only one presentation is held at a time.
+     */
+    internal var suspendedPlayer: PresentationPlayer? = null
+
+    /** Parks the current player until [resumeSuspended], closing any older held one. */
+    internal fun suspendPlayback() {
+        suspendedPlayer?.close()
+        suspendedPlayer = presentationPlayer
+        presentationPlayer = null
+        _presentationFrame.value = null
+    }
+
+    /** Brings the held player back, with its last frame, closing whatever replaced it. */
+    internal fun resumeSuspended(frame: PresentationFrame?) {
+        presentationPlayer?.close()
+        presentationPlayer = suspendedPlayer
+        suspendedPlayer = null
+        _presentationFrame.value = frame
+    }
+
+    /** Lets go of a held presentation, e.g. when the restore setting is turned off. */
+    internal fun discardSuspendedPlayback() {
+        suspendedPlayer?.close()
+        suspendedPlayer = null
+    }
+
     override fun presentationShowSlide(deck: Deck, slideIndex: Int, enterAtLastStep: Boolean) {
         val deckIsAnimated = deck.slides.any { it.timeline != null || it.transition != null }
         if (!deckIsAnimated) {

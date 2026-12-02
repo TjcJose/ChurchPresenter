@@ -349,7 +349,10 @@ fun ProjectionSettingsTab(
     // ── Card 3: Camera Capture ───────────────────────────────────────────────
     FfmpegCard(settings = settings, onSettingsChange = onSettingsChange, onProbe = ffmpegProbe)
 
-    // ── Card 4: Window Position ──────────────────────────────────────────────
+    // ── Card 4: Presentation restore ────────────────────────────────────────
+    PresentationRestoreSection(proj, onSettingsChange)
+
+    // ── Card 5: Window Position ──────────────────────────────────────────────
     WindowPositionCard(proj, windowMockAspect, onSettingsChange)
     }
     SettingsScrollbar(scrollState)

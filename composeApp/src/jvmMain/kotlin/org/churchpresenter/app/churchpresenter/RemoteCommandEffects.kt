@@ -171,8 +171,8 @@ private fun RemotePresentationEffects(
                 )
                 // The slide's file is gone from the cache: leave what is on the output alone.
                 if (bitmap == null) return@collect
-                presenterManager.setSelectedSlide(bitmap)
                 presenterManager.setLiveSlide(presentationViewModel.selectedPresentation?.name, index)
+                presenterManager.setSelectedSlide(bitmap)
                 presenterManager.setNextSlide(nextBitmap)
                 presenterManager.setPresenterNotes(presenterNotesAt(presentationViewModel.slideNotes, index))
                 if (shouldTakePresentationLive(presenterManager.slideContent.value)) {

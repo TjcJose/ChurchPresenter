@@ -56,7 +56,7 @@ class ProjectionSettingsTabBrowserSourceTest {
     }
 
     private fun ComposeUiTest.enabledSwitch(): SemanticsNodeInteraction =
-        onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+        onNodeWithText("Enabled")
 
     private fun ComposeUiTest.apiKeyCheckbox(): SemanticsNodeInteraction =
         onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))

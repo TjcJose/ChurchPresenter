@@ -66,6 +66,16 @@ class PresenterManager private constructor(
     /** A manager whose web page is [web], made over [context]: how a test opens an off-screen page. */
     internal constructor(context: PresenterContext, web: LiveWebState) : this(true, context, web = web)
 
+    /** What a Clear brings back when other content covered a presentation -- see [PresentationRestoreState]. */
+    internal val presentationRestore = PresentationRestoreState(this, context, slides, playback)
+
+    /** Whether Clear restores a presentation covered by other content instead of blanking the display. */
+    var presentationRestoreEnabled: Boolean
+        get() = presentationRestore.enabled
+        set(value) {
+            presentationRestore.enabled = value
+        }
+
     init {
         context.notify = { source -> onLiveStateChanged?.invoke(this, source) }
         context.setPresentingMode = ::setPresentingMode
@@ -73,6 +83,7 @@ class PresenterManager private constructor(
         context.onOverlaysDropped = { dropped ->
             if (Presenting.ANNOUNCEMENTS in dropped) announcements.forgetAnnouncementText()
         }
+        context.suspendPresentationForNewSlide = { presentationRestore.suspend() }
     }
 
     /** The song page the last [setLyricSection] put out -- see [SongPage]. */
@@ -224,6 +235,16 @@ class PresenterManager private constructor(
 
     /** Puts [mode] on the slide layers, leaving the overlays as they are, and records [lastLive]. */
     internal fun putSlide(mode: Presenting, lastLive: Presenting) {
+        // Hold the presentation before the mode changes: from here the old slide's fields and player
+        // are about to be released or overwritten. A clear (NONE) is a deliberate exit, not a cover.
+        if (context.slideMode.value == Presenting.PRESENTATION &&
+            mode != Presenting.PRESENTATION && mode != Presenting.NONE
+        ) {
+            presentationRestore.suspend()
+        }
+        // Anything that blacks the display directly (Q&A ending, a preview being emptied) is a
+        // deliberate exit: a presentation held under earlier content must not reappear later.
+        if (mode == Presenting.NONE) presentationRestore.drop()
         context.lastLive.value = lastLive
         if (context.slideMode.value != mode) {
             CrashReporter.setTag("presenting", mode.name)

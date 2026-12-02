@@ -57,6 +57,13 @@ internal class PresenterContext {
     /** Told which overlays [setOverlays] took down, so what they leave behind can be let go. */
     var onOverlaysDropped: (Set<Presenting>) -> Unit = {}
 
+    /**
+     * Called before another deck's slide overwrites the one currently live, so the presentation
+     * underneath can be held for the next Clear. The check belongs here because [LiveSlidesState]
+     * sees the new file name before any of the old slide's bitmaps are replaced.
+     */
+    var suspendPresentationForNewSlide: () -> Unit = {}
+
     /** Puts [next] up as the overlays, telling [onOverlaysDropped] which of the old ones went. */
     fun setOverlays(next: Set<Presenting>) {
         val dropped = overlays.value - next

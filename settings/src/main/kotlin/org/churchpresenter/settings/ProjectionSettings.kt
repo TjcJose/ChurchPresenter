@@ -121,6 +121,9 @@ data class ProjectionSettings(
     // announcement's last loop -- clear the whole display (on, as it always did) or take down only
     // that overlay and leave the slide under it.
     val overlayEndClearsDisplay: Boolean = true,
+    // When other content covers a presentation, Clear/Esc brings the same slide and animation step
+    // back, and only a second Clear blacks the display. On, as the new behaviour should be.
+    val restorePresentationOnClear: Boolean = true,
     // Preview mode: a new passage, song, picture, presentation, lower third or announcement is cued
     // on Preview and goes on air with Take, rather than going live straight away. Off, as it
     // always was.

@@ -1987,6 +1987,8 @@
     <string name="offscreen_web_hint">Websites play at full frame rate on every output and preview. Turn off to use the older windowed browser. Restart to apply.</string>
     <string name="overlay_end_clears_display">Clear the screen when a lower third or announcement ends</string>
     <string name="overlay_end_clears_display_hint">When a lower third or announcement finishes on its own, clear everything. Turn off to take down only the lower third or announcement; outputs that show it over the content keep the song, verse or slide under it</string>
+    <string name="restore_presentation_on_clear">Restore the presentation on Clear</string>
+    <string name="restore_presentation_on_clear_hint">When a passage, song, picture, video, lower third or another presentation covers a presentation, Clear or Esc brings back the same slide and animation step. Clear again for a black screen</string>
     <string name="preview_mode">Preview mode</string>
     <string name="preview_mode_hint">Going live with a new passage, song, picture, presentation, lower third or announcement cues it on Preview first; Take puts it on air. Stepping through what is already on air still goes straight out</string>
     <string name="output_guard">Output guard</string>

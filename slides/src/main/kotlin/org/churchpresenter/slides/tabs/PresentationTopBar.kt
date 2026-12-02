@@ -229,8 +229,8 @@ internal fun PresentationTabScope.goLive(viewModel: PresentationViewModel, prese
                 }
             }
         }
-        presenterManager.setSelectedSlide(bitmap)
         presenterManager.setLiveSlide(viewModel.selectedPresentation?.name, idx)
+        presenterManager.setSelectedSlide(bitmap)
         presenterManager.setNextSlide(nextBitmap)
         presenterManager.setPresenterNotes(viewModel.slideNotes.getOrElse(idx) { "" })
     }

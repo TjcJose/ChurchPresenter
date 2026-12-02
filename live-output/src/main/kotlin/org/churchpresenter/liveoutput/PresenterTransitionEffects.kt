@@ -229,6 +229,10 @@ private suspend fun animateSlideChange(
     transitionDuration: Int,
 ) {
         val current = presenterManager.displayedSlide.value
+        // Restoring a covered slide writes the displayed bitmap back before the selected one, so
+        // this effect sees the same bitmap on both sides. Animating that would fade a slide out and
+        // straight back in — the flash a Clear-to-restore must not have.
+        if (current == selectedSlide) return
         when {
             current == null || animationType == AnimationType.NONE -> {
                 presenterManager.setDisplayedSlide(selectedSlide)
@@ -339,21 +343,24 @@ private suspend fun clearDisplay(
 ) {
     val mode = presenterManager.slideContent.value
     val modeIsLocked = isAnyScreenLockedTo(presenterManager.screenLocks.value, mode)
+    // A presentation coming back cuts straight to its held frame: fading the covering content first
+    // would blank the output and read as a flash just before the slide reappears.
+    val restoringPresentation = presenterManager.presentationRestore.willRestoreOnClear()
     // A title slide playing its own Lottie leaves by that Lottie's way out, and nothing else fades.
-    if (!modeIsLocked && presenterManager.playTitleSlideOut(titleTemplate)) {
-        presenterManager.setPresentingMode(Presenting.NONE)
+    if (!restoringPresentation && !modeIsLocked && presenterManager.playTitleSlideOut(titleTemplate)) {
+        finishClear(presenterManager)
         return
     }
     // The fade is one clock for every output, so it follows the profile the main window does.
     val operatorBible = appSettings.operatorBibleSettings()
     val operatorSongs = appSettings.operatorSongSettings()
-    if (template != null && !modeIsLocked) {
+    if (!restoringPresentation && template != null && !modeIsLocked) {
         presenterManager.runBandPhase(
             BibleBandPhase.EXIT,
             template.segmentMs(BibleLottieTemplate.SEGMENT_TEXT_OUT, BibleLottieTemplate.SEGMENT_BG_OUT),
         )
         presenterManager.setLottieBandClock(BibleBandClock(BibleBandPhase.IDLE, 0f))
-    } else if (shouldFadeOnClear(mode, modeIsLocked, operatorBible, operatorSongs)) {
+    } else if (!restoringPresentation && shouldFadeOnClear(mode, modeIsLocked, operatorBible, operatorSongs)) {
         val duration = fadeOutDuration(mode, operatorBible, operatorSongs)
         val anim = Animatable(1f)
         anim.animateTo(0f, tween(durationMillis = duration)) {
@@ -364,5 +371,12 @@ private suspend fun clearDisplay(
             }
         }
     }
-    presenterManager.setPresentingMode(Presenting.NONE)
+    finishClear(presenterManager)
+}
+
+/** A Clear with a presentation under it returns to that slide; otherwise it blacks the display. */
+private fun finishClear(presenterManager: PresenterManager) {
+    if (!presenterManager.presentationRestore.restore()) {
+        presenterManager.setPresentingMode(Presenting.NONE)
+    }
 }

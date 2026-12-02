@@ -37,8 +37,9 @@ internal suspend fun pushPresentationSlideIfLive(
     )
     // The slide's file is gone from the cache: leave what is on the output alone.
     if (bitmap == null) return
-    presenterManager.setSelectedSlide(bitmap)
+    // Name the source before its bitmap arrives: a different deck covers the one on air.
     presenterManager.setLiveSlide(presentation.presentationName, index)
+    presenterManager.setSelectedSlide(bitmap)
     presenterManager.setNextSlide(nextBitmap)
     presenterManager.setPresenterNotes(presenterNotesAt(presentation.slideNotes, index))
     // Keep animated playback in sync (or cleared) so a stale animated frame from a

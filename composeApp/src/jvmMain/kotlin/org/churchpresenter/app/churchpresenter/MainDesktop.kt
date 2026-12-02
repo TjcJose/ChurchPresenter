@@ -108,7 +108,7 @@ fun MainDesktop(
     val scope = remember(
         hostWindow, appSettings, livePreviewAppSettings, activeQuickBackground, onQuickBackgroundPicked,
         presenterManager, statisticsManager, verseSequenceLog, live, service, publish, flows, link, web, onShowSettings,
-        onShowBackgroundSettings, onShowBibleSettings,onSettingsChange, theme, qaManager, onOpenLottieGen, sttManager,
+        onShowBackgroundSettings, onShowBibleSettings, onSettingsChange, theme, qaManager, onOpenLottieGen, sttManager,
         dialogDismissSignal, companionSatelliteViewModel, onRequestDeveloperMenuUnlock, signage, owned
     ) {
         MainDesktopScope(

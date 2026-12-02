@@ -93,6 +93,7 @@ internal class AppRootState(
     // Decided at construction so hidden outputs never open and then close again.
     val presenterManager =
         PresenterManager(showPresenterWindowInitially = !appSettings.projectionSettings.startOutputsHidden)
+            .apply { presentationRestoreEnabled = appSettings.projectionSettings.restorePresentationOnClear }
 
     // How long each thing actually stays on screen, kept beside the calendar it informs.
     val liveDurationLog = LiveDurationLog(File(AppDataDir.resolve(), "durations.json")).also { log ->

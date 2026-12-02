@@ -563,8 +563,8 @@ private fun hymnGoLiveAtSlide(
         val next = nextIndex
             ?.let { slidesViewModel.slideFiles.getOrNull(it) }
             ?.let { file -> withContext(Dispatchers.IO) { decodeSlide(file) } }
-        presenterManager.setSelectedSlide(current)
         presenterManager.setLiveSlide(slidesViewModel.selectedPresentation?.name, index)
+        presenterManager.setSelectedSlide(current)
         if (next != null) {
             presenterManager.setNextSlide(next)
         } else {

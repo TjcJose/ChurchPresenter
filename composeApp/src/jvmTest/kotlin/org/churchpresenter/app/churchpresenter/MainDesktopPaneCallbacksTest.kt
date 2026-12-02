@@ -99,7 +99,7 @@ class MainDesktopPaneCallbacksTest : MainDesktopComposeHarness() {
             actions.addSong(1, "A Test Song", "Hymnal", "Hymnal::1")
             actions.addBibleVerse("John", 3, 16, "For God so loved", "", 43)
             actions.addPicture(folder.absolutePath, "Pictures", 3)
-            actions.addPresentation(File(dir, "deck.pptx").absolutePath, "deck", 0, "pptx")
+            actions.addPresentation(File(dir, "deck.pptx").absolutePath, "deck", 0, "pptx", "")
             actions.addMedia(File(dir, "clip.mp4").toURI().toString(), "Clip", "local", "")
             actions.addLowerThird("pastor", "Pastor", false, 0)
             actions.addWebsite("http://example.invalid", "A Site")

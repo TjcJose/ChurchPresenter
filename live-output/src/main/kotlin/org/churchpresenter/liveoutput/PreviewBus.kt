@@ -249,8 +249,9 @@ private fun putOnAir(mode: Presenting, from: PresenterManager, to: PresenterMana
             to.setSelectedVerses(from.selectedVerses.value)
         }
         Presenting.PRESENTATION -> {
-            to.setSelectedSlide(from.selectedSlide.value)
+            // Name the deck before its bitmap so a new source covers, rather than replaces, the old.
             from.liveSlide.value?.let { to.setLiveSlide(it.fileName, it.index) }
+            to.setSelectedSlide(from.selectedSlide.value)
             to.setNextSlide(from.nextSlide.value)
             to.setPresenterNotes(from.presenterNotes.value)
         }
