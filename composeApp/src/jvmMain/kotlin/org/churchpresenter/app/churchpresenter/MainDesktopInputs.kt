@@ -6,6 +6,11 @@ import org.churchpresenter.app.churchpresenter.remote.RemoteSongSelection
 import kotlinx.coroutines.flow.Flow
 import org.churchpresenter.sharedui.models.Tabs
 import org.churchpresenter.sharedui.models.Presenting
+import org.churchpresenter.server.HymnAudioRequest
+import org.churchpresenter.server.HymnDto
+import org.churchpresenter.server.HymnPlayRequest
+import org.churchpresenter.server.HymnSelectRequest
+import org.churchpresenter.server.PlaybackStateDto
 import org.churchpresenter.server.InstanceLinkStatus
 import org.churchpresenter.server.ScheduleItemDto
 import org.churchpresenter.server.SelectBibleVerseRequest
@@ -133,6 +138,27 @@ data class RemoteControlFlows(
     val selectTabFlow: Flow<Tabs>? = null,
     /** References the helper asks the Bible tab to put live, read as its search box reads them. */
     val showReferenceFlow: Flow<String>? = null,
+)
+
+/**
+ * What client playback mode (phase 1: Hymn) hands the main screen, and how the desk reports back.
+ *
+ * The flows come from the Companion server's hymn command requests; [publish] and [updateHymns]
+ * carry the desktop's state back out, so every client and the operator's view stay in step.
+ */
+data class PlaybackCommands(
+    /** Prepares a hymn on the Hymn tab without putting it live. */
+    val selectFlow: Flow<HymnSelectRequest>? = null,
+    /** Puts a hymn live from a client's play press, optionally with audio. */
+    val playFlow: Flow<HymnPlayRequest>? = null,
+    /** Transport commands for the Hymn tab's audio player. */
+    val audioFlow: Flow<HymnAudioRequest>? = null,
+    /** Drops a client-driven hymn and its audio. */
+    val stopFlow: Flow<Unit>? = null,
+    /** The desktop's playback state, published to every client. */
+    val publish: (PlaybackStateDto) -> Unit = {},
+    /** The scanned hymnbook, republished to the clients that browse it. */
+    val updateHymns: (List<HymnDto>) -> Unit = {},
 )
 
 /** This instance's side of an Instance Link, as a follower, a controller or a primary. */

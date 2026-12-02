@@ -68,6 +68,7 @@ fun MainDesktop(
     flows: RemoteControlFlows = RemoteControlFlows(),
     link: InstanceLinkBridge = InstanceLinkBridge(),
     web: WebAccessState = WebAccessState(),
+    playback: PlaybackCommands = PlaybackCommands(),
     onShowSettings: () -> Unit = {},
     onShowBackgroundSettings: () -> Unit = {},
     onShowBibleSettings: () -> Unit = {},
@@ -107,9 +108,9 @@ fun MainDesktop(
     // pieces new lambdas each time, and a click handler keyed on its lambda would restart.
     val scope = remember(
         hostWindow, appSettings, livePreviewAppSettings, activeQuickBackground, onQuickBackgroundPicked,
-        presenterManager, statisticsManager, verseSequenceLog, live, service, publish, flows, link, web, onShowSettings,
-        onShowBackgroundSettings, onShowBibleSettings, onSettingsChange, theme, qaManager, onOpenLottieGen, sttManager,
-        dialogDismissSignal, companionSatelliteViewModel, onRequestDeveloperMenuUnlock, signage, owned
+        presenterManager, statisticsManager, verseSequenceLog, live, service, publish, flows, link, web, playback,
+        onShowSettings, onShowBackgroundSettings, onShowBibleSettings, onSettingsChange, theme, qaManager, onOpenLottieGen,
+        sttManager, dialogDismissSignal, companionSatelliteViewModel, onRequestDeveloperMenuUnlock, signage, owned
     ) {
         MainDesktopScope(
             hostWindow = hostWindow,
@@ -126,6 +127,7 @@ fun MainDesktop(
             flows = flows,
             link = link,
             web = web,
+            playback = playback,
             onShowSettings = onShowSettings,
             onShowBackgroundSettings = onShowBackgroundSettings,
             onShowBibleSettings = onShowBibleSettings,
@@ -147,6 +149,7 @@ fun MainDesktop(
         InstanceLinkMirrorWiring()
         BibleWiring()
         TrailingEffects()
+        PlaybackWiring()
 
         Box(
             modifier = modifier

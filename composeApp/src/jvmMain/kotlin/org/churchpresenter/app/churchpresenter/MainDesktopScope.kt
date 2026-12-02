@@ -54,6 +54,7 @@ internal class MainDesktopScope(
     val flows: RemoteControlFlows,
     val link: InstanceLinkBridge,
     val web: WebAccessState,
+    val playback: PlaybackCommands,
     val onShowSettings: () -> Unit,
     val onShowBackgroundSettings: () -> Unit,
     val onShowBibleSettings: () -> Unit,

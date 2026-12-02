@@ -32,6 +32,7 @@ data class AppSettings(
     /** Only [QA_GLOBAL_KEYS] is saved here; the rest is each [OutputProfile]'s, read via [resolvedFor]. */
     val qaSettings: QASettings = QASettings(),
     val presentationRemoteSettings: PresentationRemoteSettings = PresentationRemoteSettings(),
+    val clientPlaybackSettings: ClientPlaybackSettings = ClientPlaybackSettings(),
     /** Only [STT_GLOBAL_KEYS] is saved here; the rest is each [OutputProfile]'s, read via [resolvedFor]. */
     val sttSettings: STTSettings = STTSettings(),
     /** Not saved: each [OutputProfile] carries its own. Outputs read it through [resolvedFor]. */

@@ -37,6 +37,7 @@ internal suspend fun DefaultWebSocketServerSession.handleWsCommand(
         propCommand(msg, server, json, scope) -> Unit
         macroCommand(msg, server, json, scope) -> Unit
         scheduleCommand(msg, server, wsClientId, json, scope) -> Unit
+        hymnCommand(msg, server, wsClientId, json, scope) -> Unit
         else -> sendCommandAck(msg.commandId, ok = false, reason = "unknown_command", json = json)
     }
 }
@@ -279,3 +280,54 @@ internal fun requestedIndex(payload: String, json: Json): Int? =
     runCatching { json.parseToJsonElement(payload).jsonObject["index"]?.jsonPrimitive?.intOrNull }
         .getOrNull()
         ?.takeIf { it >= 0 }
+
+private suspend fun DefaultWebSocketServerSession.hymnCommand(
+    msg: WebSocketMessage,
+    server: CompanionServer,
+    wsClientId: String,
+    json: Json,
+    scope: CoroutineScope,
+): Boolean {
+    if (msg.type !in setOf(Constants.WS_CMD_HYMN_SELECT, Constants.WS_CMD_HYMN_PLAY, Constants.WS_CMD_HYMN_AUDIO, Constants.WS_CMD_HYMN_STOP)) return false
+    if (!server.clientPlaybackEnabled || server.clientPlaybackModule != Constants.CLIENT_PLAYBACK_MODULE_HYMN) {
+        sendCommandAck(msg.commandId, ok = false, reason = "playback_disabled", json = json)
+        return true
+    }
+    if (!server.permits(wsClientId, DevicePermission.CONTROL_PLAYBACK)) {
+        sendCommandAck(msg.commandId, ok = false, reason = "not_permitted", json = json)
+        return true
+    }
+    if (!server.claimPlaybackController(wsClientId)) {
+        sendCommandAck(msg.commandId, ok = false, reason = "playback_busy", json = json)
+        return true
+    }
+    when (msg.type) {
+        Constants.WS_CMD_HYMN_SELECT -> {
+            val req = runCatching { json.decodeFromString(HymnSelectRequest.serializer(), msg.payload) }.getOrNull()
+            if (req == null) { sendCommandAck(msg.commandId, ok = false, reason = "invalid_payload", json = json); return true }
+            scope.launch { server.onHymnSelect.emit(req) }
+            sendCommandAck(msg.commandId, ok = true, json = json)
+        }
+        Constants.WS_CMD_HYMN_PLAY -> {
+            val req = runCatching { json.decodeFromString(HymnPlayRequest.serializer(), msg.payload) }.getOrNull()
+            if (req == null) { sendCommandAck(msg.commandId, ok = false, reason = "invalid_payload", json = json); return true }
+            val audio = req.audio.lowercase().takeIf { it == "piano" || it == "vocal" || it == "none" } ?: "none"
+            scope.launch { server.onHymnPlay.emit(req.copy(audio = audio)) }
+            sendCommandAck(msg.commandId, ok = true, json = json)
+        }
+        Constants.WS_CMD_HYMN_AUDIO -> {
+            val req = runCatching { json.decodeFromString(HymnAudioRequest.serializer(), msg.payload) }.getOrNull()
+            val cmd = req?.command?.lowercase().orEmpty()
+            if (req == null || cmd !in setOf("play", "pause", "stop", "seek")) {
+                sendCommandAck(msg.commandId, ok = false, reason = "invalid_payload", json = json); return true
+            }
+            scope.launch { server.onHymnAudio.emit(req.copy(command = cmd)) }
+            sendCommandAck(msg.commandId, ok = true, json = json)
+        }
+        Constants.WS_CMD_HYMN_STOP -> {
+            scope.launch { server.onHymnStop.emit(Unit) }
+            sendCommandAck(msg.commandId, ok = true, json = json)
+        }
+    }
+    return true
+}

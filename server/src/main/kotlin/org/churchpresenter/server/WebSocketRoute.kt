@@ -241,6 +241,15 @@ private suspend fun DefaultWebSocketServerSession.sendConnectSnapshot(
             WebSocketMessage(Constants.WS_EVENT_LIVE_STATE_CHANGED,
                 json.encodeToString(LiveStateDto.serializer(), state)))))
     }
+    if (server._hymnCatalog.value.total > 0) {
+        send(Frame.Text(json.encodeToString(WebSocketMessage.serializer(),
+            WebSocketMessage(Constants.WS_EVENT_HYMNS_UPDATED, payload = ""))))
+    }
+    server._playbackState.value.takeIf { it.hymnNumber != null || it.deviceId.isNotEmpty() }?.let { state ->
+        send(Frame.Text(json.encodeToString(WebSocketMessage.serializer(),
+            WebSocketMessage(Constants.WS_EVENT_PLAYBACK_CHANGED,
+                json.encodeToString(PlaybackStateDto.serializer(), state)))))
+    }
 }
 
 /** Runs one command frame; a frame that is malformed or whose command fails is logged, not fatal. */

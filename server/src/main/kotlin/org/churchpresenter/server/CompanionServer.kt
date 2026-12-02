@@ -211,6 +211,15 @@ class CompanionServer(
     /** Raw song list kept in sync with _catalog for per-number detail lookups */
     @Volatile internal var _songs: List<SongItem> = emptyList()
 
+    internal val _hymnCatalog = MutableStateFlow(HymnCatalogResponse())
+    val hymnCatalog: StateFlow<HymnCatalogResponse> = _hymnCatalog.asStateFlow()
+
+    @Volatile internal var clientPlaybackEnabled: Boolean = false
+    @Volatile internal var clientPlaybackModule: String = Constants.CLIENT_PLAYBACK_MODULE_HYMN
+    @Volatile internal var activePlaybackClientId: String? = null
+    internal val _playbackState = MutableStateFlow(PlaybackStateDto())
+    val playbackState: StateFlow<PlaybackStateDto> = _playbackState.asStateFlow()
+
     /**
      * How long a song typically runs here, from the app's duration log; null for one never measured.
      * Set by the app once the log exists; the server itself keeps no durations.
@@ -413,6 +422,12 @@ class CompanionServer(
         extraBufferCapacity = 8,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
+
+    // Client playback mode (phase 1: Hymn)
+    val onHymnSelect = MutableSharedFlow<HymnSelectRequest>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val onHymnPlay = MutableSharedFlow<HymnPlayRequest>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val onHymnAudio = MutableSharedFlow<HymnAudioRequest>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val onHymnStop = MutableSharedFlow<Unit>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Emitted when a remote client requests a QA admin operation (add/edit/delete). */
     data class PendingQAAdminRequest(
@@ -747,6 +762,7 @@ class CompanionServer(
                 presentationRemoteRoutes(this@CompanionServer, presentations._presentationNotes, scope)
                 calendarSyncRoutes(this@CompanionServer, json)
                 mediaAndAssetRoutes(this@CompanionServer, json, scope)
+                hymnRoutes(this@CompanionServer, json, scope)
                 webSocketRoute(this@CompanionServer, json, scope)
                 lowerThirdAndAtemRoutes(this@CompanionServer, json, scope)
                 browserSourceRoutes(

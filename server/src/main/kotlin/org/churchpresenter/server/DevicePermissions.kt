@@ -13,6 +13,9 @@ enum class DevicePermission {
     /** Put sections, slides, pictures and verses up, step through them, run the media, clear. */
     CONTROL_OUTPUT,
 
+    /** Drive client playback mode (phase 1: Hymn) when ClientPlaybackSettings is enabled. */
+    CONTROL_PLAYBACK,
+
     ADD_TO_SCHEDULE,
     REMOVE_FROM_SCHEDULE,
 
@@ -57,6 +60,7 @@ fun CompanionServer.permits(clientId: String, permission: DevicePermission): Boo
 /** [clientId]'s permissions as `GET /api/status` reports them. */
 internal fun CompanionServer.permissionsDtoFor(clientId: String) = DevicePermissionsDto(
     canPresent = permits(clientId, DevicePermission.CONTROL_OUTPUT),
+    canControlPlayback = permits(clientId, DevicePermission.CONTROL_PLAYBACK),
     canAddToSchedule = permits(clientId, DevicePermission.ADD_TO_SCHEDULE),
     canRemoveFromSchedule = permits(clientId, DevicePermission.REMOVE_FROM_SCHEDULE),
     canGoLive = permits(clientId, DevicePermission.GO_LIVE),
@@ -98,6 +102,10 @@ internal fun commandPermission(type: String): DevicePermission? = when (type) {
     Constants.WS_CMD_ADD_TO_SCHEDULE, Constants.WS_CMD_ADD_BATCH_TO_SCHEDULE -> DevicePermission.ADD_TO_SCHEDULE
     Constants.WS_CMD_REMOVE_FROM_SCHEDULE -> DevicePermission.REMOVE_FROM_SCHEDULE
     Constants.WS_CMD_PROJECT -> DevicePermission.GO_LIVE
+    Constants.WS_CMD_HYMN_SELECT,
+    Constants.WS_CMD_HYMN_PLAY,
+    Constants.WS_CMD_HYMN_AUDIO,
+    Constants.WS_CMD_HYMN_STOP -> DevicePermission.CONTROL_PLAYBACK
     in OUTPUT_COMMANDS -> DevicePermission.CONTROL_OUTPUT
     else -> null
 }

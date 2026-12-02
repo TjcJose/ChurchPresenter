@@ -14,7 +14,9 @@ import org.churchpresenter.server.getImageFile
 import org.churchpresenter.server.publishBible
 import org.churchpresenter.server.publishSongs
 import org.churchpresenter.server.updateBibleFilePaths
+import org.churchpresenter.server.updateHymns
 import org.churchpresenter.server.updatePictures
+import org.churchpresenter.server.updatePlaybackState
 import org.churchpresenter.server.updatePresentation
 import org.churchpresenter.server.updateSchedule
 import org.churchpresenter.server.updateSecondaryBibleFilePath
@@ -189,6 +191,7 @@ internal fun MainWindowScope.MainDesktopHost() {
                 flows = remoteControlFlows(),
                 link = instanceLinkBridge(instanceLinkIsControllerConnected, instanceLinkUsesRemoteContent),
                 web = webAccessState(),
+                playback = playbackCommands(),
                 signage = root.signageTabInput(),
             )
         }
@@ -349,6 +352,25 @@ private fun MainWindowScope.remoteControlFlows(): RemoteControlFlows = with(root
         remotePresentationGotoFlow = companionServer.onPresentationGoto,
         selectTabFlow = helperSelectTabFlow,
         showReferenceFlow = helperShowReferenceFlow,
+    )
+}
+
+private fun MainWindowScope.playbackCommands(): PlaybackCommands = with(root) {
+    PlaybackCommands(
+        selectFlow = kotlinx.coroutines.flow.flow {
+            companionServer.onHymnSelect.collect { emit(it) }
+        },
+        playFlow = kotlinx.coroutines.flow.flow {
+            companionServer.onHymnPlay.collect { emit(it) }
+        },
+        audioFlow = kotlinx.coroutines.flow.flow {
+            companionServer.onHymnAudio.collect { emit(it) }
+        },
+        stopFlow = kotlinx.coroutines.flow.flow {
+            companionServer.onHymnStop.collect { emit(it) }
+        },
+        publish = { companionServer.updatePlaybackState(it) },
+        updateHymns = { companionServer.updateHymns(it) },
     )
 }
 

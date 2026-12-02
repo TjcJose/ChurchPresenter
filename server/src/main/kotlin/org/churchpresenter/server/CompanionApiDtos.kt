@@ -500,6 +500,7 @@ data class ServerInfoResponse(
 @Serializable
 data class DevicePermissionsDto(
     val canPresent: Boolean = true,
+    val canControlPlayback: Boolean = true,
     val canAddToSchedule: Boolean = true,
     val canRemoveFromSchedule: Boolean = true,
     val canGoLive: Boolean = true,
@@ -649,3 +650,46 @@ data class ProjectRequest(val item: ScheduleItem)
  *  same approval flow as add_to_schedule/project. */
 @Serializable
 data class RemoveFromScheduleRequest(val id: String)
+
+// ── Client playback (Hymn, phase 1) ──────────────────────────────────────────
+
+@Serializable
+data class HymnDto(
+    val number: String,
+    val title: String,
+    val slideCount: Int,
+    val hasPiano: Boolean,
+    val hasVocal: Boolean,
+)
+
+@Serializable
+data class HymnCatalogResponse(
+    val hymns: List<HymnDto> = emptyList(),
+    val total: Int = 0,
+)
+
+@Serializable
+data class PlaybackStateDto(
+    val deviceId: String = "",
+    val module: String = Constants.CLIENT_PLAYBACK_MODULE_HYMN,
+    val hymnNumber: String? = null,
+    val slideIndex: Int = 0,
+    val slideTotal: Int = 0,
+    val audio: String = "none",
+    val audioState: String = "idle",
+)
+
+@Serializable
+data class HymnSelectRequest(val number: String)
+
+@Serializable
+data class HymnPlayRequest(
+    val number: String,
+    val audio: String = "none",
+)
+
+@Serializable
+data class HymnAudioRequest(
+    val command: String,
+    val positionMs: Long? = null,
+)

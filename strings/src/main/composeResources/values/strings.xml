@@ -4255,6 +4255,8 @@
     <string name="remote_client_no_toasts">No notifications</string>
     <string name="device_permission_control_output">Control the screen</string>
     <string name="device_permission_control_output_desc">Put songs, verses, slides and pictures up, step through them, play media and clear the screen</string>
+    <string name="device_permission_control_playback">Drive playback</string>
+    <string name="device_permission_control_playback_desc">Start and page a hymn from this device while client playback mode is on</string>
     <string name="device_permission_add_to_schedule">Add to the schedule</string>
     <string name="device_permission_add_to_schedule_desc">Add items to the schedule</string>
     <string name="device_permission_remove_from_schedule">Remove from the schedule</string>

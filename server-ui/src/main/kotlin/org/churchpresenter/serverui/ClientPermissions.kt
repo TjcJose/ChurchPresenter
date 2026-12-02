@@ -21,6 +21,8 @@ import org.churchpresenter.strings.generated.resources.device_permission_add_to_
 import org.churchpresenter.strings.generated.resources.device_permission_add_to_schedule_desc
 import org.churchpresenter.strings.generated.resources.device_permission_control_output
 import org.churchpresenter.strings.generated.resources.device_permission_control_output_desc
+import org.churchpresenter.strings.generated.resources.device_permission_control_playback
+import org.churchpresenter.strings.generated.resources.device_permission_control_playback_desc
 import org.churchpresenter.strings.generated.resources.device_permission_go_live
 import org.churchpresenter.strings.generated.resources.device_permission_go_live_desc
 import org.churchpresenter.strings.generated.resources.device_permission_remove_from_schedule
@@ -111,6 +113,8 @@ private fun PermissionSwitch(
 private fun permissionText(permission: DevicePermission): Pair<StringResource, StringResource> = when (permission) {
     DevicePermission.CONTROL_OUTPUT ->
         Res.string.device_permission_control_output to Res.string.device_permission_control_output_desc
+    DevicePermission.CONTROL_PLAYBACK ->
+        Res.string.device_permission_control_playback to Res.string.device_permission_control_playback_desc
     DevicePermission.ADD_TO_SCHEDULE ->
         Res.string.device_permission_add_to_schedule to Res.string.device_permission_add_to_schedule_desc
     DevicePermission.REMOVE_FROM_SCHEDULE ->

@@ -35,6 +35,10 @@ class HymnViewModel(
 
     var selectedNumber: String? by mutableStateOf(null)
 
+    /** Incremented when the scanned library changes, so observers can push catalog updates. */
+    var catalogVersion by mutableStateOf(0)
+        private set
+
     /** The folder a Schedule row asked for, kept until the library has scanned it in. */
     private var pendingFolderPath: String? = null
 
@@ -96,7 +100,11 @@ class HymnViewModel(
         all.addAll(library(settings))
         selectedNumber = keep?.takeIf { number -> all.any { it.number == number } }
         resolvePendingSelection()
+        catalogVersion++
     }
+
+    /** All hymns in the scanned library, for catalog feeds. */
+    fun allHymns(): List<HymnItem> = all.toList()
 
     fun select(hymn: HymnItem) {
         selectedNumber = hymn.number
@@ -129,6 +137,9 @@ class HymnViewModel(
 
     /** The Vocal button: selects the hymn and plays its vocal track, or pauses/resumes it when it is already on. */
     fun playVocal(hymn: HymnItem) = play(HymnAudioKind.VOCAL, hymn)
+
+    /** Starts [kind]'s track of [hymn], the way a client's play request names it. */
+    fun playAudio(hymn: HymnItem, kind: HymnAudioKind) = play(kind, hymn)
 
     private fun play(kind: HymnAudioKind, hymn: HymnItem) {
         select(hymn)

@@ -547,8 +547,13 @@ private fun HymnPictureTile(
     }
 }
 
-/** Puts slide [index] of the selected hymn live, over the presentation path. */
-private fun hymnGoLiveAtSlide(
+/**
+ * Puts slide [index] of the selected hymn live, over the presentation path.
+ *
+ * Public so the desktop's playback wiring can drive it from a remote command, the same way the tab
+ * itself does from its keyboard and toolbar.
+ */
+fun hymnGoLiveAtSlide(
     slidesViewModel: PresentationViewModel,
     presenterManager: SlidesOutput,
     index: Int,

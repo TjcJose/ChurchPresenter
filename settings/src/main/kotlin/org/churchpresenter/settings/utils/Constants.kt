@@ -306,6 +306,11 @@ object Constants {
     const val ENDPOINT_SONGS             = "/api/songs"
     const val ENDPOINT_SONG_DETAIL       = "/api/songs/{number}"
     const val ENDPOINT_SONG_CATALOG      = "/api/song-catalog"
+    const val ENDPOINT_HYMNS             = "/api/hymns"
+    const val ENDPOINT_HYMN_PLAY         = "/api/hymns/{number}/play"
+    const val ENDPOINT_HYMN_SELECT       = "/api/hymns/{number}/select"
+    const val ENDPOINT_HYMN_AUDIO        = "/api/hymns/{number}/audio"
+    const val ENDPOINT_HYMN_STOP         = "/api/hymns/{number}/stop"
     const val ENDPOINT_BIBLE             = "/api/bible"
     const val ENDPOINT_BIBLE_SECONDARY   = "/api/bible/secondary"
     const val ENDPOINT_SCHEDULE          = "/api/schedule"
@@ -364,6 +369,8 @@ object Constants {
     const val WS_EVENT_PRESENTATION_LOOP_CHANGED          = "presentation_looping_changed"
     const val WS_EVENT_LIVE_STATE_CHANGED                 = "live_state_changed"
     const val WS_EVENT_MEDIA_STATE_CHANGED                = "media_state_changed"
+    const val WS_EVENT_HYMNS_UPDATED                      = "hymns_updated"
+    const val WS_EVENT_PLAYBACK_CHANGED                   = "playback_changed"
 
     // WebSocket command types (client → server)
     const val WS_CMD_SELECT_SONG            = "select_song"
@@ -381,6 +388,10 @@ object Constants {
     const val WS_CMD_PROP                   = "prop"
     const val WS_CMD_MACRO                  = "macro"
     const val WS_CMD_BIBLE_HOLD             = "bible_hold"
+    const val WS_CMD_HYMN_SELECT            = "hymn_select"
+    const val WS_CMD_HYMN_PLAY              = "hymn_play"
+    const val WS_CMD_HYMN_AUDIO             = "hymn_audio"
+    const val WS_CMD_HYMN_STOP              = "hymn_stop"
 
     /** ID-less navigation commands — operate on whatever the primary currently has live, since a
      *  Controller has no way to learn the primary's internally-assigned folderId/presentationId
@@ -408,6 +419,9 @@ object Constants {
     const val ITEM_TYPE_PRESENTATION = "presentation"
     const val ITEM_TYPE_PICTURE      = "picture"
     const val ITEM_TYPE_MEDIA        = "media"
+
+    // Client playback mode
+    const val CLIENT_PLAYBACK_MODULE_HYMN = "hymn"
 
     // API key authentication
     const val HEADER_PRESENTATION_PASSWORD = "X-Presentation-Password"
