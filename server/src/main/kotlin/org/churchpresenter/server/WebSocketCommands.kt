@@ -299,12 +299,14 @@ private suspend fun DefaultWebSocketServerSession.hymnClaimCommand(
         return true
     }
     val decision = server.requestPlaybackClaim(wsClientId)
-    sendCommandAck(
-        msg.commandId,
-        ok = true,
-        reason = if (decision == PlaybackClaimDecision.CLAIMED) "claimed" else "waiting",
-        json = json,
-    )
+    when (decision) {
+        PlaybackClaimDecision.BUSY ->
+            sendCommandAck(msg.commandId, ok = false, reason = "playback_busy", json = json)
+        PlaybackClaimDecision.WAITING ->
+            sendCommandAck(msg.commandId, ok = true, reason = "waiting", json = json)
+        PlaybackClaimDecision.CLAIMED ->
+            sendCommandAck(msg.commandId, ok = true, reason = "claimed", json = json)
+    }
     return true
 }
 

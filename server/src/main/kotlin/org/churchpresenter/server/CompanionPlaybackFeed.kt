@@ -9,7 +9,7 @@ import org.churchpresenter.settings.utils.Constants
 private const val PLAYBACK_CLAIM_TIMEOUT_MS = 5_000L
 
 /** What the server did with a client's request to be the one driving the module. */
-internal enum class PlaybackClaimDecision { CLAIMED, WAITING }
+internal enum class PlaybackClaimDecision { CLAIMED, WAITING, BUSY }
 
 fun CompanionServer.updateClientPlaybackSettings(settings: ClientPlaybackSettings) {
     clientPlaybackEnabled = settings.enabled
@@ -53,7 +53,7 @@ internal fun CompanionServer.claimPlaybackController(clientId: String): Boolean 
  */
 internal fun CompanionServer.requestPlaybackClaim(clientId: String): PlaybackClaimDecision {
     if (!presentationIsLive) {
-        claimPlaybackController(clientId)
+        if (!claimPlaybackController(clientId)) return PlaybackClaimDecision.BUSY
         announcePlaybackClaim(clientId)
         return PlaybackClaimDecision.CLAIMED
     }
