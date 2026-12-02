@@ -5,7 +5,6 @@ import org.churchpresenter.server.broadcastFreezeChange
 import org.churchpresenter.server.clearPresentationState
 import org.churchpresenter.server.updateAutoScrollInterval
 import org.churchpresenter.server.updateLoopingState
-import org.churchpresenter.server.updateClientPlaybackSettings
 import org.churchpresenter.server.updatePresentationRemoteSettings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -250,9 +249,6 @@ internal fun AppRootState.CompanionServerWiring(tunnelStatus: TunnelStatus) {
     ) {
         val activeApiKey = activeApiKey(appSettings.serverSettings)
         companionServer.updatePresentationRemoteSettings(appSettings.presentationRemoteSettings, activeApiKey)
-    }
-    LaunchedEffect(appSettings.clientPlaybackSettings) {
-        companionServer.updateClientPlaybackSettings(appSettings.clientPlaybackSettings)
     }
     LaunchedEffect(appSettings.presentationSettings.autoScrollInterval) {
         companionServer.updateAutoScrollInterval(appSettings.presentationSettings.autoScrollInterval.toInt())

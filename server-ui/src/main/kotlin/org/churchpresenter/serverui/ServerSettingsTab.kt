@@ -47,6 +47,7 @@ import org.churchpresenter.server.requestRestart
 import org.churchpresenter.server.requestStart
 import org.churchpresenter.server.requestStop
 import org.churchpresenter.server.updateApiKey
+import org.churchpresenter.server.updateClientPlaybackSettings
 import org.churchpresenter.server.updateFileUploadEnabled
 import org.churchpresenter.server.updateMaxMediaUploadMb
 import org.churchpresenter.settings.AppSettings
@@ -65,6 +66,9 @@ import org.churchpresenter.strings.generated.resources.api_key_hint
 import org.churchpresenter.strings.generated.resources.api_key_label
 import org.churchpresenter.strings.generated.resources.api_key_protection
 import org.churchpresenter.strings.generated.resources.browser_source_note_in_server_settings
+import org.churchpresenter.strings.generated.resources.client_playback_mode
+import org.churchpresenter.strings.generated.resources.client_playback_mode_description
+import org.churchpresenter.strings.generated.resources.client_playback_module_note
 import org.churchpresenter.strings.generated.resources.companion_server
 import org.churchpresenter.strings.generated.resources.copy_api_key
 import org.churchpresenter.strings.generated.resources.enable_server
@@ -127,6 +131,10 @@ fun ServerSettingsTab(
 
     LaunchedEffect(settings.serverSettings.maxMediaUploadMb) {
         companionServer.updateMaxMediaUploadMb(settings.serverSettings.maxMediaUploadMb)
+    }
+
+    LaunchedEffect(settings.clientPlaybackSettings) {
+        companionServer.updateClientPlaybackSettings(settings.clientPlaybackSettings)
     }
 
     val scrollState = rememberScrollState()
@@ -296,6 +304,7 @@ private fun ServerCard(
             copyText = copyText,
         )
         FileUploadSection(settings = settings, onSettingsChange = onSettingsChange)
+        ClientPlaybackSection(settings = settings, onSettingsChange = onSettingsChange)
     }
 }
 
@@ -407,6 +416,23 @@ private fun ServerUrlRow(serverUrl: String, copyText: (String) -> Unit, apiKey: 
             apiKey = apiKey,
             onDismiss = { showConnectionQrDialog = false },
         )
+    }
+}
+
+@Composable
+private fun ColumnScope.ClientPlaybackSection(
+    settings: AppSettings,
+    onSettingsChange: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    SwitchBlock(
+        title = stringResource(Res.string.client_playback_mode),
+        description = stringResource(Res.string.client_playback_mode_description),
+        checked = settings.clientPlaybackSettings.enabled,
+        onCheckedChange = { enabled ->
+            onSettingsChange { s -> s.copy(clientPlaybackSettings = s.clientPlaybackSettings.copy(enabled = enabled)) }
+        },
+    ) {
+        DimText(stringResource(Res.string.client_playback_module_note), small = true)
     }
 }
 

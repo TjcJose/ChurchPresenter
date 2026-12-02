@@ -4261,6 +4261,9 @@
     <string name="playback_claim_message">A trusted device is asking to drive the Hymn playback. Allow it to take over?</string>
     <string name="playback_claim_yes">Yes, let it</string>
     <string name="playback_claim_no">No</string>
+    <string name="client_playback_mode">Client playback</string>
+    <string name="client_playback_mode_description">Let trusted devices drive a module over the companion API</string>
+    <string name="client_playback_module_note">Phase 1: the Hymn module. Devices also need the Drive playback permission.</string>
     <string name="device_permission_add_to_schedule">Add to the schedule</string>
     <string name="device_permission_add_to_schedule_desc">Add items to the schedule</string>
     <string name="device_permission_remove_from_schedule">Remove from the schedule</string>
