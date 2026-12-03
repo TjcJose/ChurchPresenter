@@ -23,6 +23,7 @@ import org.churchpresenter.server.updateSecondaryBibleFilePath
 import org.churchpresenter.core.models.songs.SongItem
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -155,6 +156,9 @@ internal fun MainWindowScope.MainDesktopHost() {
             isControllerConnected(instanceLinkStatus, appSettings.instanceLink.role)
         val instanceLinkUsesRemoteContent =
             shouldUseRemoteContent(instanceLinkStatus, appSettings.instanceLink.role)
+        // The command flows are cold and every recomposition would otherwise hand the wiring a new
+        // instance, restarting its collectors and dropping commands that arrive in the gap.
+        val playbackInput = remember { playbackCommands() }
         CompositionLocalProvider(
             LocalActionChoices provides rememberActionChoices(),
             LocalShowControlEnabled provides devMode,
@@ -201,7 +205,7 @@ internal fun MainWindowScope.MainDesktopHost() {
                 flows = remoteControlFlows(),
                 link = instanceLinkBridge(instanceLinkIsControllerConnected, instanceLinkUsesRemoteContent),
                 web = webAccessState(),
-                playback = playbackCommands(),
+                playback = playbackInput,
                 signage = root.signageTabInput(),
             )
             PlaybackClaimDialog()
@@ -412,6 +416,7 @@ private fun MainWindowScope.playbackCommands(): PlaybackCommands = with(root) {
             companionServer.onPreviousSlide.collect { emit(Unit) }
         },
         clientPlaybackActive = { companionServer.playbackState.value.deviceId.isNotEmpty() },
+        controllerDeviceId = { companionServer.playbackState.value.deviceId },
         publish = { companionServer.updatePlaybackState(it) },
         updateHymns = { companionServer.updateHymns(it) },
     )

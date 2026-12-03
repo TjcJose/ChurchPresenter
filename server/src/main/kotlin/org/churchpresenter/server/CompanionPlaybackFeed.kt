@@ -52,6 +52,13 @@ internal fun CompanionServer.claimPlaybackController(clientId: String): Boolean 
  * the claim is granted anyway. The client only ever waits for the server to answer.
  */
 internal fun CompanionServer.requestPlaybackClaim(clientId: String): PlaybackClaimDecision {
+    // A device that already holds the claim gets it straight back, even while the desk is live: a
+    // reconnect (or a return from the background) must not re-prompt the operator for something
+    // that was never given up.
+    if (activePlaybackClientId == clientId) {
+        announcePlaybackClaim(clientId)
+        return PlaybackClaimDecision.CLAIMED
+    }
     if (!presentationIsLive) {
         if (!claimPlaybackController(clientId)) return PlaybackClaimDecision.BUSY
         announcePlaybackClaim(clientId)
@@ -71,7 +78,11 @@ fun CompanionServer.resolvePlaybackClaim(accepted: Boolean) {
     val claim = _playbackClaim.value ?: return
     _playbackClaim.value = null
     if (accepted) {
-        claimPlaybackController(claim.clientId)
+        // A yes is a transfer, so it overrides whoever held the claim (which the operator just saw
+        // and approved). Setting it directly keeps the announced deviceId and the stored controller
+        // in lockstep; claimPlaybackController alone would refuse a second client and leave them
+        // disagreeing.
+        activePlaybackClientId = claim.clientId
         announcePlaybackClaim(claim.clientId)
     } else {
         broadcast(WebSocketMessage(type = Constants.WS_EVENT_PLAYBACK_DENIED, payload = ""))

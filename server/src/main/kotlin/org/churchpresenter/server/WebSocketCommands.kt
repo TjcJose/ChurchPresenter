@@ -24,6 +24,12 @@ internal suspend fun DefaultWebSocketServerSession.handleWsCommand(
     json: Json,
     scope: CoroutineScope,
 ) {
+    // Liveness probe: answered before the permission gate so a client whose permissions are in flux
+    // still learns the socket is alive (and so the heartbeat never trips the approval prompts).
+    if (msg.type == Constants.WS_CMD_PING) {
+        send(Frame.Text("""{"type":"${Constants.WS_EVENT_PONG}"}"""))
+        return
+    }
     if (refusedByPermission(msg, server, wsClientId, json)) return
     val signal = signalCommands(server)[msg.type]
     when {

@@ -379,6 +379,8 @@ object Constants {
     const val WS_EVENT_PLAYBACK_WAITING                   = "playback_waiting"
     const val WS_EVENT_PLAYBACK_CLAIMED                   = "playback_claimed"
     const val WS_EVENT_PLAYBACK_DENIED                    = "playback_denied"
+    /** Application-level liveness: the client sends [WS_CMD_PING], the desk answers [WS_EVENT_PONG]. */
+    const val WS_EVENT_PONG                               = "pong"
 
     // WebSocket command types (client → server)
     const val WS_CMD_SELECT_SONG            = "select_song"
@@ -402,6 +404,8 @@ object Constants {
     const val WS_CMD_HYMN_STOP              = "hymn_stop"
     const val WS_CMD_HYMN_GOTO              = "hymn_goto"
     const val WS_CMD_HYMN_CLAIM             = "hymn_claim"
+    /** Application-level liveness probe; answers [WS_EVENT_PONG]. Allowed without any permission. */
+    const val WS_CMD_PING                   = "ping"
 
     /** ID-less navigation commands — operate on whatever the primary currently has live, since a
      *  Controller has no way to learn the primary's internally-assigned folderId/presentationId

@@ -1702,6 +1702,7 @@ also as `schedule_updated`.
 | `playback_denied` | empty | The operator refused a client's playback claim |
 | `media_state_changed` | `{"isLive","isLoaded","isPlaying","title","positionMs","durationMs","volume","muted","mediaType","source"}` | Sent by the desktop on a fixed cadence, so the position ticks |
 | `command_ack` | `{"commandId","ok","reason"}` | In answer to a command that carried a `commandId` |
+| `pong` | empty | Answer to `ping`, so a client can tell a half-open socket is dead |
 
 ```javascript
 // Handle schedule updates
@@ -1723,6 +1724,7 @@ Send a command with `ws.send(JSON.stringify({ type, payload }))`.
 
 | `type` | Payload | Action | Approval needed |
 |--------|---------|--------|----------------|
+| `ping` | empty | Liveness probe; answered with a `pong` event. Allowed without any permission, so a heartbeat never trips an approval prompt | No |
 | `hymn_select` | `{"number"}` | Prepare a hymn on the Hymn tab without putting it live | No |
 | `hymn_play` | `{"number", "audio"?: "piano"\|"vocal"\|"none"}` | Put a hymn live from its first page, optionally with its track | No |
 | `hymn_goto` | `{"number", "slideIndex"}` | Jump straight to a page of a hymn, so a lost page still realigns | No |

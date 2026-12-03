@@ -163,6 +163,8 @@ data class PlaybackCommands(
     val previousSlideFlow: Flow<Unit>? = null,
     /** Whether a client currently holds the playback controller, so the paging is theirs. */
     val clientPlaybackActive: () -> Boolean = { false },
+    /** The device the desk handed the controller to, echoed in every published state. */
+    val controllerDeviceId: () -> String = { "" },
     /** The desktop's playback state, published to every client. */
     val publish: (PlaybackStateDto) -> Unit = {},
     /** The scanned hymnbook, republished to the clients that browse it. */

@@ -82,6 +82,29 @@ class CompanionServerPlaybackClaimTest {
     }
 
     @Test
+    fun `a client that already holds the claim gets it back at once while live`() {
+        server._presentationIsLive = false
+        assertEquals(PlaybackClaimDecision.CLAIMED, server.requestPlaybackClaim("tablet-1"))
+        // The desk goes live, then the client reconnects and re-claims: no second prompt.
+        server._presentationIsLive = true
+        assertEquals(PlaybackClaimDecision.CLAIMED, server.requestPlaybackClaim("tablet-1"))
+        assertEquals("tablet-1", server.activePlaybackClientId)
+        assertNull(server._playbackClaim.value)
+    }
+
+    @Test
+    fun `a yes answer takes the claim over from another client`() {
+        server._presentationIsLive = false
+        assertEquals(PlaybackClaimDecision.CLAIMED, server.requestPlaybackClaim("tablet-1"))
+        server._presentationIsLive = true
+        assertEquals(PlaybackClaimDecision.WAITING, server.requestPlaybackClaim("tablet-2"))
+        assertEquals("tablet-1", server.activePlaybackClientId)
+        server.resolvePlaybackClaim(accepted = true)
+        assertEquals("tablet-2", server.activePlaybackClientId)
+        assertEquals("tablet-2", server.playbackState.value.deviceId)
+    }
+
+    @Test
     fun `turning the mode off clears the claim and the controller`() {
         server._presentationIsLive = true
         server.requestPlaybackClaim("tablet-1")

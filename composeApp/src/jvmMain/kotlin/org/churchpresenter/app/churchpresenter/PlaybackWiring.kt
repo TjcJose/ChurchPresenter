@@ -95,11 +95,12 @@ private fun MainDesktopScope.goToSlide(request: HymnGotoRequest, scope: Coroutin
         hymnViewModel.select(hymn)
         hymn.imageFolder?.let { vm.loadImageFolder(it) }
         if (vm.slideFiles.isNotEmpty()) {
-            vm.selectSlide(request.slideIndex.coerceIn(0, vm.slideFiles.lastIndex))
+            val target = request.slideIndex.coerceIn(0, vm.slideFiles.lastIndex)
+            vm.selectSlide(target)
             hymnGoLiveAtSlide(
                 vm,
                 presenterManager.slidesOutput,
-                vm.selectedSlideIndex,
+                target,
                 wentLive = {},
                 scope = scope,
             )
@@ -109,6 +110,9 @@ private fun MainDesktopScope.goToSlide(request: HymnGotoRequest, scope: Coroutin
 }
 
 private fun MainDesktopScope.currentPlaybackState() = PlaybackStateDto(
+    // Echo the controller the desk last announced, so a reconnecting phone can tell it still holds
+    // the claim even before the desk answers its re-claim.
+    deviceId = playback.controllerDeviceId(),
     module = "hymn",
     hymnNumber = hymnViewModel.selectedNumber,
     slideIndex = hymnPresentationViewModel.selectedSlideIndex,
