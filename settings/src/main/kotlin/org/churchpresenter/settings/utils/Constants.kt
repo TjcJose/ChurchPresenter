@@ -296,6 +296,8 @@ object Constants {
 
     // Companion Server (Ktor)
     const val SERVER_DEFAULT_PORT = 8765
+    /** UDP port the companion server advertises on, so apps can find it on the LAN. */
+    const val SERVER_DISCOVERY_PORT = 8766
     const val SERVER_APP_NAME = "ChurchPresenter"
     const val SERVER_VERSION = "1.0"
 

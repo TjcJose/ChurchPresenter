@@ -106,6 +106,9 @@ class CompanionServer(
 ) {
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** The LAN beacon that lets an app find this desk without typing an address. */
+    internal val discovery = CompanionDiscovery(this)
+
     /**
      * The scope the lifecycle requests (`CompanionServerLifecycle.kt`) run in. Not [scope]: [stop]
      * cancels that scope's children, and would cancel the very request that called it.
@@ -698,6 +701,7 @@ class CompanionServer(
             server?.start(wait = false)
             _isRunning.value = true
             _serverUrl.value = "http://$displayHost:$port"
+            discovery.start()
             signageAdvert.refresh()
             signageNudger.refresh()
             CrashReporter.breadcrumb("Server started on port $port", category = "server")
@@ -795,6 +799,7 @@ class CompanionServer(
         scope.coroutineContext[Job]?.cancelChildren()
         _isRunning.value = false
         _serverUrl.value = ""
+        discovery.stop()
         signageAdvert.refresh()
         signageNudger.refresh()
         CrashReporter.breadcrumb("Server stopped", category = "server")
