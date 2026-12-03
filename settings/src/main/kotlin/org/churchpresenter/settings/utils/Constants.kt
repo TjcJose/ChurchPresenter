@@ -379,6 +379,10 @@ object Constants {
     const val WS_EVENT_PLAYBACK_WAITING                   = "playback_waiting"
     const val WS_EVENT_PLAYBACK_CLAIMED                   = "playback_claimed"
     const val WS_EVENT_PLAYBACK_DENIED                    = "playback_denied"
+    /** The desk refused a client-playback claim without an operator decision: the module is off
+     *  ([PlaybackClaimReason.PLAYBACK_DISABLED]) or the device has no permission. Carries the
+     *  machine-readable reason in the payload. */
+    const val WS_EVENT_PLAYBACK_REFUSED                  = "playback_refused"
     /** Application-level liveness: the client sends [WS_CMD_PING], the desk answers [WS_EVENT_PONG]. */
     const val WS_EVENT_PONG                               = "pong"
 

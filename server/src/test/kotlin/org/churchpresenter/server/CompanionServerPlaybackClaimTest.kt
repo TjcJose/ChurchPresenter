@@ -74,11 +74,16 @@ class CompanionServerPlaybackClaimTest {
     }
 
     @Test
-    fun `a second client is refused while the first holds the claim`() {
+    fun `a second client is asked about while the first holds the claim`() {
         server._presentationIsLive = false
         assertEquals(PlaybackClaimDecision.CLAIMED, server.requestPlaybackClaim("tablet-1"))
-        assertEquals(PlaybackClaimDecision.BUSY, server.requestPlaybackClaim("tablet-2"))
+        // Nothing live and another device holds the claim: the second device waits for the desk's
+        // five-second answer instead of being silently refused, so a stale claim can never wedge it.
+        assertEquals(PlaybackClaimDecision.WAITING, server.requestPlaybackClaim("tablet-2"))
         assertEquals("tablet-1", server.activePlaybackClientId)
+        assertEquals("tablet-2", server._playbackClaim.value?.clientId)
+        server.resolvePlaybackClaim(accepted = true)
+        assertEquals("tablet-2", server.activePlaybackClientId)
     }
 
     @Test

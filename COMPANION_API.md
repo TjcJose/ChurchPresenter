@@ -1700,6 +1700,7 @@ also as `schedule_updated`.
 | `playback_waiting` | empty | A client asked to drive the Hymn module while the desk is presenting; the operator decides |
 | `playback_claimed` | empty | A client was granted the Hymn playback controller |
 | `playback_denied` | empty | The operator refused a client's playback claim |
+| `playback_refused` | `"playback_disabled"`, `"not_permitted"` or `"playback_busy"` | The desk refused a claim without the operator being asked: the module is off, the device is not permitted, or another client holds the claim |
 | `media_state_changed` | `{"isLive","isLoaded","isPlaying","title","positionMs","durationMs","volume","muted","mediaType","source"}` | Sent by the desktop on a fixed cadence, so the position ticks |
 | `command_ack` | `{"commandId","ok","reason"}` | In answer to a command that carried a `commandId` |
 | `pong` | empty | Answer to `ping`, so a client can tell a half-open socket is dead |
@@ -1730,7 +1731,7 @@ Send a command with `ws.send(JSON.stringify({ type, payload }))`.
 | `hymn_goto` | `{"number", "slideIndex"}` | Jump straight to a page of a hymn, so a lost page still realigns | No |
 | `hymn_audio` | `{"command": "play"\|"pause"\|"stop"\|"seek", "positionMs"?}` | Transport the live hymn's audio track | No |
 | `hymn_stop` | empty | Drop the hymn and its audio, clearing the projection | No |
-| `hymn_claim` | empty | Ask to be the one device driving the Hymn module; granted at once when the desk is not presenting, otherwise the operator answers on the desktop (a 5s silence grants it) | No |
+| `hymn_claim` | empty | Ask to be the one device driving the Hymn module; granted at once when nobody holds the claim and the desk is not presenting, otherwise the operator answers on the desktop (a 5s silence grants it, so a second device can take over) | No |
 | `select_song` | `{id, songNumber, title, songbook}` | Navigate schedule to a song: selects the row with that `id` (or else the first song row with the same `songbook` and `songNumber` — `title` when `songNumber` is 0) and opens the song on the Songs tab, ready for Go Live. Nothing goes on screen and nothing is added; a song not in the schedule is opened on its own | No |
 | `select_song_section` | `{number, section}` | Jump to a section within current song | No |
 | `select_slide` | `{id, index}` | Jump to a slide in current presentation | No |

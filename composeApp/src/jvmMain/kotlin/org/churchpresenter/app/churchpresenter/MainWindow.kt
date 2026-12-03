@@ -9,6 +9,7 @@ import org.churchpresenter.server.clearPresentationState
 import org.churchpresenter.server.preloadData
 import org.churchpresenter.server.updateApiKey
 import org.churchpresenter.server.updateAtemConfig
+import org.churchpresenter.server.updateClientPlaybackSettings
 import org.churchpresenter.server.updateFileUploadEnabled
 import org.churchpresenter.server.updateMaxMediaUploadMb
 import androidx.compose.ui.window.Window
@@ -113,6 +114,7 @@ internal fun AppRootState.StartupEffect() {
             )
             companionServer.updateFileUploadEnabled(appSettings.serverSettings.fileUploadEnabled)
             companionServer.updateMaxMediaUploadMb(appSettings.serverSettings.maxMediaUploadMb)
+            companionServer.updateClientPlaybackSettings(appSettings.clientPlaybackSettings)
             companionServer.updateAtemConfig(
                 appSettings.atemSettings,
                 appSettings.streamingSettings.lowerThirdFolder

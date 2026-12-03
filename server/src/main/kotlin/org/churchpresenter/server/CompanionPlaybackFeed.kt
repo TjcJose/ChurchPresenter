@@ -44,12 +44,19 @@ internal fun CompanionServer.claimPlaybackController(clientId: String): Boolean 
     return false
 }
 
+/** The desk refused a claim without asking the operator; tells every client why. */
+internal fun CompanionServer.refusePlaybackClaim(reason: String) {
+    broadcast(WebSocketMessage(type = Constants.WS_EVENT_PLAYBACK_REFUSED, payload = reason))
+}
+
 /**
  * A client asks to be the one device driving the module.
  *
- * When the desk is not presenting, the claim is granted at once. When it is, the server is the only
- * one that decides: the operator is asked on the desktop and, if nobody answers within five seconds,
- * the claim is granted anyway. The client only ever waits for the server to answer.
+ * When nobody holds the claim, it is granted at once (nothing live) or the operator is asked on the
+ * desktop (live). When someone else holds it, the server is the only one that decides: the operator
+ * is asked on the desktop and, if nobody answers within five seconds, the claim is granted anyway.
+ * A second device therefore never wedges behind a stale claim — including one left behind by a phone
+ * whose app was reinstalled or its data cleared. The client only ever waits for the server to answer.
  */
 internal fun CompanionServer.requestPlaybackClaim(clientId: String): PlaybackClaimDecision {
     // A device that already holds the claim gets it straight back, even while the desk is live: a
@@ -59,8 +66,7 @@ internal fun CompanionServer.requestPlaybackClaim(clientId: String): PlaybackCla
         announcePlaybackClaim(clientId)
         return PlaybackClaimDecision.CLAIMED
     }
-    if (!presentationIsLive) {
-        if (!claimPlaybackController(clientId)) return PlaybackClaimDecision.BUSY
+    if (!presentationIsLive && claimPlaybackController(clientId)) {
         announcePlaybackClaim(clientId)
         return PlaybackClaimDecision.CLAIMED
     }

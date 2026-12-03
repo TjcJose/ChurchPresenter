@@ -297,10 +297,12 @@ private suspend fun DefaultWebSocketServerSession.hymnClaimCommand(
 ): Boolean {
     if (msg.type != Constants.WS_CMD_HYMN_CLAIM) return false
     if (!server.clientPlaybackEnabled || server.clientPlaybackModule != Constants.CLIENT_PLAYBACK_MODULE_HYMN) {
+        server.refusePlaybackClaim("playback_disabled")
         sendCommandAck(msg.commandId, ok = false, reason = "playback_disabled", json = json)
         return true
     }
     if (!server.permits(wsClientId, DevicePermission.CONTROL_PLAYBACK)) {
+        server.refusePlaybackClaim("not_permitted")
         sendCommandAck(msg.commandId, ok = false, reason = "not_permitted", json = json)
         return true
     }
