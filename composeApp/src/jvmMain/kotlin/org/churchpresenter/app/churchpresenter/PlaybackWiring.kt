@@ -29,13 +29,15 @@ internal fun MainDesktopScope.PlaybackWiring() {
         playback.updateHymns(hymnViewModel.allHymns().map(::hymnDto))
     }
 
-    LaunchedEffect(playback.selectFlow, playback.playFlow, playback.audioFlow, playback.stopFlow, playback.nextSlideFlow, playback.previousSlideFlow) {
+    LaunchedEffect(playback.selectFlow) {
         playback.selectFlow?.collect { req ->
             hymnItemByNumber(req.number)?.let { hymn ->
                 hymnViewModel.select(hymn)
                 hymn.imageFolder?.let { hymnPresentationViewModel.loadImageFolder(it) }
             }
         }
+    }
+    LaunchedEffect(playback.playFlow) {
         playback.playFlow?.collect { req ->
             hymnItemByNumber(req.number)?.let { hymn ->
                 hymnViewModel.select(hymn)
@@ -53,6 +55,8 @@ internal fun MainDesktopScope.PlaybackWiring() {
                 publishPlaybackState()
             }
         }
+    }
+    LaunchedEffect(playback.audioFlow) {
         playback.audioFlow?.collect { req ->
             when (req.command) {
                 "play" -> hymnViewModel.playAudio()
@@ -62,12 +66,18 @@ internal fun MainDesktopScope.PlaybackWiring() {
             }
             publishPlaybackState()
         }
+    }
+    LaunchedEffect(playback.stopFlow) {
         playback.stopFlow?.collect {
             hymnViewModel.stopAudio()
             presenterManager.clearFromOperator()
             publishPlaybackState()
         }
+    }
+    LaunchedEffect(playback.nextSlideFlow) {
         playback.nextSlideFlow?.collect { pageHymn(forward = true, scope) }
+    }
+    LaunchedEffect(playback.previousSlideFlow) {
         playback.previousSlideFlow?.collect { pageHymn(forward = false, scope) }
     }
 
