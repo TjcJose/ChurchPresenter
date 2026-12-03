@@ -25,6 +25,14 @@ import org.churchpresenter.server.PlaybackStateDto
 internal fun MainDesktopScope.PlaybackWiring() {
     val scope = rememberCoroutineScope()
 
+    // The hymn tab only scans the library once it is composed, so a client driving the desk from
+    // the phone would find an empty hymnbook whenever the operator had not opened the tab and every
+    // play/goto was silently dropped. Configure the scan here too: it is a no-op when the settings
+    // are unchanged (the tab already ran it), and it publishes the catalog for the client feed.
+    LaunchedEffect(appSettings.hymnSettings) {
+        hymnViewModel.configure(appSettings.hymnSettings)
+    }
+
     // The hymnbook a client browses: the tab's own scan, republished whenever it changes.
     LaunchedEffect(hymnViewModel.catalogVersion) {
         playback.updateHymns(hymnViewModel.allHymns().map(::hymnDto))
