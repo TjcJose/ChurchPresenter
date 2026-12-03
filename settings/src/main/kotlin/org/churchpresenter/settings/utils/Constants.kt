@@ -296,8 +296,10 @@ object Constants {
 
     // Companion Server (Ktor)
     const val SERVER_DEFAULT_PORT = 8765
-    /** UDP port the companion server advertises on, so apps can find it on the LAN. */
-    const val SERVER_DISCOVERY_PORT = 8766
+    /** UDP port the companion server advertises on (same number as the HTTP port). */
+    const val SERVER_DISCOVERY_PORT = SERVER_DEFAULT_PORT
+    /** The multicast group the companion server and its apps join for discovery. */
+    const val SERVER_DISCOVERY_GROUP = "224.0.0.167"
     const val SERVER_APP_NAME = "ChurchPresenter"
     const val SERVER_VERSION = "1.0"
 

@@ -1,8 +1,8 @@
 package org.churchpresenter.server
 
 import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.MulticastSocket
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,29 +18,35 @@ const val DISCOVERY_TYPE = "churchpresenter"
  * Advertises this desk on the LAN and answers discovery queries, so an app can find the companion
  * server without typing an address.
  *
- * A small UDP beacon is sent every couple of seconds to the broadcast address and a listening
- * socket answers `churchpresenter_query` datagrams with a unicast reply, so an app that asks gets
- * an answer at once. The desk is only advertised while the server is running and client playback is
- * enabled -- there is nothing for a client to drive otherwise.
+ * The desk joins the discovery multicast group and answers `churchpresenter_query` datagrams with a
+ * unicast reply; it also announces itself into the group every few seconds so a client that starts
+ * later still hears it. The desk is only advertised while the server is running and client playback
+ * is enabled -- there is nothing for a client to drive otherwise.
  */
 internal class CompanionDiscovery(private val server: CompanionServer) {
     private val started = AtomicBoolean(false)
     private var job: Job? = null
-    private var listener: DatagramSocket? = null
+    private var socket: MulticastSocket? = null
 
     fun start() {
         if (!started.compareAndSet(false, true)) return
         job = server.scope.launch(Dispatchers.IO) {
-            val listen = runCatching {
-                DatagramSocket(Constants.SERVER_DISCOVERY_PORT).apply { reuseAddress = true }
+            val group = InetAddress.getByName(Constants.SERVER_DISCOVERY_GROUP)
+            val joined = runCatching {
+                MulticastSocket(Constants.SERVER_DISCOVERY_PORT).apply {
+                    reuseAddress = true
+                    soTimeout = 100
+                    joinGroup(group)
+                }
             }.getOrNull()
-            listener = listen
+            socket = joined
+            if (joined == null) return@launch
             while (isActive) {
                 if (server.isRunning.value && server.clientPlaybackEnabled) {
-                    listen?.let { answerQueries(it) }
-                    broadcastPresence()
+                    answerQueries(joined)
+                    announce(group)
                 }
-                delay(2_000)
+                delay(5_000)
             }
         }
     }
@@ -49,41 +55,32 @@ internal class CompanionDiscovery(private val server: CompanionServer) {
         started.set(false)
         job?.cancel()
         job = null
-        listener?.close()
-        listener = null
+        runCatching { socket?.leaveGroup(InetAddress.getByName(Constants.SERVER_DISCOVERY_GROUP)) }
+        socket?.close()
+        socket = null
     }
 
     /** Answers a `churchpresenter_query` datagram with one unicast reply naming this desk. */
-    private fun answerQueries(listener: DatagramSocket) {
+    private fun answerQueries(socket: MulticastSocket) {
         runCatching {
             val buffer = ByteArray(512)
             val packet = DatagramPacket(buffer, buffer.size)
-            listener.soTimeout = 50
             while (true) {
-                listener.receive(packet)
+                socket.receive(packet)
                 val query = String(packet.data, packet.offset, packet.length).trim()
                 if (query.contains("churchpresenter_query")) {
                     val bytes = presencePayload().toByteArray()
-                    listener.send(DatagramPacket(bytes, bytes.size, packet.address, packet.port))
+                    socket.send(DatagramPacket(bytes, bytes.size, packet.address, packet.port))
                 }
             }
         }
     }
 
-    private fun broadcastPresence() {
+    /** Sends the announcement into the group, so a client that just started hears this desk. */
+    private fun announce(group: InetAddress) {
         runCatching {
-            DatagramSocket().use { out ->
-                out.broadcast = true
-                val bytes = presencePayload().toByteArray()
-                out.send(
-                    DatagramPacket(
-                        bytes,
-                        bytes.size,
-                        InetAddress.getByName("255.255.255.255"),
-                        Constants.SERVER_DISCOVERY_PORT,
-                    ),
-                )
-            }
+            val bytes = presencePayload().toByteArray()
+            socket?.send(DatagramPacket(bytes, bytes.size, group, Constants.SERVER_DISCOVERY_PORT))
         }
     }
 
