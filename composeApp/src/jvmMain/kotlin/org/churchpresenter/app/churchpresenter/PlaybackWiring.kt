@@ -93,10 +93,12 @@ private fun MainDesktopScope.hymnItemByNumber(number: String): HymnItem? =
 /** Pages the projected hymn one slide, as if the operator pressed Previous/Next on the Hymn tab. */
 private fun MainDesktopScope.pageHymn(forward: Boolean, scope: CoroutineScope) {
     val vm = hymnPresentationViewModel
-    if (vm.deck == null || vm.slideFiles.isEmpty()) return
-    val index = if (forward) vm.selectedSlideIndex + 1 else vm.selectedSlideIndex - 1
+    if (vm.slideFiles.isEmpty()) return
+    // A hymn's slides are images, so the deck is null and the build-step path does not apply --
+    // the same branch the Hymn tab's own Next/Previous takes for an image folder.
+    if (forward) vm.nextSlide() else vm.previousSlide()
+    val index = vm.selectedSlideIndex
     if (index !in vm.slideFiles.indices) return
-    vm.selectSlide(index)
     hymnGoLiveAtSlide(
         vm,
         presenterManager.slidesOutput,
