@@ -8,6 +8,7 @@ import org.churchpresenter.sharedui.models.Tabs
 import org.churchpresenter.sharedui.models.Presenting
 import org.churchpresenter.server.HymnAudioRequest
 import org.churchpresenter.server.HymnDto
+import org.churchpresenter.server.HymnGotoRequest
 import org.churchpresenter.server.HymnPlayRequest
 import org.churchpresenter.server.HymnSelectRequest
 import org.churchpresenter.server.PlaybackStateDto
@@ -151,6 +152,8 @@ data class PlaybackCommands(
     val selectFlow: Flow<HymnSelectRequest>? = null,
     /** Puts a hymn live from a client's play press, optionally with audio. */
     val playFlow: Flow<HymnPlayRequest>? = null,
+    /** Jumps straight to [HymnGotoRequest.slideIndex] of the hymn the client names, so a lost page still realigns. */
+    val gotoFlow: Flow<HymnGotoRequest>? = null,
     /** Transport commands for the Hymn tab's audio player. */
     val audioFlow: Flow<HymnAudioRequest>? = null,
     /** Drops a client-driven hymn and its audio. */

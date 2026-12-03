@@ -317,7 +317,7 @@ private suspend fun DefaultWebSocketServerSession.hymnCommand(
     json: Json,
     scope: CoroutineScope,
 ): Boolean {
-    if (msg.type !in setOf(Constants.WS_CMD_HYMN_SELECT, Constants.WS_CMD_HYMN_PLAY, Constants.WS_CMD_HYMN_AUDIO, Constants.WS_CMD_HYMN_STOP)) return false
+    if (msg.type !in setOf(Constants.WS_CMD_HYMN_SELECT, Constants.WS_CMD_HYMN_PLAY, Constants.WS_CMD_HYMN_AUDIO, Constants.WS_CMD_HYMN_GOTO, Constants.WS_CMD_HYMN_STOP)) return false
     if (!server.clientPlaybackEnabled || server.clientPlaybackModule != Constants.CLIENT_PLAYBACK_MODULE_HYMN) {
         sendCommandAck(msg.commandId, ok = false, reason = "playback_disabled", json = json)
         return true
@@ -351,6 +351,14 @@ private suspend fun DefaultWebSocketServerSession.hymnCommand(
                 sendCommandAck(msg.commandId, ok = false, reason = "invalid_payload", json = json); return true
             }
             scope.launch { server.onHymnAudio.emit(req.copy(command = cmd)) }
+            sendCommandAck(msg.commandId, ok = true, json = json)
+        }
+        Constants.WS_CMD_HYMN_GOTO -> {
+            val req = runCatching { json.decodeFromString(HymnGotoRequest.serializer(), msg.payload) }.getOrNull()
+            if (req == null || req.number.isBlank()) {
+                sendCommandAck(msg.commandId, ok = false, reason = "invalid_payload", json = json); return true
+            }
+            scope.launch { server.onHymnGoto.emit(req.copy(slideIndex = req.slideIndex.coerceAtLeast(0))) }
             sendCommandAck(msg.commandId, ok = true, json = json)
         }
         Constants.WS_CMD_HYMN_STOP -> {

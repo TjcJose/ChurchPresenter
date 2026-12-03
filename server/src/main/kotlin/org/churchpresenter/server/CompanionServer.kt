@@ -434,6 +434,7 @@ class CompanionServer(
     val onHymnSelect = MutableSharedFlow<HymnSelectRequest>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val onHymnPlay = MutableSharedFlow<HymnPlayRequest>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val onHymnAudio = MutableSharedFlow<HymnAudioRequest>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val onHymnGoto = MutableSharedFlow<HymnGotoRequest>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val onHymnStop = MutableSharedFlow<Unit>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Emitted when a remote client requests a QA admin operation (add/edit/delete). */

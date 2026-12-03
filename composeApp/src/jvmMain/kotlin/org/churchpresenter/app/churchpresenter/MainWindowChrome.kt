@@ -396,6 +396,9 @@ private fun MainWindowScope.playbackCommands(): PlaybackCommands = with(root) {
         playFlow = kotlinx.coroutines.flow.flow {
             companionServer.onHymnPlay.collect { emit(it) }
         },
+        gotoFlow = kotlinx.coroutines.flow.flow {
+            companionServer.onHymnGoto.collect { emit(it) }
+        },
         audioFlow = kotlinx.coroutines.flow.flow {
             companionServer.onHymnAudio.collect { emit(it) }
         },

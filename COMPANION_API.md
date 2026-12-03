@@ -100,6 +100,12 @@ registers them; `{name}` is a path parameter.
 | `GET /api/songs` | API key | — | Song catalog |
 | `GET /api/songs/{identifier}` | API key | — | One song with its sections |
 | `POST /api/songs/{number}/select` | API key | — | Jump to a section of the live song |
+| `GET /api/hymns` | API key | — | The hymn catalog (client playback) |
+| `POST /api/hymns/{number}/select` | API key | — | Prepare a hymn without putting it live |
+| `POST /api/hymns/{number}/play` | API key | — | Put a hymn live from its first page |
+| `POST /api/hymns/{number}/goto` | API key | — | Jump straight to a page of a hymn |
+| `POST /api/hymns/{number}/audio` | API key | — | Transport the hymn's audio track |
+| `POST /api/hymns/{number}/stop` | API key | — | Drop the hymn and its audio |
 | `GET /api/schedule` | API key | — | The schedule |
 | `POST /api/schedule/add` | API key | — | *approval* |
 | `POST /api/schedule/add-batch` | API key | — | *approval* |
@@ -1689,6 +1695,11 @@ also as `schedule_updated`.
 | `presentation_auto_scroll_changed` | `{"autoScrollInterval":5}` (seconds) | The auto-advance interval changed |
 | `presentation_looping_changed` | `{"looping":true}` | Looping was switched |
 | `live_state_changed` | `LiveStateDto`: `contentType` plus the fields of what is live (verse, song section — with `sectionLabel`, the live section's header such as `"Chorus 1"`, and `songAlias`, what the output shows in place of the number such as `"Ch 25"` — picture, media, announcement, website, scene, Q&A, dictionary, lower third), `liveSlide`, `overlays`, `message`, `messageDurationSeconds`, `props` | On connect (if any) + whenever what is on air changes |
+| `hymns_updated` | `HymnCatalogResponse` (as `GET /api/hymns`) | The client playback hymnbook was scanned or changed |
+| `playback_changed` | `PlaybackStateDto`: `deviceId`, `module`, `hymnNumber`, `slideIndex`, `slideTotal`, `audio`, `audioState` | The hymn a client is driving moved, or its track changed |
+| `playback_waiting` | empty | A client asked to drive the Hymn module while the desk is presenting; the operator decides |
+| `playback_claimed` | empty | A client was granted the Hymn playback controller |
+| `playback_denied` | empty | The operator refused a client's playback claim |
 | `media_state_changed` | `{"isLive","isLoaded","isPlaying","title","positionMs","durationMs","volume","muted","mediaType","source"}` | Sent by the desktop on a fixed cadence, so the position ticks |
 | `command_ack` | `{"commandId","ok","reason"}` | In answer to a command that carried a `commandId` |
 
@@ -1712,6 +1723,12 @@ Send a command with `ws.send(JSON.stringify({ type, payload }))`.
 
 | `type` | Payload | Action | Approval needed |
 |--------|---------|--------|----------------|
+| `hymn_select` | `{"number"}` | Prepare a hymn on the Hymn tab without putting it live | No |
+| `hymn_play` | `{"number", "audio"?: "piano"\|"vocal"\|"none"}` | Put a hymn live from its first page, optionally with its track | No |
+| `hymn_goto` | `{"number", "slideIndex"}` | Jump straight to a page of a hymn, so a lost page still realigns | No |
+| `hymn_audio` | `{"command": "play"\|"pause"\|"stop"\|"seek", "positionMs"?}` | Transport the live hymn's audio track | No |
+| `hymn_stop` | empty | Drop the hymn and its audio, clearing the projection | No |
+| `hymn_claim` | empty | Ask to be the one device driving the Hymn module; granted at once when the desk is not presenting, otherwise the operator answers on the desktop (a 5s silence grants it) | No |
 | `select_song` | `{id, songNumber, title, songbook}` | Navigate schedule to a song: selects the row with that `id` (or else the first song row with the same `songbook` and `songNumber` — `title` when `songNumber` is 0) and opens the song on the Songs tab, ready for Go Live. Nothing goes on screen and nothing is added; a song not in the schedule is opened on its own | No |
 | `select_song_section` | `{number, section}` | Jump to a section within current song | No |
 | `select_slide` | `{id, index}` | Jump to a slide in current presentation | No |

@@ -10,6 +10,7 @@ import org.churchpresenter.hymn.HymnAudioKind
 import org.churchpresenter.hymn.HymnItem
 import org.churchpresenter.hymn.hymnGoLiveAtSlide
 import org.churchpresenter.server.HymnDto
+import org.churchpresenter.server.HymnGotoRequest
 import org.churchpresenter.server.PlaybackStateDto
 
 /*
@@ -67,18 +68,15 @@ internal fun MainDesktopScope.PlaybackWiring() {
             publishPlaybackState()
         }
     }
+    LaunchedEffect(playback.gotoFlow) {
+        playback.gotoFlow?.collect { req -> goToSlide(req, scope) }
+    }
     LaunchedEffect(playback.stopFlow) {
         playback.stopFlow?.collect {
             hymnViewModel.stopAudio()
             presenterManager.clearFromOperator()
             publishPlaybackState()
         }
-    }
-    LaunchedEffect(playback.nextSlideFlow) {
-        playback.nextSlideFlow?.collect { pageHymn(forward = true, scope) }
-    }
-    LaunchedEffect(playback.previousSlideFlow) {
-        playback.previousSlideFlow?.collect { pageHymn(forward = false, scope) }
     }
 
     // The live hymn page and the track's state, so every client sees the desk's own view.
@@ -90,23 +88,24 @@ internal fun MainDesktopScope.PlaybackWiring() {
 private fun MainDesktopScope.hymnItemByNumber(number: String): HymnItem? =
     hymnViewModel.allHymns().firstOrNull { it.number == number }
 
-/** Pages the projected hymn one slide, as if the operator pressed Previous/Next on the Hymn tab. */
-private fun MainDesktopScope.pageHymn(forward: Boolean, scope: CoroutineScope) {
+/** Jumps the projected hymn to [request.slideIndex] of the hymn it names, in step with the client. */
+private fun MainDesktopScope.goToSlide(request: HymnGotoRequest, scope: CoroutineScope) {
     val vm = hymnPresentationViewModel
-    if (vm.slideFiles.isEmpty()) return
-    // A hymn's slides are images, so the deck is null and the build-step path does not apply --
-    // the same branch the Hymn tab's own Next/Previous takes for an image folder.
-    if (forward) vm.nextSlide() else vm.previousSlide()
-    val index = vm.selectedSlideIndex
-    if (index !in vm.slideFiles.indices) return
-    hymnGoLiveAtSlide(
-        vm,
-        presenterManager.slidesOutput,
-        index,
-        wentLive = {},
-        scope = scope,
-    )
-    publishPlaybackState()
+    hymnItemByNumber(request.number)?.let { hymn ->
+        hymnViewModel.select(hymn)
+        hymn.imageFolder?.let { vm.loadImageFolder(it) }
+        if (vm.slideFiles.isNotEmpty()) {
+            vm.selectSlide(request.slideIndex.coerceIn(0, vm.slideFiles.lastIndex))
+            hymnGoLiveAtSlide(
+                vm,
+                presenterManager.slidesOutput,
+                vm.selectedSlideIndex,
+                wentLive = {},
+                scope = scope,
+            )
+        }
+        publishPlaybackState()
+    }
 }
 
 private fun MainDesktopScope.currentPlaybackState() = PlaybackStateDto(

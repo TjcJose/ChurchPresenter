@@ -694,6 +694,13 @@ data class HymnAudioRequest(
     val positionMs: Long? = null,
 )
 
+/** A client jumps straight to [slideIndex] of the hymn [number], so the desk stays in step. */
+@Serializable
+data class HymnGotoRequest(
+    val number: String,
+    val slideIndex: Int = 0,
+)
+
 /** A client asking to be the one device driving the module. */
 @Serializable
 data class PlaybackClaimRequest(

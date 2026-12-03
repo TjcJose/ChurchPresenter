@@ -315,6 +315,7 @@ object Constants {
     const val ENDPOINT_HYMN_SELECT       = "/api/hymns/{number}/select"
     const val ENDPOINT_HYMN_AUDIO        = "/api/hymns/{number}/audio"
     const val ENDPOINT_HYMN_STOP         = "/api/hymns/{number}/stop"
+    const val ENDPOINT_HYMN_GOTO         = "/api/hymns/{number}/goto"
     const val ENDPOINT_BIBLE             = "/api/bible"
     const val ENDPOINT_BIBLE_SECONDARY   = "/api/bible/secondary"
     const val ENDPOINT_SCHEDULE          = "/api/schedule"
@@ -399,6 +400,7 @@ object Constants {
     const val WS_CMD_HYMN_PLAY              = "hymn_play"
     const val WS_CMD_HYMN_AUDIO             = "hymn_audio"
     const val WS_CMD_HYMN_STOP              = "hymn_stop"
+    const val WS_CMD_HYMN_GOTO              = "hymn_goto"
     const val WS_CMD_HYMN_CLAIM             = "hymn_claim"
 
     /** ID-less navigation commands — operate on whatever the primary currently has live, since a

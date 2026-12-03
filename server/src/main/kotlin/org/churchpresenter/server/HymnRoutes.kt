@@ -68,6 +68,17 @@ internal fun Route.hymnRoutes(
         scope.launch { server.onHymnStop.emit(Unit) }
         call.respondText("""{"ok":true}""", ContentType.Application.Json)
     }
+    post(Constants.ENDPOINT_HYMN_GOTO) {
+        if (!call.checkPlaybackAllowed(server)) return@post
+        val number = call.parameters["number"] ?: run {
+            call.respond(HttpStatusCode.BadRequest, """{"ok":false,"reason":"missing_number"}""")
+            return@post
+        }
+        val body = runCatching { json.decodeFromString(HymnGotoRequest.serializer(), call.receiveText()) }.getOrNull()
+        val index = body?.slideIndex?.coerceAtLeast(0) ?: 0
+        scope.launch { server.onHymnGoto.emit(HymnGotoRequest(number, index)) }
+        call.respondText("""{"ok":true}""", ContentType.Application.Json)
+    }
 }
 
 internal suspend fun ApplicationCall.checkPlaybackAllowed(server: CompanionServer): Boolean {
