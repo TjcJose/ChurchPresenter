@@ -140,6 +140,7 @@ internal fun MainDesktopScope.TrailingEffects() {
         remoteSelectMediaFlow = flows.remoteSelectMediaFlow,
         uploadPresentationFlow = flows.uploadPresentationFlow,
         statisticsManager = statisticsManager,
+        suppressRemoteSlidePaging = { playback.clientPlaybackActive() },
     )
 
     LaunchedEffect(flows.selectTabFlow) {

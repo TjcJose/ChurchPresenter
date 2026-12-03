@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.CoroutineScope
 import org.churchpresenter.liveoutput.clearFromOperator
 import org.churchpresenter.hymn.HymnAudioKind
 import org.churchpresenter.hymn.HymnItem
@@ -28,7 +29,7 @@ internal fun MainDesktopScope.PlaybackWiring() {
         playback.updateHymns(hymnViewModel.allHymns().map(::hymnDto))
     }
 
-    LaunchedEffect(playback.selectFlow, playback.playFlow, playback.audioFlow, playback.stopFlow) {
+    LaunchedEffect(playback.selectFlow, playback.playFlow, playback.audioFlow, playback.stopFlow, playback.nextSlideFlow, playback.previousSlideFlow) {
         playback.selectFlow?.collect { req ->
             hymnItemByNumber(req.number)?.let { hymn ->
                 hymnViewModel.select(hymn)
@@ -66,6 +67,8 @@ internal fun MainDesktopScope.PlaybackWiring() {
             presenterManager.clearFromOperator()
             publishPlaybackState()
         }
+        playback.nextSlideFlow?.collect { pageHymn(forward = true, scope) }
+        playback.previousSlideFlow?.collect { pageHymn(forward = false, scope) }
     }
 
     // The live hymn page and the track's state, so every client sees the desk's own view.
@@ -76,6 +79,23 @@ internal fun MainDesktopScope.PlaybackWiring() {
 
 private fun MainDesktopScope.hymnItemByNumber(number: String): HymnItem? =
     hymnViewModel.allHymns().firstOrNull { it.number == number }
+
+/** Pages the projected hymn one slide, as if the operator pressed Previous/Next on the Hymn tab. */
+private fun MainDesktopScope.pageHymn(forward: Boolean, scope: CoroutineScope) {
+    val vm = hymnPresentationViewModel
+    if (vm.deck == null || vm.slideFiles.isEmpty()) return
+    val index = if (forward) vm.selectedSlideIndex + 1 else vm.selectedSlideIndex - 1
+    if (index !in vm.slideFiles.indices) return
+    vm.selectSlide(index)
+    hymnGoLiveAtSlide(
+        vm,
+        presenterManager.slidesOutput,
+        index,
+        wentLive = {},
+        scope = scope,
+    )
+    publishPlaybackState()
+}
 
 private fun MainDesktopScope.currentPlaybackState() = PlaybackStateDto(
     module = "hymn",

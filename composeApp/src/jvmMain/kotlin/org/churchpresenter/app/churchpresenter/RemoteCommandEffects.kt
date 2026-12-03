@@ -66,6 +66,8 @@ internal fun RemoteCommandEffects(
     remoteSelectMediaFlow: Flow<ScheduleItem.MediaItem>? = null,
     uploadPresentationFlow: Flow<File>? = null,
     statisticsManager: StatisticsManager? = null,
+    /** While a client drives the Hymn playback, the presentation paging belongs to it. */
+    suppressRemoteSlidePaging: () -> Boolean = { false },
 ) {
     RemotePresentationEffects(
         presentationViewModel = presentationViewModel,
@@ -80,6 +82,7 @@ internal fun RemoteCommandEffects(
         previousSlideFlow = previousSlideFlow,
         selectSlideFlow = selectSlideFlow,
         uploadPresentationFlow = uploadPresentationFlow,
+        suppressRemoteSlidePaging = suppressRemoteSlidePaging,
     )
     RemotePictureEffects(
         picturesViewModel = picturesViewModel,
@@ -129,6 +132,7 @@ private fun RemotePresentationEffects(
     previousSlideFlow: Flow<Unit>?,
     selectSlideFlow: Flow<Pair<String, Int>>?,
     uploadPresentationFlow: Flow<File>?,
+    suppressRemoteSlidePaging: () -> Boolean = { false },
 ) {
     LaunchedEffect(remotePresentationPlayPauseFlow) {
         remotePresentationPlayPauseFlow?.collect { presentationViewModel.togglePlayPause() }
@@ -150,12 +154,14 @@ private fun RemotePresentationEffects(
     }
     LaunchedEffect(nextSlideFlow) {
         nextSlideFlow?.collect {
+            if (suppressRemoteSlidePaging()) return@collect
             presentationViewModel.nextSlide()
             pushCurrentSlideIfLive()
         }
     }
     LaunchedEffect(previousSlideFlow) {
         previousSlideFlow?.collect {
+            if (suppressRemoteSlidePaging()) return@collect
             presentationViewModel.previousSlide()
             pushCurrentSlideIfLive()
         }

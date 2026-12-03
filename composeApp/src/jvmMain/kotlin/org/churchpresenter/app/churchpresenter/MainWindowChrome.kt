@@ -402,6 +402,13 @@ private fun MainWindowScope.playbackCommands(): PlaybackCommands = with(root) {
         stopFlow = kotlinx.coroutines.flow.flow {
             companionServer.onHymnStop.collect { emit(it) }
         },
+        nextSlideFlow = kotlinx.coroutines.flow.flow {
+            companionServer.onNextSlide.collect { emit(Unit) }
+        },
+        previousSlideFlow = kotlinx.coroutines.flow.flow {
+            companionServer.onPreviousSlide.collect { emit(Unit) }
+        },
+        clientPlaybackActive = { companionServer.playbackState.value.deviceId.isNotEmpty() },
         publish = { companionServer.updatePlaybackState(it) },
         updateHymns = { companionServer.updateHymns(it) },
     )

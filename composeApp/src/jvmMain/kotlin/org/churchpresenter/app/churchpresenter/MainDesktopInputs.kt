@@ -155,6 +155,11 @@ data class PlaybackCommands(
     val audioFlow: Flow<HymnAudioRequest>? = null,
     /** Drops a client-driven hymn and its audio. */
     val stopFlow: Flow<Unit>? = null,
+    /** Pages the hymn the client is driving; the presentation paging is suppressed while one is active. */
+    val nextSlideFlow: Flow<Unit>? = null,
+    val previousSlideFlow: Flow<Unit>? = null,
+    /** Whether a client currently holds the playback controller, so the paging is theirs. */
+    val clientPlaybackActive: () -> Boolean = { false },
     /** The desktop's playback state, published to every client. */
     val publish: (PlaybackStateDto) -> Unit = {},
     /** The scanned hymnbook, republished to the clients that browse it. */
