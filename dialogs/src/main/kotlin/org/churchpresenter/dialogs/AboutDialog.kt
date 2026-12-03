@@ -100,11 +100,11 @@ fun AboutDialog(
 
 /** The GitHub issue template the "Report a Bug" button opens, and its copy button copies. */
 internal const val BUG_REPORT_URL =
-    "https://github.com/ChurchPresenter/ChurchPresenter/issues/new?template=bug_report.md"
+    "https://github.com/TjcJose/ChurchPresenter/issues/new?template=bug_report.md"
 
 /** The GitHub issue template behind "Feature Request". */
 internal const val FEATURE_REQUEST_URL =
-    "https://github.com/ChurchPresenter/ChurchPresenter/issues/new?template=feature_request.md"
+    "https://github.com/TjcJose/ChurchPresenter/issues/new?template=feature_request.md"
 
 /** One GitHub issue template: a full-width button that opens it, and a button that copies it. */
 @Composable
