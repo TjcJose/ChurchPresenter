@@ -160,11 +160,12 @@ internal fun MainWindowScope.MainDesktopHost() {
         // The command flows are cold and every recomposition would otherwise hand the wiring a new
         // instance, restarting its collectors and dropping commands that arrive in the gap.
         val playbackInput = remember { playbackCommands() }
-        // Whether a client currently drives the playback controller. The State object is stable so the
-        // desktop scope it is handed to is not rebuilt when the claim changes; only the sidebar reads it.
-        val clientPlaybackControlling = remember {
-            companionServer.playbackState.map { it.deviceId.isNotEmpty() }
-        }.collectAsState(initial = companionServer.playbackState.value.deviceId.isNotEmpty())
+        // Whether client casting is switched on. The State object is stable so the desktop scope it
+        // is handed to is not rebuilt when the toggle changes; only the sidebar reads it. The toggle
+        // is the runtime setting itself, not whether a client happens to hold the controller -- a
+        // phone shows "casting off" as soon as the desk's switch is off, so the desk must offer to
+        // turn it back on, not keep offering to turn it off.
+        val clientPlaybackControlling = companionServer.clientPlaybackEnabledState.collectAsState()
         CompositionLocalProvider(
             LocalActionChoices provides rememberActionChoices(),
             LocalShowControlEnabled provides devMode,

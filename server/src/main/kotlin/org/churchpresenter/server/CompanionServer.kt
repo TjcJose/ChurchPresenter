@@ -218,6 +218,10 @@ class CompanionServer(
     val hymnCatalog: StateFlow<HymnCatalogResponse> = _hymnCatalog.asStateFlow()
 
     @Volatile internal var clientPlaybackEnabled: Boolean = true
+    /** The reactive mirror of [clientPlaybackEnabled], so the desktop's cast toggle shows the actual
+     *  runtime setting rather than whether a client happens to hold the claim. */
+    internal val _clientPlaybackEnabled = MutableStateFlow(true)
+    val clientPlaybackEnabledState: StateFlow<Boolean> = _clientPlaybackEnabled.asStateFlow()
     @Volatile internal var clientPlaybackModule: String = Constants.CLIENT_PLAYBACK_MODULE_HYMN
     @Volatile internal var activePlaybackClientId: String? = null
     internal val _playbackState = MutableStateFlow(PlaybackStateDto())

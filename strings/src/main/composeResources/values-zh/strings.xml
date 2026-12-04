@@ -1183,6 +1183,11 @@
     <string name="server_settings">服务器</string>
     <string name="companion_server">Companion 服务器</string>
     <string name="server_description">允许手机和远程客户端从本应用获取诗歌与圣经数据。</string>
+    <string name="tooltip_enable_client_playback">启用客户端投屏</string>
+    <string name="tooltip_disable_client_playback">关闭客户端投屏</string>
+    <string name="client_playback_mode">客户端播放</string>
+    <string name="client_playback_mode_description">允许受信任的设备通过 Companion API 驱动模块</string>
+    <string name="client_playback_module_note">第一阶段：赞美诗模块。设备还需要“驱动播放”权限。</string>
     <string name="enable_server">启用服务器</string>
     <string name="server_running">运行中</string>
     <string name="server_stopped">已停止</string>

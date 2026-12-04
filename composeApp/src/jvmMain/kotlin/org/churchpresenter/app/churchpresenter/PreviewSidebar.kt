@@ -397,10 +397,10 @@ internal fun SidebarButtons(
 /**
  * The quick cast toggle over the preview: whether a phone may drive the Hymn module from its player.
  *
- * Reads [clientPlaybackControlling] -- a client holds the playback controller -- so the label matches
- * what the client sees: while one is driving, it offers to turn casting off and revoke the controller;
- * otherwise it offers to turn casting on and wait for a client to connect. The change is a settings
- * edit like the one in the settings tab, so the server and every client agree on the new state.
+ * Reads [clientPlaybackControlling] -- the desk's runtime casting setting -- so the label matches the
+ * state the clients see: while casting is on, it offers to turn it off; while it is off, it offers to
+ * turn it back on. The change is a settings edit like the one in the settings tab, so the server and
+ * every client agree on the new state.
  */
 @Composable
 private fun ClientPlaybackToggleButton(
@@ -416,7 +416,9 @@ private fun ClientPlaybackToggleButton(
         ),
         onClick = {
             onSettingsChange { s ->
-                s.copy(clientPlaybackSettings = s.clientPlaybackSettings.copy(enabled = !clientPlaybackControlling))
+                // Flip the actual runtime setting, so the settings effect always sees a change and
+                // pushes it to the server; deriving from the claim state could leave a click a no-op.
+                s.copy(clientPlaybackSettings = s.clientPlaybackSettings.copy(enabled = !s.clientPlaybackSettings.enabled))
             }
         },
         buttonSize = 36.dp,

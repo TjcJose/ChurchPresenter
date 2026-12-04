@@ -14,6 +14,7 @@ internal enum class PlaybackClaimDecision { CLAIMED, WAITING, BUSY }
 fun CompanionServer.updateClientPlaybackSettings(settings: ClientPlaybackSettings) {
     val enabledChanged = settings.enabled != clientPlaybackEnabled
     clientPlaybackEnabled = settings.enabled
+    _clientPlaybackEnabled.value = settings.enabled
     clientPlaybackModule = settings.module
     if (!settings.enabled) {
         activePlaybackClientId = null

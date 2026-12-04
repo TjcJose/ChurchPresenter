@@ -117,4 +117,17 @@ class CompanionServerPlaybackClaimTest {
         assertNull(server.activePlaybackClientId)
         assertNull(server._playbackClaim.value)
     }
+
+    @Test
+    fun `re-enabling after turning the mode off lets the same device claim again`() {
+        server._presentationIsLive = false
+        assertEquals(PlaybackClaimDecision.CLAIMED, server.requestPlaybackClaim("tablet-1"))
+        server.updateClientPlaybackSettings(ClientPlaybackSettings(enabled = false, module = "hymn"))
+        assertNull(server.activePlaybackClientId)
+        // The operator switches casting back on: the same device may drive the desk again, and
+        // nothing about the off/on cycle should leave it wedged behind a stale claim.
+        server.updateClientPlaybackSettings(ClientPlaybackSettings(enabled = true, module = "hymn"))
+        assertEquals(PlaybackClaimDecision.CLAIMED, server.requestPlaybackClaim("tablet-1"))
+        assertEquals("tablet-1", server.activePlaybackClientId)
+    }
 }
