@@ -141,6 +141,10 @@ internal fun HymnSlidePane(
     Column(
         modifier = modifier
             .fillMaxSize()
+            // The pane sits in one card, like the Songs tab's lyrics panel: the player bar, the
+            // toolbar and the grid share the same surface instead of the grid wearing its own.
+            .padding(start = 4.dp, top = 4.dp, end = 4.dp, bottom = 4.dp)
+            .bibleListCard()
             .focusRequester(focusRequester)
             // A press anywhere in the pane hands the pane the keyboard, as a click on a thumbnail
             // would otherwise leave it on nothing: after that, Enter goes live and the arrows page.
@@ -407,17 +411,17 @@ private fun HymnSlideGrid(
     onShowSlide: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The pane's card (see [HymnSlidePane]) provides the surface; this grid only insets its
+    // thumbnails from that card's edges. The Presentation tab's grid spans the whole tab, so
+    // `GridCells.Adaptive(200.dp)` there hands it many cells ~200dp wide. This pane is only ~2/3
+    // of the tab, and `Adaptive`'s floor on that width is far coarser: it would give a few cells
+    // of 230-290dp, wider than a 4:3 slide's 197.3dp, so every thumbnail of a 4:3 hymn is
+    // letterboxed with black down each side while the same deck shows edge to edge in
+    // Presentation. `hymnGridColumns` picks the count against that same 200dp target instead of
+    // flooring it. See `HYMN_CELL_WIDTH`.
     val card = modifier
         .fillMaxWidth()
-        .padding(start = 4.dp, end = 4.dp, bottom = 4.dp)
-        .bibleListCard()
         .padding(horizontal = 16.dp)
-    // The Presentation tab's grid spans the whole tab, so `GridCells.Adaptive(200.dp)` there hands it
-    // many cells ~200dp wide. This pane is only ~2/3 of the tab, and `Adaptive`'s floor on that width
-    // is far coarser: it would give a few cells of 230-290dp, wider than a 4:3 slide's 197.3dp, so
-    // every thumbnail of a 4:3 hymn is letterboxed with black down each side while the same deck
-    // shows edge to edge in Presentation. `hymnGridColumns` picks the count against that same 200dp
-    // target instead of flooring it. See `HYMN_CELL_WIDTH`.
     BoxWithConstraints(modifier = card) {
         val columns = hymnGridColumns(maxWidth)
         LazyVerticalGrid(

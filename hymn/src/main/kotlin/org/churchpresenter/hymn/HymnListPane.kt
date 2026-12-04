@@ -43,6 +43,7 @@ import org.churchpresenter.icons.generated.resources.ic_playlist_add
 import org.churchpresenter.icons.generated.resources.ic_search
 import org.churchpresenter.settings.utils.Constants
 import org.churchpresenter.sharedui.composables.BibleListRowShape
+import org.churchpresenter.sharedui.composables.bibleListCard
 import org.churchpresenter.sharedui.composables.bibleRowColors
 import org.churchpresenter.strings.generated.resources.Res
 import org.churchpresenter.strings.generated.resources.contains
@@ -84,7 +85,7 @@ internal fun HymnListPane(
     onAddToSchedule: (HymnItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.background(MaterialTheme.colorScheme.surface)) {
+    Column(modifier = modifier) {
         HymnSearchBar(viewModel, Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
         if (!vlcAvailable) {
             Text(
@@ -94,30 +95,40 @@ internal fun HymnListPane(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
             )
         }
-        HymnTableHeader(Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
-        HorizontalDivider(Modifier.padding(horizontal = 14.dp))
-        when {
-            !viewModel.hasFolder ->
-                HymnEmptyState(stringResource(Res.string.hymn_no_folder), Modifier.weight(1f))
-            viewModel.hymns.isEmpty() -> HymnEmptyState(
-                message = if (viewModel.searchQuery.isBlank()) {
-                    stringResource(Res.string.no_files_detected)
-                } else {
-                    stringResource(Res.string.no_results_found, viewModel.searchQuery)
-                },
-                modifier = Modifier.weight(1f),
-            )
-            else -> LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(vertical = 6.dp),
-            ) {
-                items(viewModel.hymns, key = { it.number }) { hymn ->
-                    HymnRow(
-                        hymn = hymn,
-                        viewModel = viewModel,
-                        vlcAvailable = vlcAvailable,
-                        onAddToSchedule = { onAddToSchedule(hymn) },
-                    )
+        // The header and the list share one card, like the Songs tab's list, instead of a
+        // full-bleed surface: the tab's panes read as cards on the window background.
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(start = 4.dp, end = 4.dp, bottom = 4.dp)
+                .bibleListCard(),
+        ) {
+            HymnTableHeader(Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+            HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+            when {
+                !viewModel.hasFolder ->
+                    HymnEmptyState(stringResource(Res.string.hymn_no_folder), Modifier.weight(1f))
+                viewModel.hymns.isEmpty() -> HymnEmptyState(
+                    message = if (viewModel.searchQuery.isBlank()) {
+                        stringResource(Res.string.no_files_detected)
+                    } else {
+                        stringResource(Res.string.no_results_found, viewModel.searchQuery)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                else -> LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(vertical = 6.dp),
+                ) {
+                    items(viewModel.hymns, key = { it.number }) { hymn ->
+                        HymnRow(
+                            hymn = hymn,
+                            viewModel = viewModel,
+                            vlcAvailable = vlcAvailable,
+                            onAddToSchedule = { onAddToSchedule(hymn) },
+                        )
+                    }
                 }
             }
         }
