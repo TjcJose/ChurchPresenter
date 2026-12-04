@@ -26,6 +26,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import org.churchpresenter.theme.AppShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import org.churchpresenter.theme.components.KeyIconButton
@@ -406,6 +410,7 @@ internal fun BibleVerseColumn(
     selectedIndex: Int,
     selectedIndices: Set<Int>? = null,
     onItemSelected: (Int) -> Unit,
+    onItemChecked: (Int) -> Unit = {},
     onItemDoubleClicked: (Int) -> Unit = {},
     onItemCtrlClicked: (Int) -> Unit = {},
     onItemShiftClicked: (Int) -> Unit = {},
@@ -452,10 +457,12 @@ internal fun BibleVerseColumn(
                     verseStr = verseStr,
                     isSelected = index == selectedIndex ||
                         (selectedIndices != null && index in selectedIndices),
+                    isChecked = selectedIndices?.contains(index) == true,
                     refCount = refCountFor(index),
                     refCountTooltip = refCountTooltip,
                     refsOpen = index == openRefIndex,
                     onRefsClicked = { onRefsClicked(index) },
+                    onCheckedChange = { onItemChecked(index) },
                     refPopover = refPopover,
                     onPointerAction = { action ->
                         when (action) {
@@ -492,10 +499,12 @@ private const val DOUBLE_CLICK_MS = 300L
 private fun VerseRow(
     verseStr: String,
     isSelected: Boolean,
+    isChecked: Boolean,
     refCount: Int,
     refCountTooltip: (Int) -> String,
     refsOpen: Boolean,
     onRefsClicked: () -> Unit,
+    onCheckedChange: () -> Unit,
     refPopover: @Composable () -> Unit,
     onPointerAction: (VerseRowAction) -> Unit,
 ) {
@@ -515,6 +524,35 @@ private fun VerseRow(
             .hoverable(hover),
         verticalAlignment = Alignment.Top,
     ) {
+        // The checkbox: tick verses to send them together, purely by mouse — no Ctrl/Shift needed.
+        // It toggles the multi-verse selection in place; the row's own click still picks a single.
+        Box(
+            modifier = Modifier
+                .padding(start = rowPad(6.dp), top = rowPad(8.dp))
+                .size(15.dp)
+                .clip(AppShape(4.dp))
+                .background(
+                    if (isChecked) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                )
+                .toggleable(
+                    value = isChecked,
+                    interactionSource = hover,
+                    indication = null,
+                    role = Role.Checkbox,
+                    onValueChange = { onCheckedChange() },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isChecked) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(11.dp),
+                )
+            }
+        }
         Text(
             text = styledVerseLine(verseStr, mark, offScreenHalf, numberInk),
             style = MaterialTheme.typography.bodyMedium.copy(
@@ -546,7 +584,7 @@ private fun VerseRow(
                         }
                     }
                 }
-                .padding(start = rowPad(12.dp), top = rowPad(8.dp), end = rowPad(10.dp), bottom = rowPad(8.dp))
+                .padding(start = rowPad(6.dp), top = rowPad(8.dp), end = rowPad(10.dp), bottom = rowPad(8.dp))
         )
         if (refCount > 0) {
             Box(modifier = Modifier.padding(top = 10.dp, end = 8.dp)) {

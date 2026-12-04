@@ -106,6 +106,7 @@ internal fun ColumnScope.BibleBrowserPane(
     onBookSelected: (Int) -> Unit,
     onChapterSelected: (Int) -> Unit,
     onVerseSelected: (Int) -> Unit,
+    onVerseChecked: (Int) -> Unit,
     onVerseCtrlClicked: (Int) -> Unit,
     onVerseShiftClicked: (Int) -> Unit,
     onVerseRightClicked: (Int) -> Unit,
@@ -172,6 +173,7 @@ internal fun ColumnScope.BibleBrowserPane(
                         onDismissPopover = onDismissPopover,
                         onRefsChipClicked = onRefsChipClicked,
                         onVerseSelected = onVerseSelected,
+                        onVerseChecked = onVerseChecked,
                         onVerseCtrlClicked = onVerseCtrlClicked,
                         onVerseShiftClicked = onVerseShiftClicked,
                         onVerseRightClicked = onVerseRightClicked,
@@ -254,6 +256,7 @@ private fun VerseCard(
     onDismissPopover: () -> Unit,
     onRefsChipClicked: (Int) -> Unit,
     onVerseSelected: (Int) -> Unit,
+    onVerseChecked: (Int) -> Unit,
     onVerseCtrlClicked: (Int) -> Unit,
     onVerseShiftClicked: (Int) -> Unit,
     onVerseRightClicked: (Int) -> Unit,
@@ -289,6 +292,7 @@ private fun VerseCard(
                 selectedIndex = selectedVerseInFiltered,
                 selectedIndices = selectedVerseIndices,
                 onItemSelected = onVerseSelected,
+                onItemChecked = onVerseChecked,
                 scrollAhead = verseScrollAhead,
                 refCountFor = { index ->
                     filteredVerses.getOrNull(index)

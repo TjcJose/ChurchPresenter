@@ -23,6 +23,28 @@ fun BibleViewModel.ctrlClickVerse(verseIndex: Int) {
     _verseSelectionToken.value++
 }
 
+/**
+ * Ticks a verse in or out of the multi-verse selection with the row's checkbox — the mouse-only
+ * cousin of [ctrlClickVerse], which needs a keyboard modifier. The one difference: checking the
+ * first box never drags the previously selected verse in with it, so a checkbox alone means "this
+ * verse", not "this verse and the one before". Unchecking the last box drops back to a single
+ * selection of that verse.
+ */
+fun BibleViewModel.toggleVerseChecked(verseIndex: Int) {
+    if (verseIndex < 0 || verseIndex >= _verses.value.size) return
+    if (_selectedVerseIndices.contains(verseIndex)) {
+        _selectedVerseIndices.remove(verseIndex)
+        if (_selectedVerseIndices.isEmpty()) {
+            _selectedVerseIndex.value = verseIndex
+        }
+    } else {
+        _selectedVerseIndices.add(verseIndex)
+        _selectedVerseIndex.value = verseIndex
+    }
+    _multiVerseEnabled.value = _selectedVerseIndices.isNotEmpty()
+    _verseSelectionToken.value++
+}
+
 fun BibleViewModel.shiftClickVerse(targetIndex: Int) {
     if (targetIndex < 0 || targetIndex >= _verses.value.size) return
     val anchor = _selectedVerseIndex.value.coerceIn(0, _verses.value.size - 1)

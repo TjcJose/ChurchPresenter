@@ -374,6 +374,12 @@ private fun ColumnScope.BibleBrowser(viewModel: BibleViewModel, tab: BibleTabSco
                     filteredChapters.getOrNull(index)?.toIntOrNull()?.let(viewModel::selectChapter)
                 },
                 onVerseSelected = { index -> clickFilteredVerse(viewModel, index) },
+                onVerseChecked = { index ->
+                    filteredVerses.getOrNull(index)?.let {
+                        val realIndex = verses.indexOf(it)
+                        if (realIndex >= 0) viewModel.toggleVerseChecked(realIndex)
+                    }
+                },
                 onVerseCtrlClicked = { index ->
                     filteredVerses.getOrNull(index)?.let {
                         val realIndex = verses.indexOf(it)

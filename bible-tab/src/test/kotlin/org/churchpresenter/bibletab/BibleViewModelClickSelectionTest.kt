@@ -150,6 +150,71 @@ class BibleViewModelClickSelectionTest {
         )
     }
 
+    // ── toggleVerseChecked (the row's checkbox) ─────────────────────────────────
+
+    @Test
+    fun `checking a verse with nothing selected picks only that verse`() {
+        vm.toggleVerseChecked(2)
+
+        assertEquals(listOf(2), vm.selectedVerseIndices.sorted())
+        assertEquals(2, vm.selectedVerseIndex.value, "the checked verse is the one showing")
+        assertTrue(vm.multiVerseEnabled.value)
+    }
+
+    @Test
+    fun `checking a second verse keeps the first one checked`() {
+        vm.toggleVerseChecked(1)
+        vm.toggleVerseChecked(3)
+
+        assertEquals(listOf(1, 3), vm.selectedVerseIndices.sorted())
+        assertTrue(vm.multiVerseEnabled.value)
+    }
+
+    @Test
+    fun `unchecking a checked verse removes just it`() {
+        vm.toggleVerseChecked(1)
+        vm.toggleVerseChecked(3)
+
+        vm.toggleVerseChecked(3)
+
+        assertEquals(listOf(1), vm.selectedVerseIndices.sorted())
+        assertTrue(vm.multiVerseEnabled.value, "one verse still checked keeps multi-verse mode")
+    }
+
+    @Test
+    fun `unchecking the last verse returns to a plain single selection`() {
+        vm.toggleVerseChecked(3)
+
+        vm.toggleVerseChecked(3)
+
+        assertTrue(vm.selectedVerseIndices.isEmpty())
+        assertFalse(vm.multiVerseEnabled.value, "no boxes left means no multi-verse mode")
+        assertEquals(3, vm.selectedVerseIndex.value, "the last unchecked verse stays current")
+    }
+
+    @Test
+    fun `checking a row the chapter does not have is ignored`() {
+        vm.toggleVerseChecked(99)
+        vm.toggleVerseChecked(-1)
+
+        assertTrue(vm.selectedVerseIndices.isEmpty())
+        assertEquals(0, vm.selectedVerseIndex.value, "the showing verse is untouched")
+    }
+
+    @Test
+    fun `checked verses are joined into one passage for the output`() {
+        vm.toggleVerseChecked(1)
+        vm.toggleVerseChecked(3)
+
+        val live = vm.getSelectedVerses()
+        assertEquals(listOf(2), live.map { it.verseNumber }, "one entry, starting at the first checked verse")
+        assertEquals(
+            "Бытие 1:2 Бытие 1:4",
+            live.first().verseText,
+            "the checked verses are joined into one string, in verse order",
+        )
+    }
+
     // ── The book filter's English fallback ──────────────────────────────────────
 
     @Test
