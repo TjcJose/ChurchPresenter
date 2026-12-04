@@ -578,6 +578,7 @@
     <string name="tooltip_edit">编辑</string>
     <string name="tooltip_go_live">上屏</string>
     <string name="tooltip_presentation_remote">打开远程控制</string>
+    <string name="tooltip_presentation_reload">重新加载</string>
     <string name="tooltip_qa_remote">共享与远程访问</string>
     <string name="tooltip_stt_settings">语音转文字显示设置</string>
     <string name="tooltip_send_to_stage_monitor">发送到舞台监视器</string>

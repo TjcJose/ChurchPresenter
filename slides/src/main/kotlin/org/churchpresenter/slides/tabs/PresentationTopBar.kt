@@ -47,6 +47,7 @@ import org.churchpresenter.strings.generated.resources.save_preset
 import org.churchpresenter.icons.generated.resources.ic_folder
 import org.churchpresenter.icons.generated.resources.ic_stop
 import org.churchpresenter.strings.generated.resources.tooltip_presentation_remote
+import org.churchpresenter.strings.generated.resources.tooltip_presentation_reload
 import org.churchpresenter.strings.generated.resources.clear
 import org.churchpresenter.strings.generated.resources.clear_recents
 import org.churchpresenter.strings.generated.resources.go_live
@@ -62,6 +63,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Refresh
 import org.churchpresenter.sharedui.composables.ActionIconButton
 import org.churchpresenter.sharedui.composables.AddToScheduleButton
 import org.churchpresenter.sharedui.composables.SavePresetButton
@@ -331,9 +333,17 @@ private fun PresentationTabScope.PresentationRecentFiles(viewModel: Presentation
     }
 }
 
-/** Remote, blank and clear. */
+/** Reload, remote, blank and clear. */
 @Composable
 private fun PresentationTabScope.PresentationOutputButtons(viewModel: PresentationViewModel) {
+    ActionIconButton(
+        onClick = { viewModel.reloadPresentation() },
+        enabled = viewModel.selectedPresentation != null,
+        tooltipText = stringResource(Res.string.tooltip_presentation_reload),
+        icon = Icons.Default.Refresh,
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    )
     ActionIconButton(
         onClick = { showRemoteDialog = true },
         tooltipText = stringResource(Res.string.tooltip_presentation_remote),

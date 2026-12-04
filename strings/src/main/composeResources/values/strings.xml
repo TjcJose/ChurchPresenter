@@ -742,6 +742,7 @@
     <string name="tooltip_edit">Edit</string>
     <string name="tooltip_go_live">Go Live</string>
     <string name="tooltip_presentation_remote">Open Remote Control</string>
+    <string name="tooltip_presentation_reload">Reload Presentation</string>
     <string name="tooltip_qa_remote">Sharing &amp; Remote Access</string>
     <string name="tooltip_stt_settings">STT Display Settings</string>
     <string name="tooltip_send_to_stage_monitor">Send to Stage Monitor</string>

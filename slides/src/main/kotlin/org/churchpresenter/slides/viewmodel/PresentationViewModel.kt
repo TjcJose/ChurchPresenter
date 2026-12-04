@@ -181,14 +181,17 @@ class PresentationViewModel private constructor(
      * presentation, so the tab's selection, hidden-slides and go-live machinery all work unchanged;
      * only [deck] stays null, so the build-step paths ([presentationShowSlide]/
      * [advancePresentationStep]) are skipped and Next/Previous page the images directly.
+     *
+     * [resetIndex] is false for a reload of the same folder ([reloadPresentation]), which re-lists
+     * the folder in place and keeps the page the operator is on rather than jumping to slide 1.
      */
-    fun loadImageFolder(folder: File) {
+    fun loadImageFolder(folder: File, resetIndex: Boolean = true) {
         if (!folder.exists() || !folder.isDirectory) return
         val existingFile = state.presentations.find { it.absolutePath == folder.absolutePath }
         if (existingFile == null) state.presentations.add(folder)
         state.selectedPresentation.value = existingFile ?: folder
         state.remotePresentationPath.value = null
-        state.selectedSlideIndex.value = 0
+        if (resetIndex) state.selectedSlideIndex.value = 0
         parts.hidden.loadFor(existingFile ?: folder)
         state.loadError.value = null
         activeLoadJob?.cancel()
@@ -200,6 +203,8 @@ class PresentationViewModel private constructor(
         parts.hidden.settleOnShownSlide()
         state.loadGeneration.value++
         state.isLoading.value = false
+        // A reload keeps the page the operator was on; only clamp it if the folder shrank below it.
+        if (state.selectedSlideIndex.value >= images.size) state.selectedSlideIndex.value = 0
     }
 
     /**
@@ -297,6 +302,44 @@ class PresentationViewModel private constructor(
             state.loadError.value = null
             activeLoadJob?.cancel()
             activeLoadJob = scope.launch { parts.loader.loadOrCacheSlides(existingFile) }
+        }
+    }
+
+    /**
+     * Re-reads the selected presentation's slides from disk — a reload after the source changed —
+     * WITHOUT resetting the projected page. The current [selectedSlideIndex] is kept, so a slide
+     * that is live stays on that same page instead of jumping back to the first one; the output is
+     * left on the slide it already shows while the reloaded slides come in, then it re-pushes the
+     * same page. (The Presentation tab's reload button; a hymn folder selected here re-lists its
+     * images the same way.)
+     */
+    fun reloadPresentation() {
+        val file = state.selectedPresentation.value ?: return
+        val existingFile = state.presentations.find { it.absolutePath == file.absolutePath } ?: file
+        state.selectedPresentation.value = existingFile
+        // Only when the selection is no longer the mirrored deck: a reload of it must keep the
+        // primary's path, not fall back to the mangled one (same rule as [selectPresentation]).
+        if (state.remotePresentationPath.value?.first != existingFile) state.remotePresentationPath.value = null
+        parts.hidden.loadFor(existingFile)
+        state.loadError.value = null
+        if (existingFile.isDirectory) {
+            // An image-folder deck (a hymn or pictures folder): re-list the folder, keeping the index.
+            loadImageFolder(existingFile, resetIndex = false)
+        } else {
+            // A deck: drop the disk cache so the source is re-parsed and re-rasterised. The index is
+            // untouched, so the projected page comes back on the same slide.
+            diskCache.invalidate(existingFile)
+            activeLoadJob?.cancel()
+            activeLoadJob = scope.launch {
+                withContext(Dispatchers.Main) { state.isLoading.value = true }
+                parts.loader.loadOrCacheSlides(existingFile)
+                withContext(Dispatchers.Main) {
+                    // Only clamp when the source shrank below the page the operator was on.
+                    if (state.selectedSlideIndex.value >= state.slideFiles.size) {
+                        state.selectedSlideIndex.value = 0
+                    }
+                }
+            }
         }
     }
 
