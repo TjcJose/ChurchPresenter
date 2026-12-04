@@ -17,6 +17,8 @@ import org.churchpresenter.liveoutput.clearTextOnly
 import org.churchpresenter.liveoutput.restoreText
 import org.churchpresenter.liveoutput.textCleared
 import org.churchpresenter.strings.generated.resources.tooltip_clear_layers
+import org.churchpresenter.strings.generated.resources.tooltip_disable_client_playback
+import org.churchpresenter.strings.generated.resources.tooltip_enable_client_playback
 import androidx.compose.material.icons.outlined.LayersClear
 import androidx.compose.material.icons.outlined.FormatClear
 import androidx.compose.material.icons.outlined.TextFields
@@ -39,6 +41,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Monitor
 import androidx.compose.material.icons.outlined.DisplaySettings
 import androidx.compose.material.icons.outlined.SwitchAccount
@@ -115,6 +118,8 @@ internal class PreviewSidebarState(
     val serverUrl: String,
     val qaDisplayUrl: String,
     val showControl: SidebarShowControl = SidebarShowControl(),
+    /** Whether a client currently drives the playback controller -- the cast toggle's on/off state. */
+    val clientPlaybackControlling: Boolean = false,
 )
 
 /** What the right-hand sidebar's controls do. */
@@ -162,6 +167,7 @@ internal fun PreviewSidebar(
                 showControl = state.showControl,
                 onSettingsChange = onSettingsChange,
                 onEditPreviewLayout = { editingPreviewLayout = true },
+                clientPlaybackControlling = state.clientPlaybackControlling,
             )
             // A layout filling the panel takes the column's spare height; otherwise it keeps its own.
             val previewFills = appSettings.projectionSettings.run { previewLayoutFillsPanel && activeLayout() != null }
@@ -332,6 +338,7 @@ internal fun SidebarButtons(
     showControl: SidebarShowControl,
     onSettingsChange: ((AppSettings) -> AppSettings) -> Unit,
     onEditPreviewLayout: () -> Unit,
+    clientPlaybackControlling: Boolean = false,
 ) {
     // Wraps rather than clips: the panel is resizable.
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -358,6 +365,7 @@ internal fun SidebarButtons(
             modifier = Modifier.guideTarget(GuideTargets.CLEAR_OUTPUT),
             iconTint = MaterialTheme.colorScheme.error
         )
+        ClientPlaybackToggleButton(clientPlaybackControlling, appSettings, onSettingsChange)
         PreviewSettingsButton(appSettings.projectionSettings, onEditPreviewLayout) { updated ->
             onSettingsChange { s -> s.copy(projectionSettings = updated) }
         }
@@ -384,6 +392,39 @@ internal fun SidebarButtons(
         }
     }
     }
+}
+
+/**
+ * The quick cast toggle over the preview: whether a phone may drive the Hymn module from its player.
+ *
+ * Reads [clientPlaybackControlling] -- a client holds the playback controller -- so the label matches
+ * what the client sees: while one is driving, it offers to turn casting off and revoke the controller;
+ * otherwise it offers to turn casting on and wait for a client to connect. The change is a settings
+ * edit like the one in the settings tab, so the server and every client agree on the new state.
+ */
+@Composable
+private fun ClientPlaybackToggleButton(
+    clientPlaybackControlling: Boolean,
+    appSettings: AppSettings,
+    onSettingsChange: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    TooltipIconButton(
+        painter = rememberVectorPainter(Icons.Filled.Cast),
+        text = stringResource(
+            if (clientPlaybackControlling) Res.string.tooltip_disable_client_playback
+            else Res.string.tooltip_enable_client_playback
+        ),
+        onClick = {
+            onSettingsChange { s ->
+                s.copy(clientPlaybackSettings = s.clientPlaybackSettings.copy(enabled = !clientPlaybackControlling))
+            }
+        },
+        buttonSize = 36.dp,
+        iconTint = if (clientPlaybackControlling)
+            MaterialTheme.colorScheme.primary
+        else
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+    )
 }
 
 /** Opens the Message dialog; lit while a message is on air. */

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -81,6 +83,8 @@ fun MainDesktop(
     companionSatelliteViewModel: CompanionSatelliteViewModel,
     onRequestDeveloperMenuUnlock: () -> Unit = {},
     signage: SignageTabInput? = null,
+    /** Whether a client currently drives the playback controller -- the sidebar's cast toggle reads it. */
+    clientPlaybackControlling: State<Boolean> = remember { mutableStateOf(false) },
 ) {
     val state = rememberMainDesktopState {
         CrashReporter.didCrashLastRun && appSettings.analyticsReportingEnabled
@@ -110,7 +114,8 @@ fun MainDesktop(
         hostWindow, appSettings, livePreviewAppSettings, activeQuickBackground, onQuickBackgroundPicked,
         presenterManager, statisticsManager, verseSequenceLog, live, service, publish, flows, link, web, playback,
         onShowSettings, onShowBackgroundSettings, onShowBibleSettings, onSettingsChange, theme, qaManager, onOpenLottieGen,
-        sttManager, dialogDismissSignal, companionSatelliteViewModel, onRequestDeveloperMenuUnlock, signage, owned
+        sttManager, dialogDismissSignal, companionSatelliteViewModel, onRequestDeveloperMenuUnlock, signage, owned,
+        clientPlaybackControlling
     ) {
         MainDesktopScope(
             hostWindow = hostWindow,
@@ -141,6 +146,7 @@ fun MainDesktop(
             onRequestDeveloperMenuUnlock = onRequestDeveloperMenuUnlock,
             signage = signage,
             owned = owned,
+            clientPlaybackControlling = clientPlaybackControlling,
         )
     }
     with(scope) {

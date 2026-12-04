@@ -4,6 +4,7 @@ import org.churchpresenter.liveoutput.withPreviewMode
 import org.churchpresenter.server.broadcastFreezeChange
 import org.churchpresenter.server.clearPresentationState
 import org.churchpresenter.server.updateAutoScrollInterval
+import org.churchpresenter.server.updateClientPlaybackSettings
 import org.churchpresenter.server.updateLoopingState
 import org.churchpresenter.server.updatePresentationRemoteSettings
 import androidx.compose.runtime.getValue
@@ -255,6 +256,9 @@ internal fun AppRootState.CompanionServerWiring(tunnelStatus: TunnelStatus) {
     }
     LaunchedEffect(appSettings.presentationSettings.isLooping) {
         companionServer.updateLoopingState(appSettings.presentationSettings.isLooping)
+    }
+    LaunchedEffect(appSettings.clientPlaybackSettings) {
+        companionServer.updateClientPlaybackSettings(appSettings.clientPlaybackSettings)
     }
     LaunchedEffect(Unit) {
         companionServer.onPresentationFreezeToggle.collect {

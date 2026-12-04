@@ -1,5 +1,6 @@
 package org.churchpresenter.app.churchpresenter
 
+import androidx.compose.runtime.State
 import kotlinx.coroutines.CoroutineScope
 import org.churchpresenter.statistics.StatisticsManager
 import org.churchpresenter.bibletab.VerseSequenceLog
@@ -66,6 +67,8 @@ internal class MainDesktopScope(
     val dialogDismissSignal: Int,
     val companionSatelliteViewModel: CompanionSatelliteViewModel,
     val onRequestDeveloperMenuUnlock: () -> Unit,
+    /** Whether a client currently drives the playback controller -- the sidebar's cast toggle reads it. */
+    val clientPlaybackControlling: State<Boolean>,
     /** The Signage tab's input; null while the tab is hidden and signage is off. */
     val signage: SignageTabInput?,
     private val owned: MainDesktopOwned,

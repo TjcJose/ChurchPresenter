@@ -67,6 +67,7 @@ private fun MainDesktopScope.PreviewSidebarPane(geometry: PreviewPanelGeometry) 
             serverUrl = web.serverUrl,
             qaDisplayUrl = web.qaDisplayUrl,
             showControl = live.showControlFor(scheduleViewModel.scheduleItems),
+            clientPlaybackControlling = clientPlaybackControlling.value,
         ),
         actions = PreviewSidebarActions(
             onClearDisplay = {

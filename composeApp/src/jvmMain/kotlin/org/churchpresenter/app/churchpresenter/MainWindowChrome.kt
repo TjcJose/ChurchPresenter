@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.map
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -159,6 +160,11 @@ internal fun MainWindowScope.MainDesktopHost() {
         // The command flows are cold and every recomposition would otherwise hand the wiring a new
         // instance, restarting its collectors and dropping commands that arrive in the gap.
         val playbackInput = remember { playbackCommands() }
+        // Whether a client currently drives the playback controller. The State object is stable so the
+        // desktop scope it is handed to is not rebuilt when the claim changes; only the sidebar reads it.
+        val clientPlaybackControlling = remember {
+            companionServer.playbackState.map { it.deviceId.isNotEmpty() }
+        }.collectAsState(initial = companionServer.playbackState.value.deviceId.isNotEmpty())
         CompositionLocalProvider(
             LocalActionChoices provides rememberActionChoices(),
             LocalShowControlEnabled provides devMode,
@@ -207,6 +213,7 @@ internal fun MainWindowScope.MainDesktopHost() {
                 web = webAccessState(),
                 playback = playbackInput,
                 signage = root.signageTabInput(),
+                clientPlaybackControlling = clientPlaybackControlling,
             )
             PlaybackClaimDialog()
         }

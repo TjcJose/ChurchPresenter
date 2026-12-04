@@ -726,6 +726,8 @@
     <string name="tooltip_schedule_zoom_out">Zoom Out</string>
     <string name="tooltip_add_to_schedule">Add to Schedule</string>
     <string name="tooltip_clear_display">Clear Display</string>
+    <string name="tooltip_enable_client_playback">Enable Client Casting</string>
+    <string name="tooltip_disable_client_playback">Disable Client Casting</string>
     <string name="schedule_add_files_title">Add Files to Schedule</string>
     <string name="tooltip_toggle_displays">Toggle Presenter Displays</string>
     <string name="tooltip_preview_settings">Preview Settings</string>
