@@ -13,6 +13,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import org.churchpresenter.settings.ClientPlaybackSettings
 import org.churchpresenter.settings.utils.Constants
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
@@ -272,6 +273,39 @@ class CompanionServerBroadcastStateTest {
         assertEquals(false, p.getValue("isLive").jsonPrimitive.boolean)
         assertEquals(true, p.getValue("muted").jsonPrimitive.boolean)
         assertTrue(p.getValue("title").jsonPrimitive.content.isEmpty())
+    }
+
+    // ── Client playback toggle ───────────────────────────────────────────────
+
+    @Test
+    fun `turning client playback off reaches connected phones`() {
+        server.updateClientPlaybackSettings(ClientPlaybackSettings(enabled = false, module = "hymn"))
+
+        val payload = awaitPayload(Constants.WS_EVENT_PLAYBACK_SETTINGS)
+
+        assertEquals(false, payload.getValue("enabled").jsonPrimitive.boolean)
+    }
+
+    @Test
+    fun `re-sending the same client playback setting broadcasts nothing`() {
+        // The desktop pushes the setting from a LaunchedEffect on every recomposition, so the
+        // unchanged value must be swallowed the same way auto-scroll's is.
+        server.updateClientPlaybackSettings(ClientPlaybackSettings(enabled = false, module = "hymn"))
+        awaitPayload(Constants.WS_EVENT_PLAYBACK_SETTINGS)
+
+        server.updateClientPlaybackSettings(ClientPlaybackSettings(enabled = false, module = "hymn"))
+        server.updateClientPlaybackSettings(ClientPlaybackSettings(enabled = true, module = "hymn"))
+        awaitUntil("the re-enable") {
+            framesOf(Constants.WS_EVENT_PLAYBACK_SETTINGS)
+                .any { it.getValue("enabled").jsonPrimitive.boolean }
+        }
+
+        assertEquals(
+            listOf(false, true),
+            framesOf(Constants.WS_EVENT_PLAYBACK_SETTINGS)
+                .map { it.getValue("enabled").jsonPrimitive.boolean },
+            "the repeated false should have been swallowed by the guard",
+        )
     }
 
     /** Bounded wait that ends on [condition] becoming true; the timeout only ever fails the test. */

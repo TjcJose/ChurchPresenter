@@ -12,12 +12,22 @@ private const val PLAYBACK_CLAIM_TIMEOUT_MS = 5_000L
 internal enum class PlaybackClaimDecision { CLAIMED, WAITING, BUSY }
 
 fun CompanionServer.updateClientPlaybackSettings(settings: ClientPlaybackSettings) {
+    val enabledChanged = settings.enabled != clientPlaybackEnabled
     clientPlaybackEnabled = settings.enabled
     clientPlaybackModule = settings.module
     if (!settings.enabled) {
         activePlaybackClientId = null
         _playbackClaim.value = null
         updatePlaybackState(PlaybackStateDto())
+    }
+    // Every connected client mirrors the toggle, so a phone shows the same state the desk does. Only
+    // when it actually changed: the desktop calls this on every recomposition, and an unchanged value
+    // would otherwise resend a frame every phone has already taken.
+    if (enabledChanged) {
+        broadcast(WebSocketMessage(
+            type = Constants.WS_EVENT_PLAYBACK_SETTINGS,
+            payload = """{"enabled":${settings.enabled}}""",
+        ))
     }
 }
 

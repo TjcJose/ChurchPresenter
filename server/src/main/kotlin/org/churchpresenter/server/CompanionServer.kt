@@ -217,7 +217,7 @@ class CompanionServer(
     internal val _hymnCatalog = MutableStateFlow(HymnCatalogResponse())
     val hymnCatalog: StateFlow<HymnCatalogResponse> = _hymnCatalog.asStateFlow()
 
-    @Volatile internal var clientPlaybackEnabled: Boolean = false
+    @Volatile internal var clientPlaybackEnabled: Boolean = true
     @Volatile internal var clientPlaybackModule: String = Constants.CLIENT_PLAYBACK_MODULE_HYMN
     @Volatile internal var activePlaybackClientId: String? = null
     internal val _playbackState = MutableStateFlow(PlaybackStateDto())

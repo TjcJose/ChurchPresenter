@@ -375,6 +375,7 @@ object Constants {
     const val WS_EVENT_LIVE_STATE_CHANGED                 = "live_state_changed"
     const val WS_EVENT_MEDIA_STATE_CHANGED                = "media_state_changed"
     const val WS_EVENT_HYMNS_UPDATED                      = "hymns_updated"
+    const val WS_EVENT_PLAYBACK_SETTINGS                  = "playback_settings"
     const val WS_EVENT_PLAYBACK_CHANGED                   = "playback_changed"
     const val WS_EVENT_PLAYBACK_WAITING                   = "playback_waiting"
     const val WS_EVENT_PLAYBACK_CLAIMED                   = "playback_claimed"

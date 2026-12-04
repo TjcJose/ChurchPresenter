@@ -250,6 +250,13 @@ private suspend fun DefaultWebSocketServerSession.sendConnectSnapshot(
             WebSocketMessage(Constants.WS_EVENT_PLAYBACK_CHANGED,
                 json.encodeToString(PlaybackStateDto.serializer(), state)))))
     }
+    // The casting toggle is runtime-only, so a (re)connecting client must be told what the desk is
+    // actually serving right now rather than trust a default.
+    send(Frame.Text(json.encodeToString(WebSocketMessage.serializer(),
+        WebSocketMessage(
+            Constants.WS_EVENT_PLAYBACK_SETTINGS,
+            """{"enabled":${server.clientPlaybackEnabled}}""",
+        ))))
 }
 
 /** Runs one command frame; a frame that is malformed or whose command fails is logged, not fatal. */
