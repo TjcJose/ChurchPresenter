@@ -206,7 +206,15 @@ internal fun PresentationTabScope.PresentationLiveEffects(viewModel: Presentatio
  * silent, and the viewmodel's play/pause, hidden-slide and animation effects remain the tab's own.
  */
 @Composable
-fun PresentationLiveSlideEffect(viewModel: PresentationViewModel, presenterManager: SlidesOutput?) {
+fun PresentationLiveSlideEffect(
+    viewModel: PresentationViewModel,
+    presenterManager: SlidesOutput?,
+    /** When true, the output is driven only while [viewModel]'s own deck is what it is showing (on
+     *  air or cued) -- never to take over a screen a different deck (the Presentation tab's) is on.
+     *  The Hymn tab shares this output, so switching to it while a presentation plays must not push
+     *  the hymn's page over it; only when the hymn itself is on air do its keys page the projection. */
+    ownDeckOnly: Boolean = false,
+) {
     // Trigger on the selected slide's actual file path rather than the slide-count: while a deck
     // is loaded its slides land one at a time, but only the selected slide must drive the
     // projection. Keying on the count re-fired this effect on every arrival, re-decoded the same
@@ -217,9 +225,7 @@ fun PresentationLiveSlideEffect(viewModel: PresentationViewModel, presenterManag
         val manager = presenterManager ?: return@LaunchedEffect
         val idx = viewModel.selectedSlideIndex
         val enterAtLastStep = viewModel.consumeEnteredViaPreviousSlide()
-        val onPresentation = manager.isLive(Presenting.PRESENTATION) ||
-            manager.presentationCued ||
-            manager.screenLocks?.value?.values?.any { it == Presenting.PRESENTATION } == true
+        val onPresentation = manager.showingPresentationFor(viewModel, ownDeckOnly)
         if (onPresentation && viewModel.slideFiles.isNotEmpty()) {
             val bitmap = viewModel.slideFiles.getOrNull(idx)?.let { f ->
                 withContext(Dispatchers.IO) {
@@ -261,12 +267,17 @@ fun PresentationLiveSlideEffect(viewModel: PresentationViewModel, presenterManag
  * [PresentationLiveSlideEffect], since hiding slides is offered there too.
  */
 @Composable
-fun PresentationNextSlideEffect(viewModel: PresentationViewModel, presenterManager: SlidesOutput?) {
+fun PresentationNextSlideEffect(
+    viewModel: PresentationViewModel,
+    presenterManager: SlidesOutput?,
+    /** Same gate as [PresentationLiveSlideEffect]: while true, only this deck's own projection is
+     *  refreshed, so a tab sharing the output (the Hymn tab) doesn't overwrite another deck's next
+     *  slide. */
+    ownDeckOnly: Boolean = false,
+) {
     LaunchedEffect(viewModel.hiddenSlides) {
         val manager = presenterManager ?: return@LaunchedEffect
-        val onPresentation = manager.isLive(Presenting.PRESENTATION) ||
-            manager.presentationCued ||
-            manager.screenLocks?.value?.values?.any { it == Presenting.PRESENTATION } == true
+        val onPresentation = manager.showingPresentationFor(viewModel, ownDeckOnly)
         if (!onPresentation) return@LaunchedEffect
         val nextFile = viewModel.nextShownSlideIndex()?.let { viewModel.slideFiles.getOrNull(it) }
         val nextBitmap = nextFile?.let { f ->
@@ -280,4 +291,22 @@ fun PresentationNextSlideEffect(viewModel: PresentationViewModel, presenterManag
         }
         manager.setNextSlide(nextBitmap)
     }
+}
+
+/**
+ * Whether [this] is showing a presentation the tab may drive -- the gate both live-slide effects
+ * check before pushing. With [ownDeckOnly] false (the Presentation tab) any live, cued or
+ * screen-locked presentation counts. With it true (the Hymn tab) only [viewModel]'s own deck does:
+ * the deck on air must be the one the viewmodel holds, or it is cued on Preview -- never another
+ * deck's screen, so switching to the Hymn tab while a presentation plays stays silent.
+ */
+internal fun SlidesOutput.showingPresentationFor(
+    viewModel: PresentationViewModel,
+    ownDeckOnly: Boolean,
+): Boolean = if (ownDeckOnly) {
+    slideOnAir?.first == viewModel.selectedPresentation?.name || presentationCued
+} else {
+    isLive(Presenting.PRESENTATION) ||
+        presentationCued ||
+        screenLocks?.value?.values?.any { it == Presenting.PRESENTATION } == true
 }

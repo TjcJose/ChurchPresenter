@@ -600,7 +600,9 @@ private fun HymnLiveSlideEffects(
     // Once the hymn is on a screen, the selection drives the projection, exactly as it does in the
     // Presentation tab: the arrow keys (and the toolbar's Previous/Next) then page the projected
     // slide, not merely the thumbnails. Starting the projection is still the toolbar's Go Live.
-    PresentationLiveSlideEffect(slidesViewModel, presenterManager)
+    // ownDeckOnly keeps the hymn from taking over a screen a different deck is on -- switching to
+    // this tab while a presentation plays must not push the hymn's page over it.
+    PresentationLiveSlideEffect(slidesViewModel, presenterManager, ownDeckOnly = true)
     // Hiding a slide is offered here too, so the stage monitor's "next" follows it.
-    PresentationNextSlideEffect(slidesViewModel, presenterManager)
+    PresentationNextSlideEffect(slidesViewModel, presenterManager, ownDeckOnly = true)
 }
