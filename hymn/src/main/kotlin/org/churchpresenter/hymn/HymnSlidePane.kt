@@ -564,17 +564,16 @@ fun hymnGoLiveAtSlide(
         val current = slidesViewModel.slideFiles.getOrNull(index)?.let { file ->
             withContext(Dispatchers.IO) { decodeSlide(file) }
         }
+        // Put the page the operator asked for up as soon as its own decode lands. The next slide
+        // only feeds the stage monitor's "next" pane, so it must never gate the page on screen:
+        // decoding both first made the first page wait on two full-resolution images.
+        presenterManager.setLiveSlide(slidesViewModel.selectedPresentation?.name, index)
+        presenterManager.setSelectedSlide(current)
         val nextIndex = slidesViewModel.nextShownSlideIndex(index)
         val next = nextIndex
             ?.let { slidesViewModel.slideFiles.getOrNull(it) }
             ?.let { file -> withContext(Dispatchers.IO) { decodeSlide(file) } }
-        presenterManager.setLiveSlide(slidesViewModel.selectedPresentation?.name, index)
-        presenterManager.setSelectedSlide(current)
-        if (next != null) {
-            presenterManager.setNextSlide(next)
-        } else {
-            presenterManager.setNextSlide(null)
-        }
+        presenterManager.setNextSlide(next)
         presenterManager.setPresenterNotes(slidesViewModel.slideNotes.getOrElse(index) { "" })
     }
     presenterManager.setPresentingMode(Presenting.PRESENTATION)
