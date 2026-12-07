@@ -106,12 +106,37 @@ internal fun BibleViewModel.clearBookCandidates() {
     _bookCandidates.value = emptyList()
 }
 
-/** Navigates to candidate [bookIndex], keeping any chapter/verse typed after the token. */
+/**
+ * Navigates to candidate [bookIndex], keeping any chapter/verse typed after the token, and rewrites
+ * the box to the picked book's full initials so the chapter typed next resolves straight to it (an
+ * ambiguous token like "lw" would just re-open the dropdown).
+ */
 internal fun BibleViewModel.pickBookCandidate(bookIndex: Int) {
-    val match = matchChapterVerse(_searchQuery.value.trim())
+    val query = _searchQuery.value.trim()
+    val match = matchChapterVerse(query)
+    val token = match?.bookToken?.takeIf { it.isNotEmpty() } ?: query
     val ref = SmartReference(bookIndex, match?.chapter, match?.verseStart, match?.verseEnd)
+    val suffix = query.removePrefix(token).trim()
+    // The box shows the book's initials when they alone name it; initials shared by several books
+    // (English one-word names) would re-open the dropdown, so the book's name stands in instead.
+    val replacement = uniqueInitialsFor(bookIndex) ?: _books.value.getOrNull(bookIndex).orEmpty()
+    _searchQuery.value = when {
+        replacement.isEmpty() -> query
+        suffix.isEmpty() -> replacement
+        else -> "$replacement $suffix"
+    }
     _bookCandidates.value = emptyList()
     navigateToReference(ref)
+}
+
+/** [bookIndex]'s initials, when they name only that book; null when shared or absent. */
+private fun BibleViewModel.uniqueInitialsFor(bookIndex: Int): String? {
+    val initials = _books.value.getOrNull(bookIndex)?.let(BibleBookInitials::of).orEmpty()
+    if (initials.isEmpty()) return null
+    val ranked = rankedBookMatches(initials)
+    val top = ranked.firstOrNull()
+    val topCount = ranked.count { it.second == top?.second }
+    return if (top?.first == bookIndex && topCount == 1) initials else null
 }
 
 internal fun BibleViewModel.isReferenceQuery(query: String): Boolean = parseReference(query.trim()) != null

@@ -752,6 +752,17 @@ class BibleTabSearchKeysTest {
     }
 
     @Test
+    fun `picking fills the box with the book name when its initials are shared`() =
+        bibleTab(content = ambiguousFixture) { vm, _ ->
+            bibleSearchBox().requestFocus()
+            bibleSearch("g")
+            pressInSearch(Key.Two)   // pick Galatians, whose initial g is shared with Genesis
+
+            assertEquals(1, vm.selectedBookIndex.value)
+            assertEquals("Galatians", vm.searchQuery.value, "a shared initial falls back to the book name")
+        }
+
+    @Test
     fun `tab cycles the highlight and space picks the highlighted one`() =
         bibleTab(content = ambiguousFixture) { vm, _ ->
             bibleSearchBox().requestFocus()

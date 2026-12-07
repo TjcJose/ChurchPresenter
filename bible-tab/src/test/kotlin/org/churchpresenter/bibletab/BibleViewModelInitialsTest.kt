@@ -152,4 +152,29 @@ class BibleViewModelInitialsTest {
         assertEquals(2, vm.selectedBookIndex.value, "利未记 is chosen")
         assertEquals(3, vm.selectedChapter.value, "the typed chapter survives the pick")
     }
+
+    @Test
+    fun `picking a candidate fills the box with the book's full initials`() {
+        vm.onSmartQueryChanged("lw")
+        vm.pickBookCandidate(2)
+        assertEquals("lwj", vm.searchQuery.value, "利未记's full initials, so a chapter typed next resolves")
+    }
+
+    @Test
+    fun `picking a candidate keeps a typed chapter after the full initials`() {
+        vm.onSmartQueryChanged("lw 3")
+        vm.pickBookCandidate(2)
+        assertEquals("lwj 3", vm.searchQuery.value)
+        assertEquals(3, vm.selectedChapter.value)
+    }
+
+    @Test
+    fun `the full initials resolve straight back to the picked book`() {
+        vm.onSmartQueryChanged("lw")
+        vm.pickBookCandidate(2)
+        vm.onSmartQueryChanged(vm.searchQuery.value + " 3")
+        assertEquals(2, vm.selectedBookIndex.value, "利未记 again, no candidate dropdown in between")
+        assertTrue(vm.bookCandidates.value.isEmpty())
+        assertEquals(3, vm.selectedChapter.value)
+    }
 }
