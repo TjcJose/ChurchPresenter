@@ -274,9 +274,17 @@ internal fun BibleSearchField(
             var fieldValue by rememberSearchFieldValue(value, focus)
             BasicTextField(
                 value = fieldValue,
-                onValueChange = {
-                    fieldValue = it
-                    if (it.text != value) onValueChange(it.text)
+                onValueChange = { newValue ->
+                    val compositionEnded = fieldValue.composition != null && newValue.composition == null
+                    fieldValue = newValue
+                    if (newValue.text != value) {
+                        onValueChange(newValue.text)
+                    } else if (compositionEnded) {
+                        // The IME committed its composition with the same text -- the Space that ends
+                        // a pinyin composition commits "lw" without a space and never reaches the key
+                        // handler, so report the commit for the quick-pick Space to act on.
+                        onValueChange(newValue.text)
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
                     .focusRequester(focus.requester)

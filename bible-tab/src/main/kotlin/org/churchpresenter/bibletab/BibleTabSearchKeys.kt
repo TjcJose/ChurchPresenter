@@ -124,9 +124,15 @@ internal fun BibleTabScope.switchSearchLive(viewModel: BibleViewModel) {
 
 /** The search text changed: hold the output first when it is about to move a live selection. */
 internal fun BibleTabScope.searchQueryChanged(viewModel: BibleViewModel, query: String) {
-    // An IME commits its composition with the Space key, so the quick-pick's Space arrives as text
-    // instead of as a key event. When the candidates are up and the only change is a trailing space,
-    // pick the highlighted one — matching the Space key in handleBookCandidateKey.
+    // The field reports an IME composition commit whose text is unchanged: the Space that ends a
+    // pinyin composition commits "lw" without a space and never reaches the key handler, so it
+    // arrives here as the same query. With the candidates up, that commit is the quick-pick's Space.
+    if (query == viewModel.searchQuery.value && viewModel.bookCandidates.value.isNotEmpty()) {
+        pickHighlightedBookCandidate(viewModel)
+        return
+    }
+    // A trailing space committed as text (an IME that keeps the space) is also the quick-pick's
+    // Space; match the Space key in handleBookCandidateKey.
     if (viewModel.bookCandidates.value.isNotEmpty() &&
         query.endsWith(' ') && query.trimEnd() == viewModel.searchQuery.value.trim()
     ) {
