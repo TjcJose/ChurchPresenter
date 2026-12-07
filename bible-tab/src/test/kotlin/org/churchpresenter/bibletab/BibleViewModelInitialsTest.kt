@@ -31,6 +31,7 @@ class BibleViewModelInitialsTest {
                 SpbFixture.Book(2, "出埃及记", 2),
                 SpbFixture.Book(3, "利未记", 2),
                 SpbFixture.Book(11, "列王记上", 2),
+                SpbFixture.Book(12, "列王记下", 2),
             ),
             verses = listOf(
                 SpbFixture.Verse(1, 1, 1, "起初神创造天地"),
@@ -41,12 +42,14 @@ class BibleViewModelInitialsTest {
                 SpbFixture.Verse(3, 2, 1, "利未记二节"),
                 SpbFixture.Verse(11, 1, 1, "列王记上一节"),
                 SpbFixture.Verse(11, 2, 1, "列王记上二节"),
+                SpbFixture.Verse(12, 1, 1, "列王记下一节"),
+                SpbFixture.Verse(12, 2, 1, "列王记下二节"),
             ),
         ))
         vm = BibleViewModel(
             AppSettings(bibleSettings = BibleSettings(storageDirectory = dir.absolutePath, primaryBible = "zh.spb")),
         )
-        awaitUntil("the bible to load") { vm.books.value.size >= 4 && vm.isFullyLoaded }
+        awaitUntil("the bible to load") { vm.books.value.size >= 5 && vm.isFullyLoaded }
     }
 
     @AfterTest
@@ -111,8 +114,8 @@ class BibleViewModelInitialsTest {
 
     @Test
     fun `a token naming several books lists them as candidates`() {
-        // "lw" prefixes both 利未记 (lwj) and 列王记上 (lwjs).
-        assertEquals(listOf(2, 3), vm.bookCandidatesFor("lw"))
+        // "lw" prefixes 利未记 (lwj), 列王记上 (lwjs) and 列王记下 (lwjx).
+        assertEquals(listOf(2, 3, 4), vm.bookCandidatesFor("lw"))
     }
 
     @Test
@@ -125,7 +128,7 @@ class BibleViewModelInitialsTest {
     fun `an ambiguous token in auto mode lists candidates instead of navigating`() {
         val before = vm.selectedBookIndex.value
         vm.onSmartQueryChanged("lw")
-        assertEquals(listOf(2, 3), vm.bookCandidates.value, "both lw books are offered")
+        assertEquals(listOf(2, 3, 4), vm.bookCandidates.value, "the three lw books are offered")
         assertEquals(before, vm.selectedBookIndex.value, "auto does not jump to one of them")
     }
 
@@ -180,6 +183,22 @@ class BibleViewModelInitialsTest {
     fun `a colon with no verse yet resolves to the chapter`() {
         // Typing "lwj3:" (the colon first) must locate chapter 3, not fall into a text search.
         assertEquals(SmartReference(2, 3, null, null), vm.parseReference("lwj3:"))
+    }
+
+    @Test
+    fun `space refills the picked book even when three books share the token`() {
+        // "lw" names 利未记 (lwj), 列王记上 (lwjs) and 列王记下 (lwjx) — the real Bible's set.
+        val candidates = vm.bookCandidatesFor("lw")
+        assertEquals(listOf(2, 3, 4), candidates, "利未记, 列王记上, 列王记下")
+
+        vm.pickBookCandidate(candidates.first())
+        assertEquals("lwj", vm.searchQuery.value, "利未记's own initials still fill the box")
+
+        // The initials alone resolve straight back to the book, so a chapter typed next lands.
+        vm.onSmartQueryChanged("lwj3")
+        assertEquals(2, vm.selectedBookIndex.value, "利未记 again")
+        assertEquals(3, vm.selectedChapter.value)
+        assertTrue(vm.bookCandidates.value.isEmpty(), "no candidate dropdown for a unique initials + chapter")
     }
 
     @Test

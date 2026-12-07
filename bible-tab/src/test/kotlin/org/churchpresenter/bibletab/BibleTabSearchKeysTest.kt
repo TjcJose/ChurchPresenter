@@ -837,6 +837,21 @@ class BibleTabSearchKeysTest {
         }
 
     @Test
+    fun `a space committed as text picks the candidate and fills the box`() =
+        bibleTab(content = chineseFixture) { vm, _ ->
+            bibleSearchBox().requestFocus()
+            bibleSearch("lw")
+            assertTrue(vm.bookCandidates.value.isNotEmpty(), "the lw candidates are up")
+            bibleSearch("lw ")   // an IME commits the composition with the trailing space
+
+            assertEquals("lwj", vm.searchQuery.value, "the space picked 利未记 and filled its initials")
+            assertTrue(vm.bookCandidates.value.isEmpty(), "the dropdown closes after the pick")
+            bibleSearchBox().assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("lwj")),
+            )
+        }
+
+    @Test
     fun `a digit after a space is not consumed as a pick`() = bibleTab(content = ambiguousFixture) { vm, _ ->
         bibleSearchBox().requestFocus()
         bibleSearch("g ")
