@@ -136,8 +136,9 @@ internal fun BibleTabScope.searchQueryChanged(viewModel: BibleViewModel, query: 
     // A trailing space committed as text is also the quick-pick's Space (match the Space key in
     // handleBookCandidateKey). A Chinese IME may (1) commit the composition and then (2) insert a
     // space; step 1 can pick and clear the dropdown, so step 2 may arrive as "lw " while the model
-    // already holds "lwj". Treat "bare book token + trailing whitespace" as a pick whenever that
-    // token names candidates. Accept any trailing Unicode whitespace (ASCII or full-width U+3000).
+    // already holds "lwj". Treat "bare book token + trailing whitespace" as a pick when the
+    // candidates are up (the user asked to pick) or swallow it when it is the stale space the IME
+    // inserted for the old token after the pick already happened. Accept any Unicode whitespace.
     if (viewModel.searchMode.value != BibleSearchMode.TEXT) {
         val trimmed = query.trimEnd()
         val trailing = query.substring(trimmed.length)
@@ -145,19 +146,18 @@ internal fun BibleTabScope.searchQueryChanged(viewModel: BibleViewModel, query: 
         if (trailingIsSpace && !trimmed.contains(' ')) {
             val token = trimmed
             if (token.isNotEmpty() && viewModel.bookCandidatesFor(token).isNotEmpty()) {
-                if (!candidatesUp && current.trim() != token) {
-                    // The pick already happened (the model moved to the filled-in initials/name) and the
-                    // IME is now inserting the stale trailing space for the old token. Ignore it.
+                if (candidatesUp) {
+                    if (current != token) viewModel.onSmartQueryChanged(token)
+                    pickHighlightedBookCandidate(viewModel)
                     return
                 }
-                if (!candidatesUp || current != token) {
-                    // Re-arm the candidates for the token (the IME rewrote the field back to the
-                    // token + space without a prior unchanged-text commit).
-                    viewModel.onSmartQueryChanged(token)
+                if (current.trim() != token) {
+                    // Stale IME space for the old token after the commit already picked/cleared; the
+                    // model already holds the filled-in result, so ignore the space.
+                    return
                 }
-                // onSmartQueryChanged(token) refreshed candidates but did not navigate (ambiguous token).
-                pickHighlightedBookCandidate(viewModel)
-                return
+                // Candidates are not up and the token is already the current query: the user is
+                // typing a space after a resolved token (e.g. to enter a chapter) — fall through.
             }
         }
     }
