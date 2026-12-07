@@ -87,7 +87,7 @@ class BibleTabGoLiveTest {
     fun `clicking a history entry navigates back to that passage`() = bibleTab { vm, _ ->
         actionButton(BibleLabel.GO_LIVE).performClick()   // Genesis 1:1, the opening selection
         waitForIdle()
-        onNodeWithText("John").performClick()
+        onNodeWithText("John  j").performClick()
         waitForIdle()
         assertEquals(2, vm.selectedBookIndex.value, "moved away to John")
 
@@ -104,7 +104,7 @@ class BibleTabGoLiveTest {
     fun `double-clicking a history entry takes it live again`() = bibleTab { vm, reports ->
         actionButton(BibleLabel.GO_LIVE).performClick()
         waitForIdle()
-        onNodeWithText("John").performClick()
+        onNodeWithText("John  j").performClick()
         waitForIdle()
         assertEquals(2, vm.selectedBookIndex.value, "moved away to John")
 

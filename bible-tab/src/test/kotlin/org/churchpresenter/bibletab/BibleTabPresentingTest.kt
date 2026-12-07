@@ -18,7 +18,7 @@ class BibleTabPresentingTest {
     fun `moving to another book while presenting holds the output`() {
         val output = FakeBibleOutput()
         bibleTab(presenter = output, isPresenting = true) { _, _ ->
-            onNodeWithText("John").performClick()
+            onNodeWithText("John  j").performClick()
             waitForIdle()
 
             assertTrue(output.bibleHold.value, "browsing away from what is live must not change the screen")
@@ -29,7 +29,7 @@ class BibleTabPresentingTest {
     fun `moving to another book while not presenting leaves the output alone`() {
         val output = FakeBibleOutput()
         bibleTab(presenter = output) { _, _ ->
-            onNodeWithText("John").performClick()
+            onNodeWithText("John  j").performClick()
             waitForIdle()
 
             assertFalse(output.bibleHold.value)
@@ -40,7 +40,7 @@ class BibleTabPresentingTest {
     fun `split browse never holds when moving away, the live panel keeps the output`() {
         val output = FakeBibleOutput()
         bibleTab(presenter = output, isPresenting = true, settings = ::splitBrowse) { _, _ ->
-            onNodeWithText("John").performClick()
+            onNodeWithText("John  j").performClick()
             waitForIdle()
 
             assertFalse(output.bibleHold.value)

@@ -64,7 +64,7 @@ class BibleTabLoadErrorTest {
     @Test
     fun `the translations that loaded still work alongside the message`() =
         bibleTab(settings = ::withMissingTranslation) { _, _ ->
-            onNodeWithText("Genesis").assertIsDisplayed()
+            onNodeWithText("Genesis  g").assertIsDisplayed()
             onNodeWithText("In the beginning God created the heaven and the earth.", substring = true)
                 .assertIsDisplayed()
         }

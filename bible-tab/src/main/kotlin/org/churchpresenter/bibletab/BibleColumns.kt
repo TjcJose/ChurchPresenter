@@ -338,6 +338,8 @@ internal fun BibleBrowserColumn(
     singleLine: Boolean = false,
     centerText: Boolean = false,
     rowHeight: Dp = 32.dp,
+    /** A dim annotation drawn after each row's text, e.g. a book's quick-locate initials. */
+    itemSuffix: ((String) -> String)? = null,
     onItemSelected: (Int) -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -376,15 +378,39 @@ internal fun BibleBrowserColumn(
                         .padding(horizontal = rowPad(10.dp)),
                     contentAlignment = if (centerText) Alignment.Center else Alignment.CenterStart
                 ) {
-                    Text(
-                        text = item,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.ink,
-                        maxLines = if (singleLine) 1 else Int.MAX_VALUE,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = if (centerText) TextAlign.Center else TextAlign.Start
-                    )
+                    val suffix = itemSuffix?.invoke(item).orEmpty()
+                    if (suffix.isEmpty()) {
+                        Text(
+                            text = item,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.ink,
+                            maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = if (centerText) TextAlign.Center else TextAlign.Start
+                        )
+                    } else {
+                        Text(
+                            text = buildAnnotatedString {
+                                append(item)
+                                append("  ")
+                                withStyle(
+                                    SpanStyle(
+                                        color = colors.ink.copy(alpha = 0.55f),
+                                        fontWeight = FontWeight.Normal,
+                                    ),
+                                ) {
+                                    append(suffix)
+                                }
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.ink,
+                            maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = if (centerText) TextAlign.Center else TextAlign.Start,
+                        )
+                    }
                 }
             }
         }

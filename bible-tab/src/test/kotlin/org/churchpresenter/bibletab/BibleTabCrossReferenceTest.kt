@@ -362,7 +362,7 @@ class BibleTabCrossReferenceTest {
             assertTrue(showsExactly("Passage 1:1-2"))
 
             // Jump to John: the reading has moved on, so the pooled list goes with it.
-            onNodeWithText("John").performClick()
+            onNodeWithText("John  j").performClick()
             waitForIdle()
             onNodeWithText("3").performClick()
             waitForIdle()
@@ -404,7 +404,7 @@ class BibleTabCrossReferenceTest {
             // Move the browser to John while the live panel still holds Genesis. This is the state
             // where reading the browse selection names the wrong book entirely.
             goLiveOn("1. In the beginning God created the heaven and the earth.")
-            onNodeWithText("John").performClick()
+            onNodeWithText("John  j").performClick()
             waitForIdle()
             assertEquals(2, vm.selectedBookIndex.value, "the browser moved to John")
 

@@ -433,6 +433,7 @@ private fun BookCard(
             items = filteredBooks,
             selectedIndex = filteredBooks.indexOf(books.getOrNull(selectedBookIndex) ?: "").coerceAtLeast(0),
             singleLine = true,
+            itemSuffix = { bookName -> BibleBookInitials.of(bookName) },
             onItemSelected = onBookSelected
         )
     }

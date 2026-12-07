@@ -23,9 +23,9 @@ class BibleTabBrowseTest {
     @Test
     fun `opens on the first book, first chapter, with that chapter's verses listed`() =
         bibleTab { _, _ ->
-            assertTrue(showsExactly("Genesis"), "book column lists Genesis")
-            assertTrue(showsExactly("Psalms"), "book column lists Psalms")
-            assertTrue(showsExactly("John"), "book column lists John")
+            assertTrue(showsExactly("Genesis  g"), "book column lists Genesis")
+            assertTrue(showsExactly("Psalms  p"), "book column lists Psalms")
+            assertTrue(showsExactly("John  j"), "book column lists John")
 
             assertEquals(
                 listOf(
@@ -58,7 +58,7 @@ class BibleTabBrowseTest {
 
     @Test
     fun `clicking a book shows that book's first chapter`() = bibleTab { vm, _ ->
-        onNodeWithText("John").performClick()
+        onNodeWithText("John  j").performClick()
         waitForIdle()
 
         assertEquals(2, vm.selectedBookIndex.value, "John is the third book in the fixture")

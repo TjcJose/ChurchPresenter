@@ -62,7 +62,7 @@ class BibleTabSplitViewTest {
     @Test
     fun `the live panel keeps showing the live chapter while the browser moves away`() =
         splitBibleTab { vm, _ ->
-            onNodeWithText("John").performClick()
+            onNodeWithText("John  j").performClick()
             waitForIdle()
 
             assertEquals(2, vm.selectedBookIndex.value, "the browser moved to John")
@@ -136,7 +136,7 @@ class BibleTabSplitViewTest {
     fun `going live from a different chapter updates the live panel to it`() {
         val presenter = FakeBibleOutput()
         splitBibleTab(presenter = presenter) { _, reports ->
-            onNodeWithText("John").performClick()
+            onNodeWithText("John  j").performClick()
             waitForIdle()
             onNodeWithText("3").performClick()
             waitForIdle()
