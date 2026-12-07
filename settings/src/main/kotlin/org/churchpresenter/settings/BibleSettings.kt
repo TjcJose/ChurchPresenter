@@ -361,6 +361,14 @@ data class BibleSettings(
     val crossReferencesEnabled: Boolean = true,
     val crossReferencesPanel: Boolean = false,
 
+    /**
+     * Path to a plain-text file the operator supplies (one per install), mapping canonical books
+     * (1-66) to the abbreviations the Bible tab's book quick-locate box accepts. Blank = none; the
+     * box then matches only the books' own names and their canonical English names. See
+     * `BibleBookAbbreviations.parseBookAbbreviationFile` for the file format.
+     */
+    val bookAbbreviationFile: String = "",
+
     /** Whether the Bible tab shows the "Left off" note above the verses. One per install. */
     val showLeftOffNote: Boolean = false,
 

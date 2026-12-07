@@ -87,6 +87,63 @@ class BibleBookAbbreviationsTest {
         assertNull(BibleBookAbbreviations.findBookId(emptyMap(), "gen", "gen"))
     }
 
+    // ── The operator's mapping file ───────────────────────────────────────────────
+
+    @Test
+    fun `parseBookAbbreviationFile reads a numbered book with several variants`() {
+        val parsed = BibleBookAbbreviations.parseBookAbbreviationFile("1|Gen|Ge|Gn\n43|John|Jn")
+        assertEquals(listOf("Gen", "Ge", "Gn"), parsed[1])
+        assertEquals(listOf("John", "Jn"), parsed[43])
+    }
+
+    @Test
+    fun `parseBookAbbreviationFile accepts a canonical English name for the book`() {
+        val parsed = BibleBookAbbreviations.parseBookAbbreviationFile("genesis|Gen|Gn")
+        assertEquals(listOf("Gen", "Gn"), parsed[1])
+    }
+
+    @Test
+    fun `parseBookAbbreviationFile ignores comments, blanks and lines without a variant`() {
+        val parsed = BibleBookAbbreviations.parseBookAbbreviationFile(
+            "# my abbreviations\n\ngenesis|Gen\nrevelation\n  \nexodus|Exo\n"
+        )
+        assertEquals(listOf("Gen"), parsed[1])
+        assertEquals(listOf("Exo"), parsed[2])
+        assertNull(parsed[66], "a line naming a book with no variant is skipped")
+    }
+
+    @Test
+    fun `parseBookAbbreviationFile skips a line naming an unknown book`() {
+        val parsed = BibleBookAbbreviations.parseBookAbbreviationFile("apocrypha|Ap\n1|Gen")
+        assertEquals(listOf("Gen"), parsed[1])
+        assertEquals(1, parsed.size)
+    }
+
+    @Test
+    fun `parseBookAbbreviationFile keeps the last line for a repeated book`() {
+        val parsed = BibleBookAbbreviations.parseBookAbbreviationFile("1|Ge\n1|Gen")
+        assertEquals(listOf("Gen"), parsed[1])
+    }
+
+    @Test
+    fun `loadBookAbbreviationFile reads and parses a real file`() {
+        val file = java.io.File.createTempFile("cp-bible-abbrev", ".txt")
+        try {
+            file.writeText("genesis|Gen|Gn\n43|Jn")
+            val parsed = BibleBookAbbreviations.loadBookAbbreviationFile(file.absolutePath)
+            assertEquals(listOf("Gen", "Gn"), parsed[1])
+            assertEquals(listOf("Jn"), parsed[43])
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun `loadBookAbbreviationFile of a blank or missing path is an empty map`() {
+        assertEquals(emptyMap(), BibleBookAbbreviations.loadBookAbbreviationFile(""))
+        assertEquals(emptyMap(), BibleBookAbbreviations.loadBookAbbreviationFile("Z:\\no\\such\\file.txt"))
+    }
+
     // ── Resolving an abbreviation end to end, against the real strings.xml table ────
 
     private fun resolveEndToEnd(text: String) = ComposeResourceEnvironmentTestSupport.withFixedEnvironment {

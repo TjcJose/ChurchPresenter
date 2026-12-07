@@ -905,6 +905,10 @@
     <string name="bible_translation_order_more">+%1$d</string>
     <string name="drag_to_reorder_translation">Drag to reorder</string>
     <string name="bible_translations">Translations</string>
+    <string name="bible_book_abbrev_file">Book abbreviation file</string>
+    <string name="bible_book_abbrev_file_placeholder">None</string>
+    <string name="bible_book_abbrev_file_hint">A text file mapping each book to the abbreviations the book search box accepts — one book per line, "Genesis|Gen|Ge|Gn". Leave blank to match book names only.</string>
+    <string name="bible_book_abbrev_file_filter">Text Files</string>
     <string name="bible_miscellaneous">Miscellaneous</string>
     <string name="bible_font">Font</string>
     <string name="bible_letter_spacing">Letter spacing</string>
