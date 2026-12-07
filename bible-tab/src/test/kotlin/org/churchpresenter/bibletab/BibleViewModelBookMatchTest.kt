@@ -124,6 +124,13 @@ class BibleViewModelBookMatchTest {
         assertEquals(-1, vm.resolveBookForLiveNav("zzz"))
     }
 
+    @Test
+    fun `a numbered English book resolves from its initials`() {
+        // "1c" is 1 Corinthians' initials — unique, so live nav can jump even though the typed
+        // letters are neither a name nor a name prefix.
+        assertEquals(bookIndex("1 Corinthians"), vm.resolveBookForLiveNav("1c"))
+    }
+
     // ── rankedBookMatches: ordering and empties ─────────────────────────────────
 
     @Test

@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.PaddingValues
@@ -526,14 +527,21 @@ private fun VerseRow(
     ) {
         // The checkbox: tick verses to send them together, purely by mouse — no Ctrl/Shift needed.
         // It toggles the multi-verse selection in place; the row's own click still picks a single.
+        // A border and a full-strength well keep the empty box clearly visible against the row.
         Box(
             modifier = Modifier
                 .padding(start = rowPad(6.dp), top = rowPad(8.dp))
-                .size(15.dp)
+                .size(18.dp)
                 .clip(AppShape(4.dp))
                 .background(
                     if (isChecked) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    else MaterialTheme.colorScheme.surfaceVariant
+                )
+                .border(
+                    width = 1.5.dp,
+                    color = if (isChecked) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.outline,
+                    shape = AppShape(4.dp),
                 )
                 .toggleable(
                     value = isChecked,
@@ -549,7 +557,7 @@ private fun VerseRow(
                     Icons.Default.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(11.dp),
+                    modifier = Modifier.size(13.dp),
                 )
             }
         }

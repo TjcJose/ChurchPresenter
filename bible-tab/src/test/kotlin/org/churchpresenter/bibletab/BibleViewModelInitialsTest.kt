@@ -1,0 +1,103 @@
+package org.churchpresenter.bibletab
+
+import org.churchpresenter.bible.SpbFixture
+import org.churchpresenter.settings.AppSettings
+import org.churchpresenter.settings.BibleSettings
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The initials quick-locate end to end: typing a book's algorithmic initials (and a chapter) in the
+ * search box lands on that book. A Chinese-named module resolves 创世记 from "csj", because the
+ * initials are derived from the loaded module's own names — no config file, nothing to set up.
+ */
+class BibleViewModelInitialsTest {
+
+    private lateinit var dir: File
+    private lateinit var vm: BibleViewModel
+
+    @BeforeTest
+    fun loadChineseBible() {
+        dir = Files.createTempDirectory("cp-bible-initials-test").toFile()
+        SpbFixture.spbFile(dir, name = "zh.spb", content = SpbFixture.buildContent(
+            title = "Chinese Bible",
+            books = listOf(
+                SpbFixture.Book(1, "创世记", 2),
+                SpbFixture.Book(2, "出埃及记", 2),
+            ),
+            verses = listOf(
+                SpbFixture.Verse(1, 1, 1, "起初神创造天地"),
+                SpbFixture.Verse(1, 2, 1, "第二章第一节"),
+                SpbFixture.Verse(2, 1, 1, "以色列人出埃及"),
+                SpbFixture.Verse(2, 2, 1, "第二章第一节"),
+            ),
+        ))
+        vm = BibleViewModel(
+            AppSettings(bibleSettings = BibleSettings(storageDirectory = dir.absolutePath, primaryBible = "zh.spb")),
+        )
+        awaitUntil("the bible to load") { vm.books.value.size >= 2 && vm.isFullyLoaded }
+    }
+
+    @AfterTest
+    fun cleanUp() {
+        runCatching { vm.dispose() }
+        dir.deleteRecursively()
+    }
+
+    private fun awaitUntil(what: String, timeoutMs: Long = 5_000, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (condition()) return
+            Thread.sleep(20)
+        }
+        throw AssertionError("timed out after ${timeoutMs}ms waiting for $what")
+    }
+
+    @Test
+    fun `the book filter box matches a book by its initials`() {
+        vm.updateBookSearchQuery("csj")
+        assertEquals(listOf("创世记"), vm.getFilteredBooks())
+
+        vm.updateBookSearchQuery("cajj")
+        assertEquals(listOf("出埃及记"), vm.getFilteredBooks())
+    }
+
+    @Test
+    fun `the book filter box does not match a name by its initials partials`() {
+        vm.updateBookSearchQuery("zzz")
+        assertTrue(vm.getFilteredBooks().isEmpty())
+    }
+
+    @Test
+    fun `live navigation resolves a unique book from its initials`() {
+        assertEquals(0, vm.resolveBookForLiveNav("csj"), "创世记 is the only csj book")
+    }
+
+    @Test
+    fun `a reference with initials and a chapter locates the chapter`() {
+        val ref = vm.parseReference("csj 2")
+        assertEquals(SmartReference(0, 2, null, null), ref)
+    }
+
+    @Test
+    fun `a reference with initials and a verse locates the verse`() {
+        val ref = vm.parseReference("caj 1:1")
+        assertEquals(SmartReference(1, 1, 1, null), ref)
+    }
+
+    @Test
+    fun `a prefix of several books' initials does not navigate alone`() {
+        // "c" prefixes both 创世记 (csj) and 出埃及记 (caj); live nav must not pick one and flicker.
+        assertEquals(-1, vm.resolveBookForLiveNav("c"))
+    }
+
+    @Test
+    fun `a reference with unknown initials does not resolve`() {
+        assertEquals(null, vm.parseReference("q 1"))
+    }
+}

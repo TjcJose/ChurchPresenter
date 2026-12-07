@@ -37,7 +37,6 @@ val BIBLE_GLOBAL_KEYS = setOf(
     "bibleColWidthBook", "bibleColWidthChapter", "captionLanguage",
     "splitBrowseMode", "splitLivePanelWidth", "crossReferencesEnabled", "crossReferencesPanel",
     "verseAutoScroll", "hiddenRowWarnings", "showLeftOffNote", "leftOffNote",
-    "bookAbbreviationFile",
 )
 
 /**

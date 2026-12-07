@@ -30,6 +30,9 @@ dependencies {
     implementation(libs.ktor.client.websockets)
     implementation(libs.org.json)
 
+    // CJK-to-pinyin initials for the book quick-locate (创世记 -> "csj").
+    implementation(libs.pinyin4j)
+
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.kotlinx.serialization.json)

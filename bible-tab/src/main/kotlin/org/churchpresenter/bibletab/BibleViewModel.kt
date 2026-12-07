@@ -339,12 +339,6 @@ class BibleViewModel(
 
     internal var searchJob: kotlinx.coroutines.Job? = null
 
-    // The book-abbreviation mapping file, loaded lazily and re-read only when it changes, so a
-    // keystroke in the book search box never re-reads the file.
-    internal var bookAbbrevCachePath: String? = null
-    internal var bookAbbrevCacheModified: Long = -1L
-    internal var bookAbbrevCache: Map<Int, List<String>> = emptyMap()
-
     internal var lastChapterSelectTime = 0L
 
     internal var lastBookSelectTime = 0L

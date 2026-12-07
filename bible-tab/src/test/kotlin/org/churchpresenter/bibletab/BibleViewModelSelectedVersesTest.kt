@@ -252,9 +252,9 @@ class BibleViewModelSelectedVersesTest {
 
         val verses = vm.getSelectedVerses()
         assertEquals(2, verses.size)
-        assertEquals("English 1 English 2 English 3 English 4", verses[0].verseText)
+        assertEquals("1 English 1 2 English 2 3 English 3 4 English 4", verses[0].verseText)
         assertEquals(
-            "Русский 1 Русский 2",
+            "1 Русский 1 2 Русский 2",
             verses[1].verseText,
             "the secondary shows what it has rather than dropping out entirely",
         )
@@ -270,7 +270,7 @@ class BibleViewModelSelectedVersesTest {
 
         val verses = vm.getSelectedVerses()
         assertEquals(1, verses.size)
-        assertEquals("English 2 English 3 English 4", verses.single().verseText)
+        assertEquals("2 English 2 3 English 3 4 English 4", verses.single().verseText)
     }
 
     // ── Empty or absent secondary ───────────────────────────────────────────────

@@ -2203,10 +2203,6 @@
     <string name="book_names_no_names_set">未设置名称</string>
     <string name="book_names_clear">清除覆盖值</string>
     <string name="bible_translations">译本</string>
-    <string name="bible_book_abbrev_file">书卷缩写文件</string>
-    <string name="bible_book_abbrev_file_placeholder">无</string>
-    <string name="bible_book_abbrev_file_hint">一个文本文件，把每卷书映射到书卷搜索框可接受的缩写——每行一个，如“Genesis|Gen|Ge|Gn”。留空则仅按书卷名称匹配。</string>
-    <string name="bible_book_abbrev_file_filter">文本文件</string>
     <string name="bible_miscellaneous">其他</string>
     <string name="bible_font">字体</string>
     <string name="bible_letter_spacing">字符间距</string>

@@ -209,7 +209,7 @@ class BibleViewModelClickSelectionTest {
         val live = vm.getSelectedVerses()
         assertEquals(listOf(2), live.map { it.verseNumber }, "one entry, starting at the first checked verse")
         assertEquals(
-            "Бытие 1:2 Бытие 1:4",
+            "2 Бытие 1:2 4 Бытие 1:4",
             live.first().verseText,
             "the checked verses are joined into one string, in verse order",
         )
@@ -247,40 +247,5 @@ class BibleViewModelClickSelectionTest {
     fun `a non-ascii query that matches no local book falls back to nothing`() {
         vm.updateBookSearchQuery("Псалом")
         assertTrue(vm.getFilteredBooks().isEmpty())
-    }
-
-    // ── The book abbreviation mapping file ───────────────────────────────────────
-
-    private fun pointAbbreviationFileAt(content: String) {
-        val abbrevFile = File(dir, "abbrev.txt").apply { writeText(content) }
-        vm.appSettings = vm.appSettings.copy(
-            bibleSettings = vm.appSettings.bibleSettings.copy(bookAbbreviationFile = abbrevFile.absolutePath),
-        )
-    }
-
-    @Test
-    fun `a configured abbreviation finds its book when no name matches`() {
-        pointAbbreviationFileAt("genesis|Gn\njohn|Jn")
-
-        vm.updateBookSearchQuery("Gn")
-        assertEquals(listOf("Бытие"), vm.getFilteredBooks(), "an abbreviation the name would not match")
-
-        vm.updateBookSearchQuery("Jn")
-        assertEquals(listOf("Иоанна"), vm.getFilteredBooks())
-    }
-
-    @Test
-    fun `an abbreviation for a book absent from the mapping file is not matched`() {
-        pointAbbreviationFileAt("genesis|Gn")
-
-        vm.updateBookSearchQuery("Zz")
-        assertTrue(vm.getFilteredBooks().isEmpty(), "an abbreviation no line defines matches nothing")
-    }
-
-    @Test
-    fun `with no mapping file the book box still matches a name the module spells out`() {
-        // The module is Russian, so an English name falls through to the English-name fallback.
-        vm.updateBookSearchQuery("john")
-        assertEquals(listOf("Иоанна"), vm.getFilteredBooks())
     }
 }

@@ -36,6 +36,12 @@ private fun BibleViewModel.multiVerseSelection(bookId: Int): List<SelectedVerse>
         val parallelBookNames = MutableList(parallelTexts.size) { "" }
         val parallelBookIds = MutableList(parallelTexts.size) { bookId }
 
+        // A passage of several verses carries each verse's number before its text, so the operator
+        // (and the congregation) can see where one verse ends and the next begins — the reference
+        // line alone would say "1:2-4" without marking the boundaries. A single verse keeps the
+        // clean text, since its reference already names the verse.
+        val numbered = sortedIndices.size > 1
+
         for (idx in sortedIndices) {
             val vNum = _verses.value.getOrNull(idx)?.let(::verseNumberOf) ?: continue
             val verse = _verses.value[idx]
@@ -44,7 +50,7 @@ private fun BibleViewModel.multiVerseSelection(bookId: Int): List<SelectedVerse>
             val primaryText = verseTextOf(verse)
             if (primaryText.isNotEmpty()) {
                 if (bookName.isEmpty()) bookName = _primaryBible.value?.getBookName(bookId) ?: ""
-                primaryTexts.add(primaryText)
+                primaryTexts.add(if (numbered) "$vNum $primaryText" else primaryText)
             }
 
             val codeRef = _primaryBible.value?.getCodeReference(bookId, _selectedChapter.value, vNum)
@@ -58,7 +64,8 @@ private fun BibleViewModel.multiVerseSelection(bookId: Int): List<SelectedVerse>
                     parallelBookNames[bibleIndex] = result.bookName
                     parallelBookIds[bibleIndex] = sB
                 }
-                parallelTexts[bibleIndex].add(result.verseText)
+                val parallelText = result.verseText
+                parallelTexts[bibleIndex].add(if (numbered) "$vNum $parallelText" else parallelText)
                 }
             }
         }

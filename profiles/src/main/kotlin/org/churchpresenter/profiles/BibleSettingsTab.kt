@@ -17,16 +17,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import org.churchpresenter.icons.generated.resources.Res as IconRes
 import org.churchpresenter.sharedui.guide.GuideTargets
 import org.churchpresenter.sharedui.guide.guideTarget
@@ -37,16 +34,11 @@ import org.churchpresenter.strings.generated.resources.bible_left_off_show
 import org.churchpresenter.strings.generated.resources.bible_verse_auto_scroll
 import org.churchpresenter.strings.generated.resources.bible_abbreviation_short
 import org.churchpresenter.strings.generated.resources.bible_custom_name
-import org.churchpresenter.strings.generated.resources.bible_book_abbrev_file
-import org.churchpresenter.strings.generated.resources.bible_book_abbrev_file_filter
-import org.churchpresenter.strings.generated.resources.bible_book_abbrev_file_hint
-import org.churchpresenter.strings.generated.resources.bible_book_abbrev_file_placeholder
 import org.churchpresenter.strings.generated.resources.bible_miscellaneous
 import org.churchpresenter.strings.generated.resources.bible_split_browse_mode
 import org.churchpresenter.strings.generated.resources.bible_translation
 import org.churchpresenter.strings.generated.resources.bible_translations
 import org.churchpresenter.strings.generated.resources.book_names_hint
-import org.churchpresenter.strings.generated.resources.browse_directory
 import org.churchpresenter.icons.generated.resources.ic_arrow_down
 import org.churchpresenter.icons.generated.resources.ic_arrow_up
 import org.churchpresenter.icons.generated.resources.ic_delete
@@ -66,7 +58,6 @@ import org.churchpresenter.bible.defaultTranslationAbbreviation
 import org.churchpresenter.theme.components.SettingsTextField
 import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.settings.BibleTranslationSettings
-import org.churchpresenter.sharedui.filechooser.FileChooser
 import org.churchpresenter.settings.moveBibleTranslation
 import org.churchpresenter.settings.removeBibleTranslation
 import org.churchpresenter.settings.replaceBibleTranslation
@@ -74,8 +65,6 @@ import org.churchpresenter.settings.utils.Constants
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.churchpresenter.sharedui.composables.ScanningRow
-import javax.swing.filechooser.FileNameExtensionFilter
-import kotlin.io.path.Path
 
 /** [ActionIconButton]'s own default size, which the reorder buttons take and their gaps stand in for. */
 private val REORDER_BUTTON_SIZE = 34.dp
@@ -451,64 +440,6 @@ private fun MiscellaneousSection(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            BookAbbreviationFileField(settings, onSettingsChange)
         }
-    }
-}
-
-/**
- * The operator's book-abbreviation mapping file: a path field with a Browse button. The file lists
- * one book per line and the abbreviations the Bible tab's book quick-locate box accepts — see
- * `BibleBookAbbreviations.parseBookAbbreviationFile`. Blank leaves the box matching book names only.
- */
-@Composable
-private fun BookAbbreviationFileField(
-    settings: AppSettings,
-    onSettingsChange: ((AppSettings) -> AppSettings) -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    val filePath = settings.bibleSettings.bookAbbreviationFile
-    val fileFilterLabel = stringResource(Res.string.bible_book_abbrev_file_filter)
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            SettingsTextField(
-                value = filePath,
-                onValueChange = { typed ->
-                    onSettingsChange { s -> s.copy(bibleSettings = s.bibleSettings.copy(bookAbbreviationFile = typed)) }
-                },
-                label = stringResource(Res.string.bible_book_abbrev_file),
-                placeholder = { Text(stringResource(Res.string.bible_book_abbrev_file_placeholder)) },
-                modifier = Modifier.weight(1f),
-                fillWidth = true,
-            )
-            TextButton(onClick = {
-                scope.launch {
-                    val start = filePath.takeIf { it.isNotBlank() }?.let { Path(it) }
-                        ?: Path(System.getProperty(Constants.SystemProperties.USER_HOME))
-                    FileChooser.platformInstance.chooseSingle(
-                        path = start,
-                        filters = listOf(FileNameExtensionFilter(fileFilterLabel, "txt")),
-                        title = "",
-                        selectDirectory = false,
-                    )?.let { picked ->
-                        onSettingsChange { s ->
-                            s.copy(bibleSettings = s.bibleSettings.copy(bookAbbreviationFile = picked.toString()))
-                        }
-                    }
-                }
-            }) {
-                Text(stringResource(Res.string.browse_directory))
-            }
-        }
-        Text(
-            text = stringResource(Res.string.bible_book_abbrev_file_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp, start = 2.dp),
-        )
     }
 }

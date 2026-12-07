@@ -82,7 +82,7 @@ class BibleViewModelParallelTranslationTest {
         val passage = vm.getSelectedVerses()
 
         assertEquals(2, passage.size)
-        assertEquals("Im Anfang Und die Erde", passage[1].verseText)
+        assertEquals("1 Im Anfang 2 Und die Erde", passage[1].verseText)
         assertEquals("1-2", passage[1].verseRange)
     }
 }

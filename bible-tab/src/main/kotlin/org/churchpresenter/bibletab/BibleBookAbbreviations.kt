@@ -70,7 +70,6 @@ import org.churchpresenter.strings.generated.resources.bible_book_abbrev_8
 import org.churchpresenter.strings.generated.resources.bible_book_abbrev_9
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
-import java.io.File
 import java.util.Locale
 
 /**
@@ -173,42 +172,5 @@ object BibleBookAbbreviations {
         val collapsed = normalized.replace(" ", "")
         findBookId(currentLocaleAbbreviations(), normalized, collapsed)?.let { return it }
         return findBookId(englishAbbreviations(), normalized, collapsed)
-    }
-
-    /**
-     * Parses [content] of a book-abbreviation mapping file into canonical book id -> the
-     * abbreviations the operator wants the Bible tab's book quick-locate box to accept.
-     *
-     * One book per line: `<book>|<variant>|<variant>...` where `<book>` is a canonical book number
-     * (1-66) or a canonical English name ("Genesis"), case-insensitive. Lines starting with `#` and
-     * blank lines are ignored; a line that does not name a book, or names one with no variant, is
-     * skipped. Later lines win over earlier ones for the same book.
-     */
-    internal fun parseBookAbbreviationFile(content: String): Map<Int, List<String>> {
-        val parsed = linkedMapOf<Int, List<String>>()
-        content.lineSequence().forEach { raw ->
-            val line = raw.trim()
-            if (line.isEmpty() || line.startsWith("#")) return@forEach
-            val fields = line.split("|").map { it.trim() }.filter { it.isNotBlank() }
-            if (fields.size < 2) return@forEach
-            val bookId = canonicalBookId(fields.first()) ?: return@forEach
-            parsed[bookId] = fields.drop(1)
-        }
-        return parsed
-    }
-
-    /** The canonical book id (1-66) named by [key]: a number, or a canonical English name. */
-    private fun canonicalBookId(key: String): Int? {
-        key.toIntOrNull()?.takeIf { it in 1..BibleViewModel.CANONICAL_BOOK_COUNT }?.let { return it }
-        val index = BibleViewModel.STANDARD_ENGLISH_BOOKS.indexOfFirst { it == key.lowercase() }
-        return if (index >= 0) index + 1 else null
-    }
-
-    /** Loads and parses the mapping file at [path]; empty when it is blank, missing or unreadable. */
-    internal fun loadBookAbbreviationFile(path: String): Map<Int, List<String>> {
-        if (path.isBlank()) return emptyMap()
-        return runCatching { File(path).readText() }
-            .map(::parseBookAbbreviationFile)
-            .getOrDefault(emptyMap())
     }
 }

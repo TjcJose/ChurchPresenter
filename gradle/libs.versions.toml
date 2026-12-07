@@ -64,6 +64,8 @@ log4j-api = { module = "org.apache.logging.log4j:log4j-api", version = "2.26.1" 
 commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "3.22.0" }
 guava = { module = "com.google.guava:guava", version = "33.7.2" }
 kotest-property = { module = "io.kotest:kotest-property", version.ref = "kotest" }
+# Pure-Java CJK-to-pinyin for the Bible tab's book initials: "创世记" -> "csj", no native code.
+pinyin4j = { module = "com.belerweb:pinyin4j", version = "2.5.1" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 vlcj = { module = "uk.co.caprica:vlcj", version.ref = "vlcj" }

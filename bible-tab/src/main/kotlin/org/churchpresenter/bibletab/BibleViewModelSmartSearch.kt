@@ -43,10 +43,17 @@ internal fun BibleViewModel.rankedBookMatches(token: String): List<Pair<Int, Int
 
     books.forEachIndexed { i, name ->
         consider(i, scoreNameMatch(name.lowercase(), norm, normNoSpace))
+        BibleBookInitials.of(name).takeIf { it.length >= 2 }?.let { initials ->
+            consider(i, scoreNameMatch(initials, norm, normNoSpace))
+        }
     }
 
     BibleViewModel.STANDARD_ENGLISH_BOOKS.forEachIndexed { i, english ->
-        consider(canonicalBookIdToIndex(i + 1), scoreNameMatch(english, norm, normNoSpace))
+        val canonicalIndex = canonicalBookIdToIndex(i + 1)
+        consider(canonicalIndex, scoreNameMatch(english, norm, normNoSpace))
+        BibleBookInitials.of(english).takeIf { it.length >= 2 }?.let { initials ->
+            consider(canonicalIndex, scoreNameMatch(initials, norm, normNoSpace))
+        }
     }
 
     return scored.entries

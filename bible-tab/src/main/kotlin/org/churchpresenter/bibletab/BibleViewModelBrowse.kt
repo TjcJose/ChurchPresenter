@@ -89,9 +89,14 @@ fun BibleViewModel.getFilteredBooks(): List<String> {
     if (query.isEmpty()) return _books.value
 
     return _books.value.filter { it.contains(query, ignoreCase = true) }
-        .ifEmpty {
-            booksNamedInEnglish(query).ifEmpty { booksNamedByAbbreviation(query) }
-        }
+        .ifEmpty { booksNamedInEnglish(query).ifEmpty { booksNamedByInitials(query) } }
+}
+
+/** Books whose algorithmic initials ([BibleBookInitials.of]) equal [query] exactly. */
+internal fun BibleViewModel.booksNamedByInitials(query: String): List<String> {
+    val normalized = query.trim().lowercase()
+    if (normalized.isEmpty()) return emptyList()
+    return _books.value.filter { BibleBookInitials.of(it) == normalized }
 }
 
 internal fun BibleViewModel.booksNamedInEnglish(query: String): List<String> {
@@ -103,42 +108,6 @@ internal fun BibleViewModel.booksNamedInEnglish(query: String): List<String> {
         }
         .mapNotNull { bookId -> bible.getBookName(bookId) }
         .filter { it in _books.value }
-}
-
-/**
- * Books the operator's abbreviation mapping file ([org.churchpresenter.settings.BibleSettings
- * .bookAbbreviationFile]) names with the query, as an exact abbreviation match. Runs after the
- * name and English-name filters, so it only contributes a book those two miss -- typing "Gn" finds
- * Genesis where "genesis" would never match. Empty when no file is set, the query is not one of
- * the configured abbreviations, or the file is missing/unreadable.
- */
-internal fun BibleViewModel.booksNamedByAbbreviation(query: String): List<String> {
-    val bible = _primaryBible.value ?: return emptyList()
-    val normalized = BibleBookAbbreviations.normalize(query)
-    if (normalized.isEmpty()) return emptyList()
-    return bookAbbreviationMap()
-        .entries
-        .filter { (_, variants) -> variants.any { BibleBookAbbreviations.normalize(it) == normalized } }
-        .mapNotNull { (bookId, _) -> bible.getBookName(bookId) }
-        .filter { it in _books.value }
-        .distinct()
-}
-
-/** The parsed abbreviation mapping file, re-read only when its path or last-modified time changes. */
-private fun BibleViewModel.bookAbbreviationMap(): Map<Int, List<String>> {
-    val path = appSettings.bibleSettings.bookAbbreviationFile
-    if (path.isBlank()) {
-        bookAbbrevCachePath = null
-        bookAbbrevCache = emptyMap()
-        return bookAbbrevCache
-    }
-    val modified = runCatching { java.io.File(path).lastModified() }.getOrDefault(0L)
-    if (bookAbbrevCachePath == path && bookAbbrevCacheModified == modified) return bookAbbrevCache
-    val parsed = BibleBookAbbreviations.loadBookAbbreviationFile(path)
-    bookAbbrevCachePath = path
-    bookAbbrevCacheModified = modified
-    bookAbbrevCache = parsed
-    return parsed
 }
 
 fun BibleViewModel.getFilteredChapters(): List<String> {
