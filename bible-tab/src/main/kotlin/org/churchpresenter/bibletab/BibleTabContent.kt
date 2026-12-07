@@ -414,6 +414,7 @@ private fun ColumnScope.BibleBrowser(viewModel: BibleViewModel, tab: BibleTabSco
                     }
                 },
                 onVerseDoubleClicked = { goLiveWithHistory(viewModel); focusRequester.requestFocus() },
+                onVerseEnter = { goLiveWithHistory(viewModel); focusRequester.requestFocus() },
                 onCopyVerse = { copySelectedVerse() },
                 onAddToSchedule = { scheduleCurrentVerse(viewModel) },
                 translationTitle = viewModel.primaryBible.value?.getBibleTitle().orEmpty(),

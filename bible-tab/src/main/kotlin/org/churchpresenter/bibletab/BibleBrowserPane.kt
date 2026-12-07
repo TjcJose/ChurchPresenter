@@ -111,6 +111,8 @@ internal fun ColumnScope.BibleBrowserPane(
     onVerseShiftClicked: (Int) -> Unit,
     onVerseRightClicked: (Int) -> Unit,
     onVerseDoubleClicked: () -> Unit,
+    /** Enter on a verse checkbox goes live instead of toggling the box (which stays on Space). */
+    onVerseEnter: () -> Unit,
     onCopyVerse: () -> Unit,
     onAddToSchedule: () -> Unit,
     translationTitle: String,
@@ -178,6 +180,7 @@ internal fun ColumnScope.BibleBrowserPane(
                         onVerseShiftClicked = onVerseShiftClicked,
                         onVerseRightClicked = onVerseRightClicked,
                         onVerseDoubleClicked = onVerseDoubleClicked,
+                        onVerseEnter = onVerseEnter,
                         onCopyVerse = onCopyVerse,
                         onAddToSchedule = onAddToSchedule,
                         menuHeading = VerseMenuHeading(
@@ -261,6 +264,8 @@ private fun VerseCard(
     onVerseShiftClicked: (Int) -> Unit,
     onVerseRightClicked: (Int) -> Unit,
     onVerseDoubleClicked: () -> Unit,
+    /** Enter on a verse checkbox goes live instead of toggling the box (which stays on Space). */
+    onVerseEnter: () -> Unit,
     onCopyVerse: () -> Unit,
     onAddToSchedule: () -> Unit,
     menuHeading: VerseMenuHeading,
@@ -314,6 +319,7 @@ private fun VerseCard(
                     )
                 },
                 onItemDoubleClicked = { _ -> onVerseDoubleClicked() },
+                onItemEnter = { _ -> onVerseEnter() },
                 onItemCtrlClicked = onVerseCtrlClicked,
                 onItemShiftClicked = onVerseShiftClicked,
                 onRightClicked = { index ->

@@ -439,6 +439,8 @@ internal fun BibleVerseColumn(
     onItemSelected: (Int) -> Unit,
     onItemChecked: (Int) -> Unit = {},
     onItemDoubleClicked: (Int) -> Unit = {},
+    /** Enter on a verse checkbox goes live instead of toggling the box (which stays on Space). */
+    onItemEnter: (Int) -> Unit = {},
     onItemCtrlClicked: (Int) -> Unit = {},
     onItemShiftClicked: (Int) -> Unit = {},
     onRightClicked: (Int) -> Unit = {},
@@ -490,6 +492,7 @@ internal fun BibleVerseColumn(
                     refsOpen = index == openRefIndex,
                     onRefsClicked = { onRefsClicked(index) },
                     onCheckedChange = { onItemChecked(index) },
+                    onEnter = { onItemEnter(index) },
                     refPopover = refPopover,
                     onPointerAction = { action ->
                         when (action) {
@@ -532,6 +535,8 @@ private fun VerseRow(
     refsOpen: Boolean,
     onRefsClicked: () -> Unit,
     onCheckedChange: () -> Unit,
+    /** Enter on the checkbox goes live instead of toggling it; Space still toggles. */
+    onEnter: () -> Unit,
     refPopover: @Composable () -> Unit,
     onPointerAction: (VerseRowAction) -> Unit,
 ) {
@@ -569,6 +574,13 @@ private fun VerseRow(
                     else MaterialTheme.colorScheme.outline,
                     shape = AppShape(4.dp),
                 )
+                // Enter goes live (上屏) rather than toggling the box: Space stays the toggle key.
+                .onPreviewKeyEvent { e ->
+                    if (e.type == KeyEventType.KeyDown && e.key == Key.Enter) {
+                        onEnter()
+                        true
+                    } else false
+                }
                 .toggleable(
                     value = isChecked,
                     interactionSource = hover,

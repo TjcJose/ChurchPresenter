@@ -742,6 +742,39 @@ class BibleTabSearchKeysTest {
     }
 
     @Test
+    fun `space picks the highlighted candidate`() = bibleTab(content = ambiguousFixture) { vm, _ ->
+        bibleSearchBox().requestFocus()
+        bibleSearch("g")
+        pressInSearch(Key.Spacebar)
+
+        assertEquals(0, vm.selectedBookIndex.value, "the highlighted first candidate is chosen")
+        assertTrue(vm.bookCandidates.value.isEmpty(), "Space picks rather than typing a space")
+    }
+
+    @Test
+    fun `tab cycles the highlight and space picks the highlighted one`() =
+        bibleTab(content = ambiguousFixture) { vm, _ ->
+            bibleSearchBox().requestFocus()
+            bibleSearch("g")
+            pressInSearch(Key.Tab)
+            pressInSearch(Key.Spacebar)
+
+            assertEquals(1, vm.selectedBookIndex.value, "the second candidate, highlighted by Tab, is chosen")
+        }
+
+    @Test
+    fun `shift tab moves the highlight backward`() = bibleTab(content = ambiguousFixture) { vm, _ ->
+        bibleSearchBox().requestFocus()
+        bibleSearch("g")
+        pressInSearch(Key.Tab)   // highlight 0 -> 1
+        bibleSearchBox().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+        waitForIdle()
+        pressInSearch(Key.Spacebar)
+
+        assertEquals(0, vm.selectedBookIndex.value, "the highlight returned to the first candidate")
+    }
+
+    @Test
     fun `a digit after a space is not consumed as a pick`() = bibleTab(content = ambiguousFixture) { vm, _ ->
         bibleSearchBox().requestFocus()
         bibleSearch("g ")

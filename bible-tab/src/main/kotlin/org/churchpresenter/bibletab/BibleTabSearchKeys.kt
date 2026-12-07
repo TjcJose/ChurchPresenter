@@ -2,6 +2,7 @@ package org.churchpresenter.bibletab
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import org.churchpresenter.core.models.bible.SelectedVerse
 import org.churchpresenter.sharedui.models.ShortcutAction
@@ -34,10 +35,10 @@ internal fun BibleTabScope.handleSearchKey(viewModel: BibleViewModel, event: Key
 }
 
 /**
- * The keys while the book quick-pick dropdown is open: up/down move the highlight, Enter picks the
- * highlighted book, a number 1-9 picks that candidate outright, and Escape dismisses. A number is a
- * pick only while the query is a bare book token (no space yet) -- once a space is typed it is a
- * chapter, and the digits belong to it.
+ * The keys while the book quick-pick dropdown is open: up/down or Tab move the highlight, Enter or
+ * Space pick the highlighted book, a number 1-9 picks that candidate outright, and Escape dismisses.
+ * A number is a pick only while the query is a bare book token (no space yet) -- once a space is
+ * typed it is a chapter, and the digits belong to it.
  */
 private fun BibleTabScope.handleBookCandidateKey(viewModel: BibleViewModel, event: KeyEvent): Boolean = when (event.key) {
     Key.DirectionDown -> {
@@ -48,7 +49,11 @@ private fun BibleTabScope.handleBookCandidateKey(viewModel: BibleViewModel, even
         moveBookCandidateHighlight(viewModel, forward = false)
         true
     }
-    Key.Enter -> {
+    Key.Tab -> {
+        moveBookCandidateHighlight(viewModel, forward = !event.isShiftPressed)
+        true
+    }
+    Key.Enter, Key.Spacebar -> {
         pickHighlightedBookCandidate(viewModel)
         true
     }
