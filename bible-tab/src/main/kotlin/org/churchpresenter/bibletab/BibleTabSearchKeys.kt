@@ -124,20 +124,42 @@ internal fun BibleTabScope.switchSearchLive(viewModel: BibleViewModel) {
 
 /** The search text changed: hold the output first when it is about to move a live selection. */
 internal fun BibleTabScope.searchQueryChanged(viewModel: BibleViewModel, query: String) {
+    val current = viewModel.searchQuery.value
+    val candidatesUp = viewModel.bookCandidates.value.isNotEmpty()
     // The field reports an IME composition commit whose text is unchanged: the Space that ends a
     // pinyin composition commits "lw" without a space and never reaches the key handler, so it
     // arrives here as the same query. With the candidates up, that commit is the quick-pick's Space.
-    if (query == viewModel.searchQuery.value && viewModel.bookCandidates.value.isNotEmpty()) {
+    if (candidatesUp && query == current) {
         pickHighlightedBookCandidate(viewModel)
         return
     }
-    // A trailing space committed as text (an IME that keeps the space) is also the quick-pick's
-    // Space; match the Space key in handleBookCandidateKey.
-    if (viewModel.bookCandidates.value.isNotEmpty() &&
-        query.endsWith(' ') && query.trimEnd() == viewModel.searchQuery.value.trim()
-    ) {
-        pickHighlightedBookCandidate(viewModel)
-        return
+    // A trailing space committed as text is also the quick-pick's Space (match the Space key in
+    // handleBookCandidateKey). A Chinese IME may (1) commit the composition and then (2) insert a
+    // space; step 1 can pick and clear the dropdown, so step 2 may arrive as "lw " while the model
+    // already holds "lwj". Treat "bare book token + trailing whitespace" as a pick whenever that
+    // token names candidates. Accept any trailing Unicode whitespace (ASCII or full-width U+3000).
+    if (viewModel.searchMode.value != BibleSearchMode.TEXT) {
+        val trimmed = query.trimEnd()
+        val trailing = query.substring(trimmed.length)
+        val trailingIsSpace = trailing.isNotEmpty() && trailing.all { it.isWhitespace() || Character.isSpaceChar(it) }
+        if (trailingIsSpace && !trimmed.contains(' ')) {
+            val token = trimmed
+            if (token.isNotEmpty() && viewModel.bookCandidatesFor(token).isNotEmpty()) {
+                if (!candidatesUp && current.trim() != token) {
+                    // The pick already happened (the model moved to the filled-in initials/name) and the
+                    // IME is now inserting the stale trailing space for the old token. Ignore it.
+                    return
+                }
+                if (!candidatesUp || current != token) {
+                    // Re-arm the candidates for the token (the IME rewrote the field back to the
+                    // token + space without a prior unchanged-text commit).
+                    viewModel.onSmartQueryChanged(token)
+                }
+                // onSmartQueryChanged(token) refreshed candidates but did not navigate (ambiguous token).
+                pickHighlightedBookCandidate(viewModel)
+                return
+            }
+        }
     }
     holdForSearch(viewModel, query)
     viewModel.onSmartQueryChanged(query)

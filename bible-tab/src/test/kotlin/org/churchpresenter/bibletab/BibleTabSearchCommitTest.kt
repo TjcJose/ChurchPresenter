@@ -120,4 +120,45 @@ class BibleTabSearchCommitTest {
         scope.searchQueryChanged(vm, "csj")
         assertEquals("csj", vm.searchQuery.value)
     }
+
+    @Test
+    fun `a full-width space committed by a Chinese IME picks the quick-pick candidate`() {
+        vm.onSmartQueryChanged("lw")
+        assertTrue(vm.bookCandidates.value.isNotEmpty(), "the lw candidates are up")
+
+        // A Chinese IME in Chinese mode often emits a full-width space (U+3000) instead of ASCII.
+        scope.searchQueryChanged(vm, "lw\u3000")
+
+        assertEquals("lwj", vm.searchQuery.value, "the full-width space picked 利未记")
+        assertTrue(vm.bookCandidates.value.isEmpty(), "the dropdown closes after the pick")
+    }
+
+    @Test
+    fun `a trailing ascii space committed as text picks the quick-pick candidate`() {
+        vm.onSmartQueryChanged("lw")
+        assertTrue(vm.bookCandidates.value.isNotEmpty(), "the lw candidates are up")
+
+        // The IME inserted a literal space (no key event reached the handler).
+        scope.searchQueryChanged(vm, "lw ")
+
+        assertEquals("lwj", vm.searchQuery.value, "the trailing space picked 利未记")
+        assertTrue(vm.bookCandidates.value.isEmpty(), "the dropdown closes after the pick")
+    }
+
+    @Test
+    fun `a space inserted after the commit already picked still completes the token`() {
+        vm.onSmartQueryChanged("lw")
+        assertTrue(vm.bookCandidates.value.isNotEmpty(), "the lw candidates are up")
+
+        // Step 1: the IME commits the composition (unchanged text) -> the pick runs.
+        scope.searchQueryChanged(vm, "lw")
+        assertEquals("lwj", vm.searchQuery.value, "the commit picked the candidate")
+
+        // Step 2: the IME then inserts a space. The candidates are already gone, but the trailing
+        // space on the bare token must still be treated as the pick, not left as "lw ".
+        scope.searchQueryChanged(vm, "lw ")
+
+        assertEquals("lwj", vm.searchQuery.value, "the trailing space must not undo the pick")
+        assertTrue(vm.bookCandidates.value.isEmpty(), "the dropdown stays closed")
+    }
 }

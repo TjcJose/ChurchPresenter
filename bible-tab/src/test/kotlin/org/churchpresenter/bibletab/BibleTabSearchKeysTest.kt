@@ -852,13 +852,12 @@ class BibleTabSearchKeysTest {
         }
 
     @Test
-    fun `a digit after a space is not consumed as a pick`() = bibleTab(content = ambiguousFixture) { vm, _ ->
-        bibleSearchBox().requestFocus()
-        bibleSearch("g ")
-        val before = vm.selectedBookIndex.value
-        pressInSearch(Key.One)
-
-        assertTrue(vm.bookCandidates.value.isNotEmpty(), "the digit was not consumed as a pick")
-        assertEquals(before, vm.selectedBookIndex.value, "no candidate was chosen")
-    }
+    fun `a space after a bare book token picks the candidate so the chapter can follow`() =
+        bibleTab(content = ambiguousFixture) { vm, _ ->
+            bibleSearchBox().requestFocus()
+            bibleSearch("g ")
+            // Space picks the highlighted candidate (like Enter) so typing a chapter next lands on it.
+            assertTrue(vm.bookCandidates.value.isEmpty(), "the space picked the candidate")
+            assertEquals(0, vm.selectedBookIndex.value, "the highlighted first candidate is chosen")
+        }
 }

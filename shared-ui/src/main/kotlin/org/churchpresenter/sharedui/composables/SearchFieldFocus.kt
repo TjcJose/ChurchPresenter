@@ -45,7 +45,13 @@ class SearchFieldFocus {
 @Composable
 fun rememberSearchFieldValue(query: String, focus: SearchFieldFocus): MutableState<TextFieldValue> {
     val state = remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    // The model is the source of truth. Snap back whenever the field diverges -- e.g. an IME
+    // inserted a trailing space that the quick-pick handler swallowed, so the model query never
+    // changed and no recomposition would otherwise reset the field.
     if (state.value.text != query) state.value = TextFieldValue(query, TextRange(query.length))
+    LaunchedEffect(state.value.text, query) {
+        if (state.value.text != query) state.value = TextFieldValue(query, TextRange(query.length))
+    }
     LaunchedEffect(focus.selectAllSignal) {
         if (focus.selectAllSignal > 0) {
             focus.requester.requestFocus()
