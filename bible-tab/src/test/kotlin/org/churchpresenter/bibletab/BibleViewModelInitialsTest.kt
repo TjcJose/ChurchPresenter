@@ -168,6 +168,28 @@ class BibleViewModelInitialsTest {
         assertEquals(3, vm.selectedChapter.value)
     }
 
+    // ── The verse range separator while it is being typed ──────────────────────────────────────
+
+    @Test
+    fun `a verse range separator with its end not typed yet resolves to the start verse`() {
+        // Typing "lwj2:2-" (the hyphen first) must read as "利未记 2, verse 2", not as a text search.
+        assertEquals(SmartReference(2, 2, 2, null), vm.parseReference("lwj2:2-"))
+    }
+
+    @Test
+    fun `a complete verse range still resolves to both ends`() {
+        assertEquals(SmartReference(2, 2, 2, 3), vm.parseReference("lwj2:2-3"))
+    }
+
+    @Test
+    fun `typing a verse range separator locates the start verse instead of searching`() {
+        vm.onSmartQueryChanged("lwj2:2-")
+        assertEquals(2, vm.selectedBookIndex.value, "利未记")
+        assertEquals(2, vm.selectedChapter.value)
+        assertTrue(vm.searchResults.value.isEmpty(), "no text search was run for the lone separator")
+        assertTrue(vm.bookCandidates.value.isEmpty())
+    }
+
     @Test
     fun `the full initials resolve straight back to the picked book`() {
         vm.onSmartQueryChanged("lw")

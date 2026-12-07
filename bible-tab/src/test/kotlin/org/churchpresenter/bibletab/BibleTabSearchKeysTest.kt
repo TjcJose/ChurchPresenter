@@ -4,9 +4,12 @@ package org.churchpresenter.bibletab
 
 import org.churchpresenter.core.models.schedule.ScheduleItem
 import androidx.compose.runtime.mutableStateOf
-import org.churchpresenter.settings.AppSettings
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.withKeyDown
 import org.churchpresenter.bible.SpbFixture
 import org.churchpresenter.core.models.bible.SelectedVerse
+import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.sharedui.models.Presenting
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,6 +72,22 @@ class BibleTabSearchKeysTest {
         verses = listOf(
             SpbFixture.Verse(1, 1, 1, "In the beginning God created the heaven and the earth."),
             SpbFixture.Verse(2, 1, 1, "Paul, an apostle, not of men."),
+        ),
+    )
+
+    /** Chinese-named books, so "lw" names both 利未记 (lwj) and 列王记上 (lwjs). */
+    private val chineseFixture = SpbFixture.buildContent(
+        title = "Chinese Bible",
+        books = listOf(
+            SpbFixture.Book(1, "创世记", 1),
+            SpbFixture.Book(3, "利未记", 2),
+            SpbFixture.Book(11, "列王记上", 1),
+        ),
+        verses = listOf(
+            SpbFixture.Verse(1, 1, 1, "起初神创造天地"),
+            SpbFixture.Verse(3, 1, 1, "利未记一节"),
+            SpbFixture.Verse(3, 2, 1, "利未记二节"),
+            SpbFixture.Verse(11, 1, 1, "列王记上一节"),
         ),
     )
 
@@ -784,6 +804,20 @@ class BibleTabSearchKeysTest {
 
         assertEquals(0, vm.selectedBookIndex.value, "the highlight returned to the first candidate")
     }
+
+    @Test
+    fun `space picking a candidate fills the box with its full initials`() =
+        bibleTab(content = chineseFixture) { vm, _ ->
+            bibleSearchBox().requestFocus()
+            bibleSearch("lw")
+            pressInSearch(Key.Spacebar)
+
+            assertEquals("lwj", vm.searchQuery.value, "利未记's full initials")
+            // The box itself must show them, so the chapter typed next resolves straight away.
+            bibleSearchBox().assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("lwj")),
+            )
+        }
 
     @Test
     fun `a digit after a space is not consumed as a pick`() = bibleTab(content = ambiguousFixture) { vm, _ ->

@@ -8,7 +8,9 @@ package org.churchpresenter.bibletab
 /** The search scope that limits a text search to the selected book (`selectedScopeIndex`). */
 internal const val SCOPE_CURRENT_BOOK = 1
 
-private val CHAPTER_VERSE_REGEX = Regex("^(.*?)\\s*(\\d+)(?:\\s*[:. ]\\s*(\\d+)(?:\\s*-\\s*(\\d+))?)?\\s*$")
+// The verse end is optional and may be empty: while the operator is typing the range separator the
+// query ends in "-", which reads as "start at this verse" rather than as a search for the literal.
+private val CHAPTER_VERSE_REGEX = Regex("^(.*?)\\s*(\\d+)(?:\\s*[:. ]\\s*(\\d+)(?:\\s*-\\s*(\\d*))?)?\\s*$")
 
 /** "John 3:16-18" split up: the book as typed (maybe empty), the chapter and the verse span. */
 internal data class ChapterVerse(val bookToken: String, val chapter: Int?, val verseStart: Int?, val verseEnd: Int?)
