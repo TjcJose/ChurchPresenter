@@ -67,4 +67,5 @@ fun BibleViewModel.clearSearch() {
     _searchQuery.value = ""
     _searchResults.value = emptyList()
     _isSearchMode.value = false
+    clearBookCandidates()
 }

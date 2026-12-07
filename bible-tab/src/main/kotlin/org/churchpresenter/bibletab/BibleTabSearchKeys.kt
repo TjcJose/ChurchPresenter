@@ -21,6 +21,9 @@ import org.churchpresenter.sharedui.models.ShortcutAction
 
 /** A key pressed with the caret in the search box. False for one the field should have. */
 internal fun BibleTabScope.handleSearchKey(viewModel: BibleViewModel, event: KeyEvent): Boolean = when {
+    // An open quick-pick dropdown owns the keys: arrows move its highlight, Enter picks it, and a
+    // digit picks that candidate -- so Go Live's Enter must not fall through to the output.
+    viewModel.bookCandidates.value.isNotEmpty() -> handleBookCandidateKey(viewModel, event)
     shortcuts.matches(ShortcutAction.GO_LIVE, event) -> {
         goLiveFromSearch(viewModel)
         true
@@ -28,6 +31,80 @@ internal fun BibleTabScope.handleSearchKey(viewModel: BibleViewModel, event: Key
     event.key == Key.DirectionUp -> stepSearch(viewModel, forward = false)
     event.key == Key.DirectionDown -> stepSearch(viewModel, forward = true)
     else -> false
+}
+
+/**
+ * The keys while the book quick-pick dropdown is open: up/down move the highlight, Enter picks the
+ * highlighted book, a number 1-9 picks that candidate outright, and Escape dismisses. A number is a
+ * pick only while the query is a bare book token (no space yet) -- once a space is typed it is a
+ * chapter, and the digits belong to it.
+ */
+private fun BibleTabScope.handleBookCandidateKey(viewModel: BibleViewModel, event: KeyEvent): Boolean = when (event.key) {
+    Key.DirectionDown -> {
+        moveBookCandidateHighlight(viewModel, forward = true)
+        true
+    }
+    Key.DirectionUp -> {
+        moveBookCandidateHighlight(viewModel, forward = false)
+        true
+    }
+    Key.Enter -> {
+        pickHighlightedBookCandidate(viewModel)
+        true
+    }
+    Key.Escape -> {
+        viewModel.clearBookCandidates()
+        true
+    }
+    else -> {
+        val digit = event.key.digit()
+        // A digit picks a candidate only while the query is a bare book token (no space yet);
+        // once a space is typed it is a chapter and the digits belong to it.
+        if (digit != null && !searchQuery.contains(' ')) {
+            viewModel.bookCandidates.value.getOrNull(digit - 1)?.let { viewModel.pickBookCandidate(it) }
+            true
+        } else {
+            false
+        }
+    }
+}
+
+private fun BibleTabScope.moveBookCandidateHighlight(viewModel: BibleViewModel, forward: Boolean) {
+    val size = viewModel.bookCandidates.value.size
+    if (size == 0) return
+    val step = if (forward) 1 else -1
+    val next = (ui.bookCandidateHighlight + step).mod(size)
+    ui.bookCandidateHighlight = next
+}
+
+private fun BibleTabScope.pickHighlightedBookCandidate(viewModel: BibleViewModel) {
+    val candidates = viewModel.bookCandidates.value
+    val index = candidates.getOrNull(ui.bookCandidateHighlight) ?: candidates.firstOrNull() ?: return
+    viewModel.pickBookCandidate(index)
+    ui.bookCandidateHighlight = -1
+}
+
+/** The 1-9 a [Key] carries, for the quick-pick digits; null for any other key. */
+private fun Key.digit(): Int? = when (this) {
+    Key.One -> 1
+    Key.Two -> 2
+    Key.Three -> 3
+    Key.Four -> 4
+    Key.Five -> 5
+    Key.Six -> 6
+    Key.Seven -> 7
+    Key.Eight -> 8
+    Key.Nine -> 9
+    Key.NumPad1 -> 1
+    Key.NumPad2 -> 2
+    Key.NumPad3 -> 3
+    Key.NumPad4 -> 4
+    Key.NumPad5 -> 5
+    Key.NumPad6 -> 6
+    Key.NumPad7 -> 7
+    Key.NumPad8 -> 8
+    Key.NumPad9 -> 9
+    else -> null
 }
 
 /** Into the search box with the query selected; or out of it, back to what is live (or the list). */

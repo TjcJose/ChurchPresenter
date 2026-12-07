@@ -127,6 +127,21 @@ internal fun ColumnScope.BibleTabContent(
             searchFocus = searchFocus,
         )
 
+        val candidates = viewModel.bookCandidates.value
+        if (candidates.isNotEmpty()) {
+            LaunchedEffect(candidates) { ui.bookCandidateHighlight = 0 }
+            BibleBookCandidates(
+                candidates = candidates,
+                books = books,
+                highlighted = ui.bookCandidateHighlight,
+                onPick = { index ->
+                    viewModel.pickBookCandidate(index)
+                    focusRequester.requestFocus()
+                },
+                onHighlight = { ui.bookCandidateHighlight = it },
+            )
+        }
+
         if (engineSettings.enabled && sttConnected) {
             sttManager?.let { BibleTabDetection(viewModel, it) }
         }

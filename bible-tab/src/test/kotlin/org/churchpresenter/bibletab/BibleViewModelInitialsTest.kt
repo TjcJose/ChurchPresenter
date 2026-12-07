@@ -29,18 +29,24 @@ class BibleViewModelInitialsTest {
             books = listOf(
                 SpbFixture.Book(1, "创世记", 2),
                 SpbFixture.Book(2, "出埃及记", 2),
+                SpbFixture.Book(3, "利未记", 2),
+                SpbFixture.Book(11, "列王记上", 2),
             ),
             verses = listOf(
                 SpbFixture.Verse(1, 1, 1, "起初神创造天地"),
                 SpbFixture.Verse(1, 2, 1, "第二章第一节"),
                 SpbFixture.Verse(2, 1, 1, "以色列人出埃及"),
                 SpbFixture.Verse(2, 2, 1, "第二章第一节"),
+                SpbFixture.Verse(3, 1, 1, "利未记一节"),
+                SpbFixture.Verse(3, 2, 1, "利未记二节"),
+                SpbFixture.Verse(11, 1, 1, "列王记上一节"),
+                SpbFixture.Verse(11, 2, 1, "列王记上二节"),
             ),
         ))
         vm = BibleViewModel(
             AppSettings(bibleSettings = BibleSettings(storageDirectory = dir.absolutePath, primaryBible = "zh.spb")),
         )
-        awaitUntil("the bible to load") { vm.books.value.size >= 2 && vm.isFullyLoaded }
+        awaitUntil("the bible to load") { vm.books.value.size >= 4 && vm.isFullyLoaded }
     }
 
     @AfterTest
@@ -99,5 +105,51 @@ class BibleViewModelInitialsTest {
     @Test
     fun `a reference with unknown initials does not resolve`() {
         assertEquals(null, vm.parseReference("q 1"))
+    }
+
+    // ── The quick-pick candidate list ───────────────────────────────────────────
+
+    @Test
+    fun `a token naming several books lists them as candidates`() {
+        // "lw" prefixes both 利未记 (lwj) and 列王记上 (lwjs).
+        assertEquals(listOf(2, 3), vm.bookCandidatesFor("lw"))
+    }
+
+    @Test
+    fun `a unique token shows no candidates`() {
+        assertTrue(vm.bookCandidatesFor("csj").isEmpty(), "创世记 is the only csj book")
+        assertTrue(vm.bookCandidatesFor("zzz").isEmpty(), "nothing matches")
+    }
+
+    @Test
+    fun `an ambiguous token in auto mode lists candidates instead of navigating`() {
+        val before = vm.selectedBookIndex.value
+        vm.onSmartQueryChanged("lw")
+        assertEquals(listOf(2, 3), vm.bookCandidates.value, "both lw books are offered")
+        assertEquals(before, vm.selectedBookIndex.value, "auto does not jump to one of them")
+    }
+
+    @Test
+    fun `a unique token in auto mode navigates and offers no candidates`() {
+        vm.onSmartQueryChanged("cajj")
+        assertTrue(vm.bookCandidates.value.isEmpty())
+        assertEquals(1, vm.selectedBookIndex.value, "出埃及记 is the only cajj book")
+    }
+
+    @Test
+    fun `picking a candidate navigates to that book at chapter 1`() {
+        vm.onSmartQueryChanged("lw")
+        vm.pickBookCandidate(3)
+        assertEquals(3, vm.selectedBookIndex.value, "列王记上 is chosen")
+        assertEquals(1, vm.selectedChapter.value)
+        assertTrue(vm.bookCandidates.value.isEmpty(), "the dropdown closes")
+    }
+
+    @Test
+    fun `picking a candidate keeps the chapter typed after the token`() {
+        vm.onSmartQueryChanged("lw 3")
+        vm.pickBookCandidate(2)
+        assertEquals(2, vm.selectedBookIndex.value, "利未记 is chosen")
+        assertEquals(3, vm.selectedChapter.value, "the typed chapter survives the pick")
     }
 }

@@ -9,12 +9,14 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.withKeyDown
+import org.churchpresenter.bible.SpbFixture
 import org.churchpresenter.core.models.bible.SelectedVerse
 import org.churchpresenter.sharedui.models.Presenting
 import kotlin.test.Test
@@ -55,6 +57,19 @@ class BibleTabSearchKeysTest {
     private fun genesisLive() = FakeBibleOutput().apply {
         setDisplayedVerses(listOf(verse("Genesis", 1, 1, "In the beginning God created the heaven and the earth.")))
     }
+
+    /** Two books whose names both start with "G", so a bare "g" names both. */
+    private val ambiguousFixture = SpbFixture.buildContent(
+        title = "Test Bible",
+        books = listOf(
+            SpbFixture.Book(1, "Genesis", 1),
+            SpbFixture.Book(2, "Galatians", 1),
+        ),
+        verses = listOf(
+            SpbFixture.Verse(1, 1, 1, "In the beginning God created the heaven and the earth."),
+            SpbFixture.Verse(2, 1, 1, "Paul, an apostle, not of men."),
+        ),
+    )
 
     // ── Opening the tab ──────────────────────────────────────────────────────────────────────────
 
@@ -669,5 +684,71 @@ class BibleTabSearchKeysTest {
 
             assertEquals(Triple("Genesis", 1, 1), vm.selectedReference())
         }
+    }
+
+    // ── The book quick-pick dropdown ────────────────────────────────────────────────────────────
+
+    @Test
+    fun `a token naming two books offers both as candidates`() = bibleTab(content = ambiguousFixture) { vm, _ ->
+        bibleSearchBox().requestFocus()
+        bibleSearch("g")
+
+        assertEquals(listOf(0, 1), vm.bookCandidates.value)
+        onNodeWithText("Genesis").assertExists()
+        onNodeWithText("Galatians").assertExists()
+    }
+
+    @Test
+    fun `a digit picks the numbered candidate and navigates to it`() = bibleTab(content = ambiguousFixture) { vm, _ ->
+        bibleSearchBox().requestFocus()
+        bibleSearch("g")
+        pressInSearch(Key.Two)
+
+        assertEquals(1, vm.selectedBookIndex.value, "the second candidate, Galatians, is chosen")
+        assertEquals(1, vm.selectedChapter.value)
+        assertTrue(vm.bookCandidates.value.isEmpty(), "the dropdown closes after the pick")
+    }
+
+    @Test
+    fun `down highlights the next candidate and enter picks it`() = bibleTab(content = ambiguousFixture) { vm, _ ->
+        bibleSearchBox().requestFocus()
+        bibleSearch("g")
+
+        pressInSearch(Key.DirectionDown)
+        pressInSearch(Key.Enter)
+
+        assertEquals(1, vm.selectedBookIndex.value, "the highlighted second candidate is chosen")
+        assertTrue(vm.bookCandidates.value.isEmpty())
+    }
+
+    @Test
+    fun `enter picks the highlighted first candidate`() = bibleTab(content = ambiguousFixture) { vm, _ ->
+        bibleSearchBox().requestFocus()
+        bibleSearch("g")
+        pressInSearch(Key.Enter)
+
+        assertEquals(0, vm.selectedBookIndex.value, "the first candidate, Genesis, is chosen")
+    }
+
+    @Test
+    fun `escape dismisses the candidates and leaves the query`() = bibleTab(content = ambiguousFixture) { vm, _ ->
+        bibleSearchBox().requestFocus()
+        bibleSearch("g")
+        pressInSearch(Key.Escape)
+
+        assertTrue(vm.bookCandidates.value.isEmpty(), "Escape closes the dropdown")
+        assertEquals("g", vm.searchQuery.value)
+        bibleSearchBox().assertIsFocused()
+    }
+
+    @Test
+    fun `a digit after a space is not consumed as a pick`() = bibleTab(content = ambiguousFixture) { vm, _ ->
+        bibleSearchBox().requestFocus()
+        bibleSearch("g ")
+        val before = vm.selectedBookIndex.value
+        pressInSearch(Key.One)
+
+        assertTrue(vm.bookCandidates.value.isNotEmpty(), "the digit was not consumed as a pick")
+        assertEquals(before, vm.selectedBookIndex.value, "no candidate was chosen")
     }
 }

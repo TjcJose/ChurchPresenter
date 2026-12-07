@@ -78,6 +78,42 @@ internal fun BibleViewModel.resolveBookForLiveNav(token: String): Int {
     return if (top != null && topCount == 1) top.first else -1
 }
 
+/**
+ * The book indices the search box lists as quick-pick candidates when [query] names several books
+ * equally well (e.g. "lw" -> 利未记 and 列王记上). The top-scoring group is the candidates, so a
+ * unique best match (or no match) is empty and the box keeps its plain navigate behavior.
+ */
+internal fun BibleViewModel.bookCandidatesFor(query: String): List<Int> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return emptyList()
+    val match = matchChapterVerse(trimmed)
+    val token = match?.bookToken?.takeIf { it.isNotEmpty() } ?: trimmed
+    if (token.isEmpty()) return emptyList()
+    val ranked = rankedBookMatches(token)
+    val top = ranked.firstOrNull()?.second ?: return emptyList()
+    val topGroup = ranked.filter { it.second == top }.map { it.first }
+    return if (topGroup.size > 1) topGroup else emptyList()
+}
+
+/** Recomputes the candidate dropdown for [query]; true when it should be shown. */
+internal fun BibleViewModel.refreshBookCandidates(query: String): Boolean {
+    val candidates = bookCandidatesFor(query)
+    _bookCandidates.value = candidates
+    return candidates.isNotEmpty()
+}
+
+internal fun BibleViewModel.clearBookCandidates() {
+    _bookCandidates.value = emptyList()
+}
+
+/** Navigates to candidate [bookIndex], keeping any chapter/verse typed after the token. */
+internal fun BibleViewModel.pickBookCandidate(bookIndex: Int) {
+    val match = matchChapterVerse(_searchQuery.value.trim())
+    val ref = SmartReference(bookIndex, match?.chapter, match?.verseStart, match?.verseEnd)
+    _bookCandidates.value = emptyList()
+    navigateToReference(ref)
+}
+
 internal fun BibleViewModel.isReferenceQuery(query: String): Boolean = parseReference(query.trim()) != null
 
 internal fun BibleViewModel.navigateToReference(
@@ -142,6 +178,7 @@ internal fun BibleViewModel.onSmartQueryChanged(query: String) {
         searchJob?.cancel()
         _isSearchMode.value = false
         _searchResults.value = emptyList()
+        clearBookCandidates()
         return
     }
     when (_searchMode.value) {
@@ -150,15 +187,17 @@ internal fun BibleViewModel.onSmartQueryChanged(query: String) {
             searchJob?.cancel()
             _isSearchMode.value = false
             _searchResults.value = emptyList()
-            parseReference(trimmed)?.let { navigateToReference(it) }
+            if (!refreshBookCandidates(trimmed)) {
+                parseReference(trimmed)?.let { navigateToReference(it) }
+            }
         }
         BibleSearchMode.AUTO -> {
             val ref = referenceFor(trimmed)
-            if (ref != null) {
-                searchJob?.cancel()
-                navigateToReference(ref)
-            } else {
-                scheduleLiveSearch()
+            val candidatesShown = refreshBookCandidates(trimmed)
+            when {
+                candidatesShown -> Unit // the dropdown is up; no navigate, no text search
+                ref != null -> navigateToReference(ref)
+                else -> scheduleLiveSearch()
             }
         }
     }

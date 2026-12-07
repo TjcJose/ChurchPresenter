@@ -123,6 +123,11 @@ class BibleViewModel(
 
     val searchResults: State<List<BibleSearch>> = _searchResults
 
+    /** Book indices the search box lists when the typed token names several books (e.g. "lw"). */
+    internal val _bookCandidates = mutableStateOf<List<Int>>(emptyList())
+
+    val bookCandidates: State<List<Int>> = _bookCandidates
+
     internal val _isSearchMode = mutableStateOf(false)
 
     val isSearchMode: State<Boolean> = _isSearchMode

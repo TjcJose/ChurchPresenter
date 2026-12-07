@@ -359,6 +359,8 @@ internal class BibleTabUiState {
 
     // The text-search result the arrow keys have reached; -1 for none.
     var highlightedResult by mutableStateOf(-1)
+    // The book-candidate the arrow keys have reached in the quick-pick dropdown; -1 for none.
+    var bookCandidateHighlight by mutableStateOf(-1)
     val searchFocus = SearchFieldFocus()
 }
 
