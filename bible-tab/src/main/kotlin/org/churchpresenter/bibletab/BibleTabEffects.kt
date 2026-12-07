@@ -168,14 +168,11 @@ internal fun BibleTabScope.BibleSelectionEffects(viewModel: BibleViewModel) {
     val autoFollowLiveToken by viewModel.autoFollowLiveToken
 
     val autoFollowTokenGate = rememberTokenGate(autoFollowLiveToken)
-    LaunchedEffect(autoFollowLiveToken) {
-        if (!autoFollowTokenGate.consume()) return@LaunchedEffect
-        goLiveWithHistory(viewModel,
-            source = viewModel.autoFollowLiveSource.value,
-            matchType = viewModel.autoFollowLiveMatchType.value,
-        )
-    }
 
+    // Selection publishing runs before auto-follow's go-live: a verse range typed in the search box
+    // is a go-live navigate that bumps both tokens, and this effect must see the range still selected
+    // (multiVerse on) so it leaves the send to goLiveWithHistory. After that clears multiVerse, a
+    // later run would otherwise republish only the range's first verse.
     LaunchedEffect(verseSelectionToken) {
         if (viewModel.multiVerseEnabled.value && currentIsPresenting) return@LaunchedEffect
 
@@ -198,6 +195,14 @@ internal fun BibleTabScope.BibleSelectionEffects(viewModel: BibleViewModel) {
                 }
             }
         }
+    }
+
+    LaunchedEffect(autoFollowLiveToken) {
+        if (!autoFollowTokenGate.consume()) return@LaunchedEffect
+        goLiveWithHistory(viewModel,
+            source = viewModel.autoFollowLiveSource.value,
+            matchType = viewModel.autoFollowLiveMatchType.value,
+        )
     }
 
     LaunchedEffect(verses.size) {

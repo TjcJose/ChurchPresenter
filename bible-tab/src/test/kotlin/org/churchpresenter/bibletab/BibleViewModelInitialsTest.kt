@@ -177,6 +177,12 @@ class BibleViewModelInitialsTest {
     }
 
     @Test
+    fun `a colon with no verse yet resolves to the chapter`() {
+        // Typing "lwj3:" (the colon first) must locate chapter 3, not fall into a text search.
+        assertEquals(SmartReference(2, 3, null, null), vm.parseReference("lwj3:"))
+    }
+
+    @Test
     fun `a complete verse range still resolves to both ends`() {
         assertEquals(SmartReference(2, 2, 2, 3), vm.parseReference("lwj2:2-3"))
     }

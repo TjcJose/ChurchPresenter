@@ -235,6 +235,17 @@ class BibleViewModelBoundaryInputsTest {
     }
 
     @Test
+    fun `navigating to a verse range selects both verses`() {
+        vm.navigateToReference(SmartReference(bookIndex = 0, chapter = 1, verseStart = 1, verseEnd = 2))
+        awaitUntil { vm.selectedVerseIndex.value == 0 }
+
+        assertTrue(vm.multiVerseEnabled.value, "a 1-2 range is a passage")
+        val selected = vm.getSelectedVerses().singleOrNull()
+        assertEquals(1, selected?.verseNumber, "the range's first verse is the entry's number")
+        assertEquals("1-2", selected?.verseRange, "the entry names the whole range")
+    }
+
+    @Test
     fun `clearing the box stops a search under way`() {
         vm.updateSearchQuery("beginning")
         vm.performSearch()

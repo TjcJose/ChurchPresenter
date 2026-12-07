@@ -517,6 +517,23 @@ class BibleTabSearchKeysTest {
     }
 
     @Test
+    fun `a typed verse range goes live with both verses`() =
+        bibleTab(isPresenting = true, presenter = genesisLive()) { _, reports ->
+            bibleSearchBox().requestFocus()
+            bibleSearch("Genesis 1:1-2")
+            pressInSearch(Key.Enter)
+
+            val live = reports.live?.singleOrNull()
+            assertEquals("1-2", live?.verseRange, "the whole range is named on screen")
+            assertEquals(1, live?.verseNumber, "the range's first verse is the entry's number")
+            assertEquals(
+                "1 In the beginning God created the heaven and the earth. 2 And the earth was without form, and void.",
+                live?.verseText,
+                "both verses' text is on screen",
+            )
+        }
+
+    @Test
     fun `up from the top of the results highlights the first`() = bibleTab { _, reports ->
         bibleSearchBox().requestFocus()
         bibleSearch("beginning")
