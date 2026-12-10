@@ -2774,6 +2774,7 @@
     <string name="profile_text_autofit_sub">缩小长文本以适应空间，大小变为最大值。</string>
     <string name="profile_text_color">颜色</string>
     <string name="profile_text_chord_color">和弦颜色</string>
+    <string name="profile_verse_number_color">经节颜色</string>
     <string name="profile_text_style">样式</string>
     <string name="profile_text_alignment">对齐</string>
     <string name="profile_text_letter_case">大小写</string>
@@ -4901,6 +4902,18 @@
     <string name="setting_field_translation_italic">译文斜体</string>
     <string name="setting_field_translation_text_color">译文文字颜色</string>
     <string name="setting_field_verse_auto_scroll">经节自动滚动</string>
+    <string name="bible_scroll_enable">开启自动滚动</string>
+    <string name="bible_scroll_disable">关闭自动滚动</string>
+    <string name="bible_scroll_up">向上滚动</string>
+    <string name="bible_scroll_down">向下滚动</string>
+    <string name="bible_scroll_start">开始滚动</string>
+    <string name="bible_scroll_pause">暂停滚动</string>
+    <string name="bible_scroll_resume">继续滚动</string>
+    <string name="bible_scroll_top">回到顶部</string>
+    <string name="bible_scroll_delay">滚动延迟</string>
+    <string name="bible_scroll_speed">滚动速度</string>
+    <string name="bible_scroll_seconds_suffix">秒</string>
+    <string name="bible_scroll_per_screen_suffix">秒/屏</string>
     <string name="setting_field_web_page_view">网页视图</string>
     <string name="setting_field_width">宽度</string>
     <string name="setting_field_width_percent">宽度（%）</string>

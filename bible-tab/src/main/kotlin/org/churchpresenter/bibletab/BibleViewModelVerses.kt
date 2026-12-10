@@ -169,11 +169,17 @@ internal fun BibleViewModel.applyVerseRange(verseRange: String, chapterVerses: L
     if (verseNumbers.size <= 1) return
 
     _selectedVerseIndices.clear()
-    for (vNum in verseNumbers) {
-        val vIdx = chapterVerses.indexOfFirst { it.startsWith("$vNum. ") }
-        if (vIdx >= 0) _selectedVerseIndices.add(vIdx)
-    }
-    _multiVerseEnabled.value = _selectedVerseIndices.size > 1
+    // A row may cover several verse numbers at once (a module merges a missing verse into the row
+    // before it, so `14-15. text` stands for 14 and 15). Match each requested number by the row's
+    // covered numbers rather than a single leading `N. ` so nothing is skipped, and dedupe: 14 and
+    // 15 both resolve to the same merged row.
+    val distinct = verseNumbers
+        .mapNotNull { vNum ->
+            chapterVerses.indexOfFirst { verseNumbersOf(it).contains(vNum) }.takeIf { it >= 0 }
+        }
+        .distinct()
+    _selectedVerseIndices.addAll(distinct)
+    _multiVerseEnabled.value = distinct.size > 1
 }
 
 /** Reads the chapter and settles the selection inside it. Assumes the Bible is fully loaded. */
@@ -197,7 +203,7 @@ internal suspend fun BibleViewModel.applyVerseSelection(
     val chapterVerses = chapterResult.verses
     _verses.value = chapterVerses
 
-    val verseIndex = chapterVerses.indexOfFirst { it.startsWith("$verseNumber. ") }
+    val verseIndex = chapterVerses.indexOfFirst { verseNumbersOf(it).contains(verseNumber) }
     _selectedVerseIndex.value = if (verseIndex >= 0) verseIndex else 0
 
     applyVerseRange(verseRange, chapterVerses)

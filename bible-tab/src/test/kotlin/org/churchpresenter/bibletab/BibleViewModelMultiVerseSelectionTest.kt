@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.churchpresenter.bible.SpbFixture
+import org.churchpresenter.core.models.bible.VerseNumberSpan
 import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.settings.BibleSettings
 import org.churchpresenter.settings.BibleTranslationSettings
@@ -96,12 +97,32 @@ class BibleViewModelMultiVerseSelectionTest {
     }
 
     @Test
+    fun `a multi-verse selection records where each number sits for its own colour`() {
+        val model = oneEnglishBible()
+        model.selectVerse(0)
+        model.ctrlClickVerse(1)
+
+        val selected = model.getSelectedVerses()
+
+        assertEquals("1 English 1:1 2 English 1:2", selected[0].verseText)
+        assertEquals(listOf(VerseNumberSpan(0, 0), VerseNumberSpan(14, 14)), selected[0].verseNumberSpans)
+    }
+
+    @Test
+    fun `a single verse carries no number runs`() {
+        val model = oneEnglishBible()
+        model.selectVerse(0)
+
+        assertTrue(model.getSelectedVerses()[0].verseNumberSpans.isEmpty())
+    }
+
+    @Test
     fun `a non-contiguous selection keeps both numbers in the range`() {
         val model = oneEnglishBible()
         model.selectVerse(0)
         model.ctrlClickVerse(2)
 
-        assertEquals("1,3", model.getSelectedVerses()[0].verseRange)
+        assertEquals("1, 3", model.getSelectedVerses()[0].verseRange)
     }
 
     @Test

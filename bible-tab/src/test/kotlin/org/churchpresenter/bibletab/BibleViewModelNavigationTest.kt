@@ -447,6 +447,79 @@ class BibleViewModelNavigationTest {
     }
 
     @Test
+    fun `a merged verse row is not skipped by a passage in the search box`() {
+        val gapDir = Files.createTempDirectory("cp-bible-gap-test").toFile()
+        SpbFixture.spbFile(
+            gapDir, name = "gap.spb",
+            content = SpbFixture.buildContent(
+                title = "Gap Test Bible",
+                books = listOf(SpbFixture.Book(43, "John", 1)),
+                verses = buildList {
+                    for (v in 1..17) if (v != 15) {
+                        add(SpbFixture.Verse(43, 3, v, "John three verse $v text."))
+                    }
+                },
+            ),
+        )
+        val gapVm = BibleViewModel(
+            AppSettings(
+                bibleSettings = BibleSettings(storageDirectory = gapDir.absolutePath, primaryBible = "gap.spb"),
+            ),
+        )
+        try {
+            awaitUntil("books to load") { gapVm.books.value.isNotEmpty() }
+            awaitUntil("verse data to load") { gapVm.isFullyLoaded }
+
+            // Load John 3 first so the merged label exists before the passage runs.
+            val loadToken = gapVm.verseSelectionToken.value
+            gapVm.selectVerseByDetails("John", 3, 1)
+            awaitUntil("the chapter to load") { gapVm.verseSelectionToken.value > loadToken }
+            assertTrue(
+                gapVm.verses.value.any { it.startsWith("14-15. ") },
+                "the fixture should merge the missing 15 into row 14",
+            )
+
+            val token = gapVm.verseSelectionToken.value
+            gapVm.onSmartQueryChanged("John 3:1-17")
+            awaitUntil("the passage to be selected") { gapVm.verseSelectionToken.value > token }
+
+            val labels = gapVm.selectedVerseIndices.map { gapVm.verses.value[it].substringBefore('.').trim() }
+            assertTrue("14-15" in labels, "the merged row 14-15 must be selected; got $labels")
+            val covered = labels.flatMap { verseNumbersOf(it) }.sorted()
+            assertEquals((1..17).toList(), covered, "every verse 1-17 must be covered; got $covered")
+
+            // The reference must read as one run, not `1-14, 16-17`, even though the merged row
+            // only carries the leading number. This is what feeds the history and projection title.
+            assertEquals((1..17).toList(), gapVm.getSelectedVerseNumbers())
+            assertEquals("1-17", gapVm.formatVerseRange(gapVm.getSelectedVerseNumbers()))
+            assertEquals("1-17", gapVm.getSelectedVerses().first().verseRange)
+
+            // The projection text must label the merged row as 14-15, not 14.
+            assertTrue(
+                gapVm.getSelectedVerses().first().verseText.contains("14-15 "),
+                "the projection should show the merged row's label; got ${gapVm.getSelectedVerses().first().verseText}",
+            )
+
+            // A history entry click goes through selectVerseByDetails with the saved range; it must
+            // re-check the merged row too (no skipped 14-15, no duplicate indices).
+            val histToken = gapVm.verseSelectionToken.value
+            gapVm.selectVerseByDetails("John", 3, 1, "1-17")
+            awaitUntil("the history range to be selected") { gapVm.verseSelectionToken.value > histToken }
+            val histLabels = gapVm.selectedVerseIndices.map { gapVm.verses.value[it].substringBefore('.').trim() }
+            assertTrue("14-15" in histLabels, "history click must check 14-15; got $histLabels")
+            assertEquals(
+                histLabels.size,
+                histLabels.distinct().size,
+                "history click must not check the same row twice; got $histLabels",
+            )
+            assertEquals((1..17).toList(), gapVm.getSelectedVerseNumbers())
+            assertEquals("1-17", gapVm.getSelectedVerses().first().verseRange)
+        } finally {
+            gapDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `in reference mode words go nowhere, and a reference is gone to when submitted`() {
         vm.cycleSearchMode() // auto -> reference
         assertEquals(BibleSearchMode.REFERENCE, vm.searchMode.value)

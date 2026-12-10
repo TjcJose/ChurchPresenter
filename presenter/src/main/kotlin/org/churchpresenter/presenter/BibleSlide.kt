@@ -82,9 +82,9 @@ internal class BibleSlide(val frame: BibleFrame, val verses: List<SelectedVerse>
     val density get() = frame.density
     val textMeasurer get() = frame.textMeasurer
 
-    fun pText(raw: String) = frame.pText(raw)
+    fun pText(raw: String, numberSpans: List<IntRange> = emptyList()) = frame.pText(raw, numberSpans)
     fun prText(raw: String) = frame.prText(raw)
-    fun sText(raw: String) = frame.sText(raw)
+    fun sText(raw: String, numberSpans: List<IntRange> = emptyList()) = frame.sText(raw, numberSpans)
     fun srText(raw: String) = frame.srText(raw)
     fun scaleElementShadow(color: String, size: Int, opacity: Int): Shadow =
         frame.scaleElementShadow(color, size, opacity)
@@ -150,11 +150,18 @@ internal class BibleSlide(val frame: BibleFrame, val verses: List<SelectedVerse>
     // The stack's equivalent of the pText/prText helpers above: this path styles
     // every translation from its own profile rather than from t0/t1, so the
     // transform and word spacing have to be read per item.
-    fun itemText(item: BibleTranslationSettings, raw: String) = styledDisplayText(
+    fun itemText(
+        item: BibleTranslationSettings,
+        raw: String,
+        numberSpans: List<IntRange> = emptyList(),
+        numberColor: Color? = null,
+    ) = styledDisplayText(
         raw,
         item.textTransform,
         spacingEm(item.textLetterSpacing, item.textFontSize),
         spacingEm(item.textWordSpacing, item.textFontSize),
+        numberSpans,
+        numberColor,
     )
     fun itemRefText(item: BibleTranslationSettings, raw: String) = styledDisplayText(
         raw,
@@ -245,7 +252,11 @@ internal fun BibleFrame.TextContent(verses: List<SelectedVerse>, innerModifier: 
             // Clipped, unlike the single-language paths that never needed it: the fit search
             // below is measured against the bands, so anything it cannot get under would
             // otherwise draw through the configured margins and off the output.
-            BoxWithConstraints(modifier = innerModifier.fillMaxSize().clipToBounds()) {
+            val autoScroll = bs.autoScrollBibleRange && !isLowerThird
+            BoxWithConstraints(
+                modifier = if (autoScroll) innerModifier.fillMaxWidth().wrapContentHeight(unbounded = true).clipToBounds()
+                else innerModifier.fillMaxSize().clipToBounds(),
+            ) {
                 BibleFullScreenStack(slide, visible)
             }
             return
@@ -297,6 +308,10 @@ internal fun BibleSlide.TranslationBlock(verse: SelectedVerse, item: BibleTransl
     val textFont = systemFontFamilyOrDefault(item.textFontType)
     val refFont = systemFontFamilyOrDefault(item.referenceFontType)
     val textColor = if (isKey) Color.White else parseHexColor(item.textColor)
+    // The passage's leading verse numbers, blank following the text's own -- which is why this reads
+    // [textColor] and not the item's hex, so a key output draws them white like it does everything.
+    val numberColor = item.verseNumberColor.takeIf { it.isNotBlank() }?.let { parseHexColor(it) }
+        ?: textColor
     val refColor = if (isKey) Color.White else parseHexColor(item.referenceColor)
     val textAlign = alignment(item.textHorizontalAlignment)
     val refAlign = alignment(item.referenceHorizontalAlignment)
@@ -333,7 +348,7 @@ internal fun BibleSlide.TranslationBlock(verse: SelectedVerse, item: BibleTransl
     }
     val verseText: @Composable (Boolean) -> Unit = { fill ->
         OutlinedText(
-            text = itemText(item, verse.verseText),
+            text = itemText(item, verse.verseText, verse.numberSpans(), numberColor),
             fillWidth = fill,
             modifier = (if (fill) Modifier.fillMaxWidth() else Modifier)
                 .backdropRoom(item.textBackdropFor(isLowerThird)).then(itemTextPainter.modifier),
@@ -348,7 +363,11 @@ internal fun BibleSlide.TranslationBlock(verse: SelectedVerse, item: BibleTransl
         )
     }
 
-    Column(modifier = Modifier.fillMaxWidth().wrapContentHeight()) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .wrapContentHeight(),
+    ) {
         if (refPosition == Constants.POSITION_ABOVE && !refBoxed) reference(true)
         if (!textBoxed) verseText(true)
         if (refPosition == Constants.POSITION_BELOW && !refBoxed) reference(true)

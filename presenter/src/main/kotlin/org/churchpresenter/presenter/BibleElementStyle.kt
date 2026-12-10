@@ -33,6 +33,13 @@ val BibleStyleTarget.isLowerThird: Boolean get() = this == BibleStyleTarget.LOWE
  */
 data class BibleElementStyle(
     val color: String = "#FFFFFF",
+    /**
+     * The passage's leading verse numbers, blank to draw them in [color].
+     *
+     * [BibleStyleElement.TEXT] only; the reference carries no verse numbers of its own, so that
+     * element reads and writes the default.
+     */
+    val verseNumberColor: String = "",
     val fontType: String = "Arial",
     val fontSize: Int = 70,
     val bold: Boolean = false,
@@ -62,6 +69,7 @@ fun BibleTranslationSettings.elementStyle(
 ): BibleElementStyle = when {
     element == BibleStyleElement.TEXT && !target.isLowerThird -> BibleElementStyle(
         color = textColor,
+        verseNumberColor = verseNumberColor,
         fontType = textFontType,
         fontSize = textFontSize,
         bold = textBold,
@@ -81,6 +89,7 @@ fun BibleTranslationSettings.elementStyle(
     )
     element == BibleStyleElement.TEXT -> BibleElementStyle(
         color = lowerThirdTextColor,
+        verseNumberColor = lowerThirdVerseNumberColor,
         fontType = lowerThirdTextFontType,
         fontSize = lowerThirdTextFontSize,
         bold = lowerThirdTextBold,
@@ -160,6 +169,7 @@ fun BibleTranslationSettings.withElementStyle(
 
 private fun BibleTranslationSettings.withFullScreenText(s: BibleElementStyle) = copy(
     textColor = s.color,
+    verseNumberColor = s.verseNumberColor,
     textFontType = s.fontType,
     textFontSize = s.fontSize,
     textBold = s.bold,
@@ -180,6 +190,7 @@ private fun BibleTranslationSettings.withFullScreenText(s: BibleElementStyle) = 
 
 private fun BibleTranslationSettings.withLowerThirdText(s: BibleElementStyle) = copy(
     lowerThirdTextColor = s.color,
+    lowerThirdVerseNumberColor = s.verseNumberColor,
     lowerThirdTextFontType = s.fontType,
     lowerThirdTextFontSize = s.fontSize,
     lowerThirdTextBold = s.bold,

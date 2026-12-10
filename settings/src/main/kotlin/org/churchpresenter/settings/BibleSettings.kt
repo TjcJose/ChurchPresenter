@@ -47,6 +47,18 @@ data class BibleTranslationSettings(
     val lowerThirdTextItalic: Boolean = false,
     val lowerThirdTextUnderline: Boolean = false,
     val lowerThirdTextShadow: Boolean = false,
+    /**
+     * The colour a passage's leading verse numbers are drawn in, blank to draw them in the text's own.
+     *
+     * A passage of several verses carries each verse's number before its text, so the congregation can
+     * see where one ends and the next begins, and that number is what an operator may want to pull out
+     * of the verse's colour -- pale, so the words carry it, or gold against white. Blank means "follow
+     * [textColor]", which is what an install upgrading gets: the numbers stay exactly as they were
+     * drawn, so choosing not to set this is a no-op rather than a surprise.
+     */
+    val verseNumberColor: String = "",
+    /** The band's own, as every other text field keeps one per output. */
+    val lowerThirdVerseNumberColor: String = "",
     val referenceColor: String = "#FFFFFF",
     val referenceFontType: String = "Arial",
     val referenceFontSize: Int = 70,
@@ -369,6 +381,17 @@ data class BibleSettings(
 
     /** Whether picking a verse near the bottom of the verse list scrolls the next verses into view. */
     val verseAutoScroll: Boolean = true,
+
+    /**
+     * Auto-scroll a projected Bible range (multi-verse / overflowing content) from top to bottom.
+     * When enabled and the rendered content exceeds the viewport, scrolling starts automatically
+     * after [bibleScrollDelaySeconds].
+     */
+    val autoScrollBibleRange: Boolean = true,
+    /** Seconds to wait before auto-scrolling a projected range. 0 starts immediately. */
+    val bibleScrollDelaySeconds: Int = 15,
+    /** Scroll speed expressed as seconds to travel one screen height (larger = slower). */
+    val bibleScrollSpeedSecondsPerScreen: Int = 25,
 
     /**
      * Whether this profile's translation looks stay with their place in the stack rather than with

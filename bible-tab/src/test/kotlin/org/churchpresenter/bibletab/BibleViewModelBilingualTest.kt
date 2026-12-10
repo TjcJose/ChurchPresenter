@@ -181,7 +181,7 @@ class BibleViewModelBilingualTest {
         vm.ctrlClickVerse(2)
 
         val primary = vm.getSelectedVerses().first()
-        assertEquals("1,3", primary.verseRange)
+        assertEquals("1, 3", primary.verseRange)
         assertEquals("1 English verse 1 3 English verse 3", primary.verseText)
     }
 
@@ -194,7 +194,7 @@ class BibleViewModelBilingualTest {
 
         val primary = vm.getSelectedVerses().first()
         assertEquals("1 English verse 1 2 English verse 2 4 English verse 4", primary.verseText)
-        assertEquals("1,2,4", primary.verseRange)
+        assertEquals("1-2, 4", primary.verseRange)
     }
 
     @Test

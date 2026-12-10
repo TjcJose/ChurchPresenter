@@ -14,7 +14,6 @@ import org.churchpresenter.strings.generated.resources.bible_no_match_title
 import org.churchpresenter.strings.generated.resources.bible_empty_open_settings
 import org.churchpresenter.strings.generated.resources.bible_empty_body
 import org.churchpresenter.strings.generated.resources.bible_empty_title
-import org.churchpresenter.icons.generated.resources.Res as IconRes
 import org.churchpresenter.icons.generated.resources.ic_close
 import org.churchpresenter.icons.generated.resources.ic_search
 import org.churchpresenter.icons.generated.resources.ic_settings
@@ -25,6 +24,9 @@ import org.churchpresenter.sharedui.guide.guideTarget
 import org.churchpresenter.sharedui.guide.GuideTargets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -39,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
+import org.churchpresenter.icons.generated.resources.Res as IconRes
 import org.churchpresenter.strings.generated.resources.Res
 import org.churchpresenter.strings.generated.resources.bible_cross_references_count
 import org.churchpresenter.strings.generated.resources.bible_cross_references_popover_title
@@ -51,6 +54,8 @@ import org.churchpresenter.strings.generated.resources.exact_match
 import org.churchpresenter.strings.generated.resources.tab_focus_lost
 import org.churchpresenter.sharedui.composables.FocusLostBanner
 import org.churchpresenter.sharedui.composables.SearchKeyboardBanner
+import org.churchpresenter.core.models.bible.BibleScrollOverride
+import org.churchpresenter.core.models.bible.BibleScrollPhase
 import org.churchpresenter.settings.moveBibleTranslation
 import org.churchpresenter.settings.swapBibleTranslations
 import org.churchpresenter.stt.STTManager
@@ -340,7 +345,7 @@ private fun ColumnScope.BibleBrowser(viewModel: BibleViewModel, tab: BibleTabSco
 
         // Provided rather than passed: the verse row that draws it is five levels down.
         CompositionLocalProvider(
-            LocalVerseSplitMark provides viewModel.liveVerseSplitMark(displayedVerses.firstOrNull())
+            LocalVerseSplitMark provides viewModel.liveVerseSplitMark(displayedVerses.firstOrNull()),
         ) {
             BibleBrowserPane(
                 books = books,
@@ -459,6 +464,31 @@ private fun BibleTabScope.BibleTabVerseHeader(viewModel: BibleViewModel, showLab
         },
         onAddToSchedule = { scheduleCurrentVerse(viewModel) },
         onGoLive = { goLiveWithHistory(viewModel); focusRequester.requestFocus() },
+        scrollAvailable = bibleOutput != null,
+        scrollEnabled = appSettings.bibleSettings.autoScrollBibleRange,
+        scrollPhase = bibleOutput?.bibleScrollPhase?.value ?: BibleScrollPhase.IDLE,
+        scrollDelaySeconds = appSettings.bibleSettings.bibleScrollDelaySeconds,
+        scrollSpeedSecondsPerScreen = appSettings.bibleSettings.bibleScrollSpeedSecondsPerScreen,
+        onScrollEnabledToggle = {
+            onSettingsChange { s -> s.copy(bibleSettings = s.bibleSettings.copy(autoScrollBibleRange = !s.bibleSettings.autoScrollBibleRange)) }
+        },
+        onScrollToggle = {
+            val next = when (bibleOutput?.bibleScrollPhase?.value) {
+                BibleScrollPhase.SCROLLING -> BibleScrollOverride.PAUSED
+                BibleScrollPhase.PAUSED -> BibleScrollOverride.PLAY_NOW
+                else -> BibleScrollOverride.PLAY_NOW
+            }
+            bibleOutput?.setBibleScrollOverride(next)
+        },
+        onScrollTop = { bibleOutput?.setBibleScrollOverride(BibleScrollOverride.TOP) },
+        onScrollUp = { bibleOutput?.setBibleScrollOverride(BibleScrollOverride.UP) },
+        onScrollDown = { bibleOutput?.setBibleScrollOverride(BibleScrollOverride.DOWN) },
+        onScrollDelayChange = { v ->
+            onSettingsChange { s -> s.copy(bibleSettings = s.bibleSettings.copy(bibleScrollDelaySeconds = v)) }
+        },
+        onScrollSpeedChange = { v ->
+            onSettingsChange { s -> s.copy(bibleSettings = s.bibleSettings.copy(bibleScrollSpeedSecondsPerScreen = v)) }
+        },
     )
 }
 

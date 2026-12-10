@@ -49,26 +49,26 @@ class BibleViewModelTest {
     @Test
     fun `a gap is listed rather than collapsed`() {
         // "1-5" would claim verses 2 and 4 are on screen when they are not.
-        assertEquals("1,3,5", vm().formatVerseRange(listOf(1, 3, 5)))
+        assertEquals("1, 3, 5", vm().formatVerseRange(listOf(1, 3, 5)))
     }
 
     @Test
     fun `verses are sorted before formatting`() {
         // Ctrl-clicking bottom-up produces an out-of-order list.
         assertEquals("1-3", vm().formatVerseRange(listOf(3, 1, 2)))
-        assertEquals("1,3,5", vm().formatVerseRange(listOf(5, 1, 3)))
+        assertEquals("1, 3, 5", vm().formatVerseRange(listOf(5, 1, 3)))
     }
 
     @Test
     fun `a partly contiguous selection is listed in full`() {
-        // 1,2,3,7 is not fully contiguous, so every number is spelled out.
-        assertEquals("1,2,3,7", vm().formatVerseRange(listOf(1, 2, 3, 7)))
+        // 1,2,3,7 is not fully contiguous, so the run is compacted and the gap spelled out.
+        assertEquals("1-3, 7", vm().formatVerseRange(listOf(1, 2, 3, 7)))
     }
 
     @Test
     fun `two adjacent verses collapse, two separated verses do not`() {
         assertEquals("4-5", vm().formatVerseRange(listOf(4, 5)))
-        assertEquals("4,6", vm().formatVerseRange(listOf(4, 6)))
+        assertEquals("4, 6", vm().formatVerseRange(listOf(4, 6)))
     }
 
     // ── History ─────────────────────────────────────────────────────────────────

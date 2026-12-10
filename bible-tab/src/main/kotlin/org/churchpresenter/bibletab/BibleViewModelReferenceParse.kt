@@ -11,7 +11,9 @@ internal const val SCOPE_CURRENT_BOOK = 1
 // The verse is optional and may be empty while the operator is typing the colon ("lwj3:" reads as
 // the chapter), and the verse end is optional and may be empty while the range separator is being
 // typed ("lwj3:1-" reads as "start at verse 1") -- so neither reads as a search for the literal.
-private val CHAPTER_VERSE_REGEX = Regex("^(.*?)\\s*(\\d+)(?:\\s*[:. ]\\s*(\\d*)(?:\\s*-\\s*(\\d*))?)?\\s*$")
+// A space also separates chapter/verse/end ("lwj3 1 17" == "利未记3:1-17"), so a space is accepted
+// wherever ":" / "." / "-" is.
+private val CHAPTER_VERSE_REGEX = Regex("^(.*?)\\s*(\\d+)(?:\\s*[:. ]\\s*(\\d*)(?:\\s*[-–~ ]\\s*(\\d*))?)?\\s*$")
 
 /** "John 3:16-18" split up: the book as typed (maybe empty), the chapter and the verse span. */
 internal data class ChapterVerse(val bookToken: String, val chapter: Int?, val verseStart: Int?, val verseEnd: Int?)

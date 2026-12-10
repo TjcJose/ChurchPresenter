@@ -7,8 +7,20 @@ package org.churchpresenter.bibletab
  * dozen sites across the Bible tab and its view model. Behaviour is identical to those inline forms.
  */
 
-/** The leading verse number, or `null` when the line doesn't start with an integer followed by `". "`. */
-internal fun verseNumberOf(verseLine: String): Int? = verseLine.substringBefore(". ").toIntOrNull()
+/** The leading verse number, or `null` when the line doesn't start with a verse number followed by `". "`. Accepts a merged display label like `14-15`. */
+internal fun verseNumberOf(verseLine: String): Int? =
+    verseLine.substringBefore(". ").substringBefore("-").trim().toIntOrNull()
+
+/** All verse numbers represented by a line label (`14` -> [14], `14-15` -> [14,15]). */
+internal fun verseNumbersOf(verseLine: String): List<Int> {
+    val label = verseLine.substringBefore(". ").trim()
+    val range = label.split("-", limit = 2).mapNotNull { it.trim().toIntOrNull() }
+    return when {
+        range.size == 2 && range[1] >= range[0] -> (range[0]..range[1]).toList()
+        range.size == 1 -> listOf(range[0])
+        else -> emptyList()
+    }
+}
 
 /** The verse text after `"N. "`; [fallback] (default: the whole line) is returned when there is no `". "`. */
 internal fun verseTextOf(verseLine: String, fallback: String = verseLine): String =

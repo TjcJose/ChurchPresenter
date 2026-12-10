@@ -1,4 +1,4 @@
-package org.churchpresenter.presenter
+﻿package org.churchpresenter.presenter
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -101,9 +101,9 @@ internal class BibleFrame(
     val effectiveOpacity get() = backdrop.effectiveOpacity
     val bgModifier get() = backdrop.bgModifier
 
-    fun pText(raw: String) = style.pText(raw)
+    fun pText(raw: String, numberSpans: List<IntRange> = emptyList()) = style.pText(raw, numberSpans)
     fun prText(raw: String) = style.prText(raw)
-    fun sText(raw: String) = style.sText(raw)
+    fun sText(raw: String, numberSpans: List<IntRange> = emptyList()) = style.sText(raw, numberSpans)
     fun srText(raw: String) = style.srText(raw)
     fun slotStyle(slot: Int): BibleTranslationSettings = style.look.slotStyle(slot)
 
@@ -195,17 +195,17 @@ private fun BoxScope.BibleLowerThirdBand(frame: BibleFrame) {
     val backgroundImageBitmap = frame.backgroundImageBitmap
     with(frame) {
         val lowerThirdFraction = appSettings.bibleSettings.lowerThirdHeightPercent / 100f
-        // Background stretches full width at bottom third, text respects padding on top —
+        // Background stretches full width at bottom third, text respects padding on top 鈥?
         // same band geometry for horizontal and vertical; isLowerThirdVertical only forces
         // bilingual content to stack instead of side-by-side, see TextContent below.
         // `Modifier.blur` fades a layer's own edge to transparent, so blurring the band
-        // itself let whatever is behind — the default lower third's own color — show through
+        // itself let whatever is behind 鈥?the default lower third's own color 鈥?show through
         // along the band's top as a hairline the width of the blur.
         // The fill is drawn larger than the band and the band clips it, so the fade
         // `Modifier.blur` leaves around a layer's own edge falls out of sight. Grown rather
         // than scaled: the picture is cropped from a slightly larger rectangle instead of
         // being stretched, which a band is wide enough to show.
-        // The wash behind the whole lower third, band included — see AboveBandFill.
+        // The wash behind the whole lower third, band included 鈥?see AboveBandFill.
         val above = resolveAboveBand(appSettings.backgroundSettings, bgConfig)
         AboveBandFill(
             above = above,
@@ -243,8 +243,8 @@ private fun BoxScope.BibleLowerThirdBand(frame: BibleFrame) {
                         contentScale = ContentScale.Crop,
                         // Cropped from the middle of the picture, not its bottom edge. Scaled
                         // to the band's width a photo is several times the band's height, so
-                        // anchoring it to the bottom showed the strip below the subject — the
-                        // desk under a photo of someone reading — and never the photo itself.
+                        // anchoring it to the bottom showed the strip below the subject 鈥?the
+                        // desk under a photo of someone reading 鈥?and never the photo itself.
                         // The Background tab's preview crops from the center; this is what
                         // makes the two agree.
                         alignment = Alignment.Center,
@@ -290,7 +290,7 @@ private fun BoxScope.BibleLowerThirdBand(frame: BibleFrame) {
 /** The verses over the background, crossfaded between verses where the settings ask for it. */
 @Composable
 private fun BibleFrame.BibleTextArea() {
-    // Outer box for padding/alignment — not animated
+    // Outer box for padding/alignment 鈥?not animated
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -327,11 +327,28 @@ private fun BibleFrame.BibleTextArea() {
         } else {
             Modifier.align(contentAlignment)
         }
+        val scrollContent: @Composable (List<SelectedVerse>) -> Unit = { verses ->
+            BibleAutoScrollBox(
+                enabled = appSettings.bibleSettings.autoScrollBibleRange && !isLowerThird,
+                delaySeconds = appSettings.bibleSettings.bibleScrollDelaySeconds,
+                speedSecondsPerScreen = appSettings.bibleSettings.bibleScrollSpeedSecondsPerScreen,
+                override = style.look.scrollOverride,
+                onOverrideChange = style.look.onScrollOverrideChange,
+                onPhaseChange = style.look.onScrollPhaseChange,
+                contentKey = verses,
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = contentAlignment,
+            ) {
+                Box(Modifier.fillMaxWidth()) {
+                    TextContent(verses, Modifier.fillMaxWidth())
+                }
+            }
+        }
         if (crossfadeEnabled || appSettings.bibleSettings.fadeIn || appSettings.bibleSettings.fadeOut) {
-            BibleVerseTransition(this@BibleTextArea, innerModifier)
+            BibleVerseTransition(this@BibleTextArea, innerModifier, scrollContent)
         } else {
-            Box(modifier = Modifier.graphicsLayer { alpha = transitionAlpha }) {
-                TextContent(effectiveVerses, innerModifier)
+            Box(modifier = Modifier.graphicsLayer { alpha = transitionAlpha }.then(innerModifier)) {
+                scrollContent(effectiveVerses)
             }
             VerseBoxes(effectiveVerses, transitionAlpha)
         }
@@ -343,7 +360,11 @@ private fun BibleFrame.BibleTextArea() {
  * on clear are driven from outside, through `transitionAlpha`.
  */
 @Composable
-private fun BoxScope.BibleVerseTransition(frame: BibleFrame, innerModifier: Modifier) {
+private fun BoxScope.BibleVerseTransition(
+    frame: BibleFrame,
+    innerModifier: Modifier,
+    content: @Composable (List<SelectedVerse>) -> Unit,
+) {
     with(frame) {
         val layers = rememberFadeLayers(
             target = effectiveVerses,
@@ -351,12 +372,12 @@ private fun BoxScope.BibleVerseTransition(frame: BibleFrame, innerModifier: Modi
             durationMs = bs.transitionDuration.toInt().coerceAtLeast(100),
             samePage = { _, _ -> false },
         )
-        Box(modifier = Modifier.matchParentSize().graphicsLayer { alpha = transitionAlpha }) {
+        Box(modifier = Modifier.matchParentSize().graphicsLayer { alpha = transitionAlpha }.then(innerModifier)) {
             for (layer in layers) {
                 key(layer) {
                     val verses = layer.page
                     Box(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = layer.alpha }) {
-                        TextContent(verses, innerModifier)
+                        content(verses)
                     }
                     VerseBoxes(verses, layer.alpha)
                 }

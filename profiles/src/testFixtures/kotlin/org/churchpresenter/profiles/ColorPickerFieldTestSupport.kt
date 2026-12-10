@@ -2,6 +2,8 @@
 
 package org.churchpresenter.profiles
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
@@ -49,8 +51,12 @@ fun ComposeUiTest.confirmColorDialogWith(hex: String) = confirmColorPickerDialog
 
 /** Opens the colour field showing [fromHex], types [toHex] and confirms — the whole round trip. */
 fun ComposeUiTest.recolor(fromHex: String, toHex: String) {
+    // A row that *mirrors* another field's value (blank = follows it) is not holding [fromHex] of
+    // its own, so it must not be counted -- editing the value it mirrors would otherwise look like
+    // a second field changed too. See [COLOR_FIELD_FOLLOWING_TAG].
     fun showingOldColour() = onAllNodes(hasClickAction() and hasText(fromHex, ignoreCase = true))
-        .fetchSemanticsNodes(atLeastOneRootRequired = false).size
+        .fetchSemanticsNodes(atLeastOneRootRequired = false)
+        .count { it.config.getOrNull(SemanticsProperties.TestTag) != COLOR_FIELD_FOLLOWING_TAG }
     val before = showingOldColour()
     openColorField(fromHex)
     confirmColorDialogWith(toHex)

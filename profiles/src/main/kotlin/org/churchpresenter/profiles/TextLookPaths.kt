@@ -4,8 +4,8 @@ import kotlinx.serialization.json.JsonElement
 
 /** One row's worth of a [TextLook]: what a row of the Text group changes. */
 internal enum class TextLookField {
-    FONT, SIZE, AUTO_FIT, COLOR, CHORD_COLOR, STYLE, ALIGNMENT, TRANSFORM, LETTER_SPACING, WORD_SPACING,
-    OUTLINE, BACKDROP, SHADOW, SHADOW_DETAIL,
+    FONT, SIZE, AUTO_FIT, COLOR, VERSE_NUMBER_COLOR, CHORD_COLOR, STYLE, ALIGNMENT, TRANSFORM,
+    LETTER_SPACING, WORD_SPACING, OUTLINE, BACKDROP, SHADOW, SHADOW_DETAIL,
 }
 
 /** Which stored settings each row of a Text group writes, for a linked profile to mark them. */
@@ -30,6 +30,7 @@ internal fun TextLook.perturbed(field: TextLookField): TextLook = when (field) {
     TextLookField.SIZE -> copy(fontSize = fontSize + 1)
     TextLookField.AUTO_FIT -> copy(autoFit = autoFit?.not())
     TextLookField.COLOR -> copy(color = "$color~")
+    TextLookField.VERSE_NUMBER_COLOR -> copy(verseNumberColor = verseNumberColor?.let { "$it~" })
     TextLookField.CHORD_COLOR -> copy(chordColor = chordColor?.let { "$it~" })
     TextLookField.STYLE -> copy(bold = !bold, italic = !italic, underline = !underline, strikethrough = !strikethrough)
     TextLookField.ALIGNMENT -> copy(alignment = "$alignment~")

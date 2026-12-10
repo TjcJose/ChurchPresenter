@@ -263,9 +263,15 @@ private fun BibleTextGroup(
             val boxes = edit.boxTarget()
             // A boxed element is placed by its box; its shift stands aside until the box is off.
             val boxed = boxes?.box?.enabled == true
+            // The reference carries no verse numbers of its own, so the row writes nothing there:
+            // null hides it rather than offering a colour no drawing path reads.
+            val look = style.toLook().let { elementLook ->
+                if (edit.styleElement == BibleStyleElement.REFERENCE) elementLook.copy(verseNumberColor = null)
+                else elementLook
+            }
             TextLookRows(
-                look = style.toLook(),
-                onChange = { look -> edit.writeStyle(style.withLook(look)) },
+                look = look,
+                onChange = { edited -> edit.writeStyle(style.withLook(edited)) },
                 fonts = rememberSystemFonts(),
                 paths = lookPaths,
                 leading = {

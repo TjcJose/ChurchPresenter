@@ -22,6 +22,11 @@ internal data class TextLook(
     val autoFit: Boolean?,
     val color: String,
     val chordColor: String?,
+    /**
+     * The passage's leading verse numbers, blank to follow [color]. Null where the content has none:
+     * the Bible's reference element and every song element. Only the Bible's verse text carries it.
+     */
+    val verseNumberColor: String?,
     val bold: Boolean,
     val italic: Boolean,
     val underline: Boolean,
@@ -40,6 +45,7 @@ internal data class TextLook(
 
 internal fun BibleElementStyle.toLook(): TextLook = TextLook(
     fontType = fontType, fontSize = fontSize, autoFit = null, color = color, chordColor = null,
+    verseNumberColor = verseNumberColor,
     bold = bold, italic = italic, underline = underline, strikethrough = strikethrough,
     alignment = horizontalAlignment, transform = transform,
     letterSpacing = letterSpacing, wordSpacing = wordSpacing, outline = outline, backdrop = backdrop,
@@ -48,6 +54,7 @@ internal fun BibleElementStyle.toLook(): TextLook = TextLook(
 
 internal fun BibleElementStyle.withLook(look: TextLook): BibleElementStyle = copy(
     fontType = look.fontType, fontSize = look.fontSize, color = look.color,
+    verseNumberColor = look.verseNumberColor ?: verseNumberColor,
     bold = look.bold, italic = look.italic, underline = look.underline, strikethrough = look.strikethrough,
     horizontalAlignment = look.alignment, transform = look.transform,
     letterSpacing = look.letterSpacing, wordSpacing = look.wordSpacing,
@@ -61,6 +68,7 @@ internal fun SongTextStyle.toLook(element: SongStyleElement): TextLook = TextLoo
     autoFit = autoFit.takeIf { element.hasAutoFit },
     color = color,
     chordColor = chordColor.takeIf { element.hasChordColor },
+    verseNumberColor = null,
     bold = bold, italic = italic, underline = underline, strikethrough = strikethrough,
     alignment = horizontalAlignment, transform = transform,
     letterSpacing = letterSpacing, wordSpacing = wordSpacing, outline = outline, backdrop = backdrop,

@@ -91,6 +91,7 @@ import org.churchpresenter.strings.generated.resources.profile_text_shadow
 import org.churchpresenter.strings.generated.resources.profile_text_style
 import org.churchpresenter.strings.generated.resources.profile_third_voice_color
 import org.churchpresenter.strings.generated.resources.profile_title_slide_background
+import org.churchpresenter.strings.generated.resources.profile_verse_number_color
 import org.churchpresenter.strings.generated.resources.profile_vertical_alignment
 import org.churchpresenter.strings.generated.resources.profile_web_page_view_follow
 import org.churchpresenter.strings.generated.resources.profile_word_wrap
@@ -181,6 +182,7 @@ internal val SETTING_FIELD_STRINGS: Map<String, StringResource> = mapOf(
     "transform" to Res.string.canvas_transform,
     "translations" to Res.string.profile_group_translations,
     "underline" to Res.string.tooltip_underline,
+    "verseNumberColor" to Res.string.profile_verse_number_color,
     "verticalAlignment" to Res.string.profile_vertical_alignment,
     "video" to Res.string.canvas_source_video,
     "videoConnection" to Res.string.canvas_camera_connection,

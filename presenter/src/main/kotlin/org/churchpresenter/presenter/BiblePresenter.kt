@@ -1,4 +1,4 @@
-package org.churchpresenter.presenter
+﻿package org.churchpresenter.presenter
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,7 +39,7 @@ internal const val BIBLE_LOWER_THIRD_GRID_GAP_DP = 12
 /**
  * The smallest scale the search below will go down to before giving up.
  *
- * Only a backstop against a `fits` predicate that can never be satisfied — one whose height does not
+ * Only a backstop against a `fits` predicate that can never be satisfied 鈥?one whose height does not
  * actually depend on the scale it is handed. It sits four orders of magnitude below full size, which
  * is far past anything real: the worst genuine case, every translation of a long passage crammed into
  * a lower-third band, overflows by tens of times, not thousands. Nothing legible lives down here; a
@@ -56,7 +56,7 @@ internal const val BIBLE_DIVIDER_ALPHA = 0.45f
  * **Fitting is the guarantee.** Verse text shrinks to stay whole; it is never cut off to keep a size,
  * however many translations are stacked or however long the passage. So this does not take a floor:
  * full size is returned when it fits, and otherwise it starts from [startScale], halving while that
- * does not fit — down to [MIN_FIT_SCALE] — before bisecting upward for the largest scale that does.
+ * does not fit 鈥?down to [MIN_FIT_SCALE] 鈥?before bisecting upward for the largest scale that does.
  *
  * That halving is the part it used to be missing. It began at a fixed 15% floor and returned that
  * floor without ever testing it, so a caller could not tell "the largest scale that fits" from
@@ -64,7 +64,7 @@ internal const val BIBLE_DIVIDER_ALPHA = 0.45f
  * that worse rather than better: it turned unreadably-small into cut-off.
  *
  * A caveat for callers: everything contributing to the measured height has to scale with the argument.
- * A predicate holding part of its height fixed — a reference line measured once at full size — can be
+ * A predicate holding part of its height fixed 鈥?a reference line measured once at full size 鈥?can be
  * unsatisfiable at any scale, and no search can rescue that.
  */
 internal fun binarySearchFitScale(
@@ -142,7 +142,7 @@ fun BiblePresenter(
     appSettings: AppSettings,
     isLowerThird: Boolean = false,
     // Only changes the band's geometry (a right-anchored vertical strip instead of a bottom
-    // horizontal band) — isLowerThird alone still selects all the *LowerThird* styling fields
+    // horizontal band) 鈥?isLowerThird alone still selects all the *LowerThird* styling fields
     // (fonts/colors/sizes/etc.) for both orientations, so there's one style profile to maintain.
     isLowerThirdVertical: Boolean = false,
     outputRole: String = Constants.OUTPUT_ROLE_NORMAL,
@@ -158,6 +158,12 @@ fun BiblePresenter(
      * background layer instead ([BibleSlideBackground]); a lower third's band is drawn either way.
      */
     drawsBackground: Boolean = true,
+    /** Manual control for range auto-scroll (AUTO/PLAY_NOW/PAUSED/TOP). */
+    scrollOverride: org.churchpresenter.core.models.bible.BibleScrollOverride = org.churchpresenter.core.models.bible.BibleScrollOverride.AUTO,
+    onScrollOverrideChange: (org.churchpresenter.core.models.bible.BibleScrollOverride) -> Unit = {},
+    /** Reports what the range auto-scroll is doing right now. */
+    scrollPhase: org.churchpresenter.core.models.bible.BibleScrollPhase = org.churchpresenter.core.models.bible.BibleScrollPhase.IDLE,
+    onScrollPhaseChange: (org.churchpresenter.core.models.bible.BibleScrollPhase) -> Unit = {},
 ) {
     val look = BibleLook(
         selectedVerses = selectedVerses,
@@ -169,9 +175,13 @@ fun BiblePresenter(
         showBackground = showBackground,
         crossfadeEnabled = crossfadeEnabled,
         bibleTranslations = bibleTranslations,
+        scrollOverride = scrollOverride,
+        onScrollOverrideChange = onScrollOverrideChange,
+        scrollPhase = scrollPhase,
+        onScrollPhaseChange = onScrollPhaseChange,
     )
     with(look) {
-        // A Lottie band draws the whole band itself — text included — so it replaces everything
+        // A Lottie band draws the whole band itself 鈥?text included 鈥?so it replaces everything
         // below rather than sitting under it. A file that is missing or is not a template falls
         // through to the classic band, the same way a missing picture falls back to the color.
         if (isLowerThird && usesBibleLottieBand(bgConfig)) {
@@ -191,7 +201,7 @@ fun BiblePresenter(
         val style = BibleStyle(look, rememberBibleFonts(), rememberBibleColors(isKey), rememberBiblePainters())
 
         // A verse carries no background of its own, so this is the quick tray's pick, then the Bible
-        // background, then the defaults — the same order and the same resolver songs go through.
+        // background, then the defaults 鈥?the same order and the same resolver songs go through.
         val resolvedBg = resolveBackground(
             settings = appSettings.backgroundSettings,
             config = bgConfig,
@@ -224,7 +234,7 @@ fun BiblePresenter(
     }
 }
 
-/** A Lottie band draws the whole band itself — text included — so it replaces everything else. */
+/** A Lottie band draws the whole band itself 鈥?text included 鈥?so it replaces everything else. */
 @Composable
 private fun BibleLook.BibleLottieBandLayer(loaded: BibleLottieTemplate, modifier: Modifier) {
     val lowerThirdFraction = appSettings.bibleSettings.lowerThirdHeightPercent / PERCENT

@@ -57,8 +57,11 @@ fun BibleViewModel.shiftClickVerse(targetIndex: Int) {
 }
 
 fun BibleViewModel.getSelectedVerseNumbers(): List<Int> {
-    return _selectedVerseIndices.sorted().mapNotNull { idx ->
-        _verses.value.getOrNull(idx)?.let { verseNumberOf(it) }
+    // A row may cover several verse numbers at once (a module merges a missing verse into the row
+    // before it, so `14-15. text` stands for 14 and 15). Expand each row to every number it covers
+    // so a passage like 3:1-17 reads as `1-17`, not `1-14, 16-17`.
+    return _selectedVerseIndices.sorted().flatMap { idx ->
+        _verses.value.getOrNull(idx)?.let { verseNumbersOf(it) } ?: emptyList()
     }
 }
 

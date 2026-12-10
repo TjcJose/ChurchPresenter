@@ -3082,6 +3082,7 @@
     <string name="profile_text_autofit_sub">Shrinks long text to fit. Size becomes the maximum.</string>
     <string name="profile_text_color">Color</string>
     <string name="profile_text_chord_color">Chord color</string>
+    <string name="profile_verse_number_color">Verse number color</string>
     <string name="profile_text_style">Style</string>
     <string name="profile_text_alignment">Alignment</string>
     <string name="profile_text_letter_case">Letter case</string>
@@ -5189,6 +5190,18 @@
     <string name="setting_field_translation_italic">Translation italic</string>
     <string name="setting_field_translation_text_color">Translation text color</string>
     <string name="setting_field_verse_auto_scroll">Verse auto scroll</string>
+    <string name="bible_scroll_enable">Turn auto-scroll on</string>
+    <string name="bible_scroll_disable">Turn auto-scroll off</string>
+    <string name="bible_scroll_up">Scroll up</string>
+    <string name="bible_scroll_down">Scroll down</string>
+    <string name="bible_scroll_start">Start scroll</string>
+    <string name="bible_scroll_pause">Pause scroll</string>
+    <string name="bible_scroll_resume">Resume scroll</string>
+    <string name="bible_scroll_top">Back to top</string>
+    <string name="bible_scroll_delay">Scroll delay</string>
+    <string name="bible_scroll_speed">Scroll speed</string>
+    <string name="bible_scroll_seconds_suffix">s</string>
+    <string name="bible_scroll_per_screen_suffix">s/screen</string>
     <string name="setting_field_web_page_view">Web page view</string>
     <string name="setting_field_width">Width</string>
     <string name="setting_field_width_percent">Width percent</string>

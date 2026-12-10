@@ -3,6 +3,7 @@ package org.churchpresenter.bibletab
 import kotlinx.coroutines.flow.first
 import org.churchpresenter.bible.Bible
 import org.churchpresenter.core.models.bible.SelectedVerse
+import org.churchpresenter.core.models.bible.VerseNumberSpan
 
 /**
  * What is currently selected, resolved into the verses that go on screen — including the
@@ -30,7 +31,11 @@ private fun BibleViewModel.multiVerseSelection(bookId: Int): List<SelectedVerse>
     val verseList = mutableListOf<SelectedVerse>()
         val sortedIndices = _selectedVerseIndices.sorted()
         val primaryTexts = mutableListOf<String>()
+        // The number each entry carries, so a passage's joins know where to colour it -- see
+        // [labelledPassage]. Blank where the entry is an unnumbered single verse.
+        val primaryLabels = mutableListOf<String>()
         val parallelTexts = _loadedBibles.value.drop(1).map { mutableListOf<String>() }
+        val parallelLabels = _loadedBibles.value.drop(1).map { mutableListOf<String>() }
         val verseNumbers = mutableListOf<Int>()
         var bookName = ""
         val parallelBookNames = MutableList(parallelTexts.size) { "" }
@@ -43,14 +48,20 @@ private fun BibleViewModel.multiVerseSelection(bookId: Int): List<SelectedVerse>
         val numbered = sortedIndices.size > 1
 
         for (idx in sortedIndices) {
-            val vNum = _verses.value.getOrNull(idx)?.let(::verseNumberOf) ?: continue
-            val verse = _verses.value[idx]
-            verseNumbers.add(vNum)
+            val verse = _verses.value.getOrNull(idx) ?: continue
+            val vNum = verseNumberOf(verse) ?: continue
+            // A row may cover several verse numbers at once (a module merges a missing verse into
+            // the row before it, so `14-15. text` stands for 14 and 15). Expand it so the reference
+            // reads `1-17`, not `1-14, 16-17`, and label the row with its full label (`14-15`) so
+            // the projection shows the covered verse too.
+            val label = verse.substringBefore(". ").trim()
+            verseNumbers.addAll(verseNumbersOf(verse))
 
             val primaryText = verseTextOf(verse)
             if (primaryText.isNotEmpty()) {
                 if (bookName.isEmpty()) bookName = _primaryBible.value?.getBookName(bookId) ?: ""
-                primaryTexts.add(if (numbered) "$vNum $primaryText" else primaryText)
+                primaryTexts.add(if (numbered) "$label $primaryText" else primaryText)
+                primaryLabels.add(if (numbered) label else "")
             }
 
             val codeRef = _primaryBible.value?.getCodeReference(bookId, _selectedChapter.value, vNum)
@@ -65,7 +76,8 @@ private fun BibleViewModel.multiVerseSelection(bookId: Int): List<SelectedVerse>
                     parallelBookIds[bibleIndex] = sB
                 }
                 val parallelText = result.verseText
-                parallelTexts[bibleIndex].add(if (numbered) "$vNum $parallelText" else parallelText)
+                parallelTexts[bibleIndex].add(if (numbered) "$label $parallelText" else parallelText)
+                parallelLabels[bibleIndex].add(if (numbered) label else "")
                 }
             }
         }
@@ -73,6 +85,7 @@ private fun BibleViewModel.multiVerseSelection(bookId: Int): List<SelectedVerse>
         val rangeStr = formatVerseRange(verseNumbers)
 
         if (primaryTexts.isNotEmpty()) {
+            val (primaryText, primarySpans) = labelledPassage(primaryTexts, primaryLabels)
             verseList.add(
                 SelectedVerse(
                     translationFileName = _loadedTranslations.value.firstOrNull()?.fileName.orEmpty(),
@@ -81,28 +94,82 @@ private fun BibleViewModel.multiVerseSelection(bookId: Int): List<SelectedVerse>
                     bookName = bookName,
                     chapter = _selectedChapter.value,
                     verseNumber = verseNumbers.first(),
-                    verseText = primaryTexts.joinToString(" "),
+                    verseText = primaryText,
                     verseRange = rangeStr,
-                    bookId = bookId
+                    bookId = bookId,
+                    verseNumberSpans = primarySpans,
                 )
             )
         }
         parallelTexts.forEachIndexed { index, texts ->
-            if (texts.isNotEmpty()) verseList.add(
-                SelectedVerse(
-                    translationFileName = _loadedTranslations.value[index + 1].fileName,
-                    bibleAbbreviation = _loadedBibles.value[index + 1].getBibleAbbreviation(),
-                    bibleName = _loadedBibles.value[index + 1].getBibleTitle(),
-                    bookName = parallelBookNames[index],
-                    chapter = _selectedChapter.value,
-                    verseNumber = verseNumbers.first(),
-                    verseText = texts.joinToString(" "),
-                    verseRange = rangeStr,
-                    bookId = parallelBookIds[index]
+            if (texts.isNotEmpty()) {
+                val (parallelText, parallelSpans) = labelledPassage(texts, parallelLabels[index])
+                verseList.add(
+                    SelectedVerse(
+                        translationFileName = _loadedTranslations.value[index + 1].fileName,
+                        bibleAbbreviation = _loadedBibles.value[index + 1].getBibleAbbreviation(),
+                        bibleName = _loadedBibles.value[index + 1].getBibleTitle(),
+                        bookName = parallelBookNames[index],
+                        chapter = _selectedChapter.value,
+                        verseNumber = verseNumbers.first(),
+                        verseText = parallelText,
+                        verseRange = rangeStr,
+                        bookId = parallelBookIds[index],
+                        verseNumberSpans = parallelSpans,
+                    )
                 )
-            )
+            }
         }
     return verseList
+}
+
+/**
+ * Joins a passage's verse entries -- each already labelled (`"14 In the beginning."`) or bare -- and
+ * records where each leading number lands, so the projection can draw it in its own colour.
+ *
+ * The join is what keeps one verse's text readable against the next. Returning the runs rather than
+ * having the presenter guess is what makes it exact: the presenter has only the finished string, in
+ * which a verse's own text can itself contain a bare number that must not be coloured.
+ */
+private fun labelledPassage(
+    elements: List<String>,
+    labels: List<String>,
+): Pair<String, List<VerseNumberSpan>> {
+    val text = StringBuilder()
+    val spans = mutableListOf<VerseNumberSpan>()
+    elements.forEachIndexed { index, element ->
+        if (index > 0) text.append(' ')
+        val start = text.length
+        val label = labels.getOrNull(index).orEmpty()
+        if (label.isNotBlank()) spans += VerseNumberSpan(start, start + label.length - 1)
+        text.append(element)
+    }
+    return text.toString() to spans
+}
+
+/**
+ * A single stored verse entry that actually covers missing following verse numbers in this chapter
+ * (e.g. verse 14 stored but 15 missing, next is 16) is shown as 14-15.
+ */
+private fun BibleViewModel.mergedVerseRange(verseIndex: Int, verseNumber: Int, chapterVerses: List<String> = _verses.value): String {
+    val nextNumber = chapterVerses.getOrNull(verseIndex + 1)?.let(::verseNumberOf) ?: return ""
+    val lastCovered = nextNumber - 1
+    return if (lastCovered > verseNumber) formatVerseRange((verseNumber..lastCovered).toList()) else ""
+}
+
+/** Verse numbers covered by a chapter entry, expanding a merged entry over a numbering gap. */
+private fun BibleViewModel.coveredVerseNumbers(verseIndex: Int, verseNumber: Int, chapterVerses: List<String> = _verses.value): List<Int> {
+    val nextNumber = chapterVerses.getOrNull(verseIndex + 1)?.let(::verseNumberOf)
+    val lastCovered = if (nextNumber != null && nextNumber > verseNumber + 1) nextNumber - 1 else verseNumber
+    return (verseNumber..lastCovered).toList()
+}
+
+internal fun BibleViewModel.coveredVerseNumbersForCurrentSelection(): List<Int> {
+    if (_verses.value.isEmpty()) return emptyList()
+    val idx = _selectedVerseIndex.value.coerceIn(0, _verses.value.size - 1)
+    val verse = _verses.value.getOrNull(idx) ?: return emptyList()
+    val num = verseNumberOf(verse) ?: return emptyList()
+    return coveredVerseNumbers(idx, num)
 }
 
 /** The single selected verse, with the same verse from every other loaded translation. */
@@ -117,6 +184,7 @@ private fun BibleViewModel.singleVerseSelection(bookId: Int): List<SelectedVerse
 
     val verse = _verses.value[safeIndex]
     val verseNumber = verseNumberOf(verse) ?: 1
+    val verseRange = mergedVerseRange(safeIndex, verseNumber)
 
     val primaryVerseText = verseTextOf(verse)
     val primaryBookName = _primaryBible.value?.getBookName(bookId) ?: ""
@@ -130,6 +198,7 @@ private fun BibleViewModel.singleVerseSelection(bookId: Int): List<SelectedVerse
                 chapter = _selectedChapter.value,
                 verseNumber = verseNumber,
                 verseText = primaryVerseText,
+                verseRange = verseRange,
                 bookId = bookId
             )
         )
@@ -151,6 +220,7 @@ private fun BibleViewModel.singleVerseSelection(bookId: Int): List<SelectedVerse
                 chapter = result.displayChapter,
                 verseNumber = result.displayVerse,
                 verseText = result.verseText,
+                verseRange = verseRange,
                 bookId = secBook
             ))
         }

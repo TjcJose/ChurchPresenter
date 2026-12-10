@@ -188,7 +188,7 @@ internal class BibleTabScope(
                 val rangeStr = viewModel.formatVerseRange(verseNumbers)
                 viewModel.addToHistory(v.bookName, v.chapter, v.verseNumber, v.verseText, rangeStr)
             } else {
-                viewModel.addToHistory(v.bookName, v.chapter, v.verseNumber, v.verseText)
+                viewModel.addToHistory(v.bookName, v.chapter, v.verseNumber, v.verseText, v.verseRange)
             }
         }
 
@@ -207,12 +207,14 @@ internal class BibleTabScope(
                     )
                 }
             } else {
-                verseStatistics.recordVerseDisplay(
-                    primaryVerse.bibleName,
-                    primaryVerse.bookName,
-                    primaryVerse.chapter,
-                    primaryVerse.verseNumber,
-                )
+                for (vNum in viewModel.coveredVerseNumbersForCurrentSelection()) {
+                    verseStatistics.recordVerseDisplay(
+                        primaryVerse.bibleName,
+                        primaryVerse.bookName,
+                        primaryVerse.chapter,
+                        vNum,
+                    )
+                }
             }
         }
 

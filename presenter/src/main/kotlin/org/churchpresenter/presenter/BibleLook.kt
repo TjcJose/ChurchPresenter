@@ -1,4 +1,4 @@
-package org.churchpresenter.presenter
+﻿package org.churchpresenter.presenter
 
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
@@ -43,6 +43,10 @@ internal class BibleLook(
     val showBackground: Boolean,
     val crossfadeEnabled: Boolean,
     val bibleTranslations: List<Int>,
+    val scrollOverride: org.churchpresenter.core.models.bible.BibleScrollOverride = org.churchpresenter.core.models.bible.BibleScrollOverride.AUTO,
+    val onScrollOverrideChange: (org.churchpresenter.core.models.bible.BibleScrollOverride) -> Unit = {},
+    val scrollPhase: org.churchpresenter.core.models.bible.BibleScrollPhase = org.churchpresenter.core.models.bible.BibleScrollPhase.IDLE,
+    val onScrollPhaseChange: (org.churchpresenter.core.models.bible.BibleScrollPhase) -> Unit = {},
 ) {
     val isKey = outputRole == Constants.OUTPUT_ROLE_KEY
     val bs = appSettings.bibleSettings
@@ -133,15 +137,17 @@ internal class BibleStyle(
     val secondaryBibleFontStyle = fonts.secondaryBibleFontStyle
     val secondaryBibleReferenceFontStyle = fonts.secondaryBibleReferenceFontStyle
     val primaryBibleTextColor = colors.primaryBibleTextColor
+    val primaryBibleVerseNumberColor = colors.primaryBibleVerseNumberColor
     val primaryBibleReferenceTextColor = colors.primaryBibleReferenceTextColor
     val secondaryBibleTextColor = colors.secondaryBibleTextColor
+    val secondaryBibleVerseNumberColor = colors.secondaryBibleVerseNumberColor
     val secondaryBibleReferenceTextColor = colors.secondaryBibleReferenceTextColor
     val pTextPainter = painters.pTextPainter
     val pRefPainter = painters.pRefPainter
     val sTextPainter = painters.sTextPainter
     val sRefPainter = painters.sRefPainter
 
-    // Resolve bold/italic/underline/shadow — use lower-third-specific values when applicable
+    // Resolve bold/italic/underline/shadow 鈥?use lower-third-specific values when applicable
     private val pBold = if (isLowerThird) t0.lowerThirdTextBold else t0.textBold
     private val pItalic = if (isLowerThird) t0.lowerThirdTextItalic else t0.textItalic
     private val pUnderline = if (isLowerThird) t0.lowerThirdTextUnderline else t0.textUnderline
@@ -206,9 +212,16 @@ internal class BibleStyle(
     // What actually goes on screen for each of the four elements: the transform applied and the word
     // breaks widened. Named per element so the call sites below stay one line each, and used for the
     // fit measurements too -- an uppercased verse is wider than the one it came from.
-    fun pText(raw: String) = styledDisplayText(raw, pTransform, pLsEm, pWsEm)
+    //
+    // The two text functions take the runs [numberSpans] the passage's leading verse numbers occupy,
+    // so a passage of several verses draws them in [primaryBibleVerseNumberColor] / its secondary
+    // twin. The reference carries no numbers of its own and the measurement uses the same functions,
+    // so a measured line is the line that is drawn.
+    fun pText(raw: String, numberSpans: List<IntRange> = emptyList()) =
+        styledDisplayText(raw, pTransform, pLsEm, pWsEm, numberSpans, primaryBibleVerseNumberColor)
     fun prText(raw: String) = styledDisplayText(raw, prTransform, prLsEm, prWsEm)
-    fun sText(raw: String) = styledDisplayText(raw, sTransform, sLsEm, sWsEm)
+    fun sText(raw: String, numberSpans: List<IntRange> = emptyList()) =
+        styledDisplayText(raw, sTransform, sLsEm, sWsEm, numberSpans, secondaryBibleVerseNumberColor)
     fun srText(raw: String) = styledDisplayText(raw, srTransform, srLsEm, srWsEm)
 
     // Per-element shadow helpers
@@ -335,10 +348,17 @@ internal class BibleFonts(
 /** The first two translations' colours -- white throughout for a key output. */
 internal class BibleColors(
     val primaryBibleTextColor: Color,
+    /** The primary passage's leading verse numbers, or its text's own colour where none is set. */
+    val primaryBibleVerseNumberColor: Color,
     val primaryBibleReferenceTextColor: Color,
     val secondaryBibleTextColor: Color,
+    /** The secondary passage's leading verse numbers, as [primaryBibleVerseNumberColor]. */
+    val secondaryBibleVerseNumberColor: Color,
     val secondaryBibleReferenceTextColor: Color,
 )
+
+/** The character runs [verse]'s leading verse numbers occupy, for the presenter to colour them. */
+internal fun SelectedVerse.numberSpans(): List<IntRange> = verseNumberSpans.map { it.range }
 
 /** One backdrop painter per profile: each holds the last layout its Text reported. */
 internal class BiblePainters(
@@ -380,12 +400,22 @@ internal fun BibleLook.rememberBibleFonts(): BibleFonts {
 
 @Composable
 internal fun BibleLook.rememberBibleColors(isKey: Boolean): BibleColors {
-    // Resolve colors — key mode forces white for a proper key signal
+    // Resolve colors 鈥?key mode forces white for a proper key signal
     val primaryBibleTextColor = remember(
         if (isLowerThird) t0.lowerThirdTextColor else t0.textColor, isKey
     ) {
         if (isKey) Color.White
         else parseHexColor(if (isLowerThird) t0.lowerThirdTextColor else t0.textColor)
+    }
+    val primaryBibleVerseNumberColor = remember(
+        if (isLowerThird) t0.lowerThirdVerseNumberColor else t0.verseNumberColor,
+        if (isLowerThird) t0.lowerThirdTextColor else t0.textColor,
+        isKey,
+    ) {
+        val number = (if (isLowerThird) t0.lowerThirdVerseNumberColor else t0.verseNumberColor)
+            .takeIf { it.isNotBlank() }
+            ?: (if (isLowerThird) t0.lowerThirdTextColor else t0.textColor)
+        if (isKey) Color.White else parseHexColor(number)
     }
     val primaryBibleReferenceTextColor = remember(
         if (isLowerThird) t0.lowerThirdReferenceColor else t0.referenceColor, isKey
@@ -399,6 +429,16 @@ internal fun BibleLook.rememberBibleColors(isKey: Boolean): BibleColors {
         if (isKey) Color.White
         else parseHexColor(if (isLowerThird) t1.lowerThirdTextColor else t1.textColor)
     }
+    val secondaryBibleVerseNumberColor = remember(
+        if (isLowerThird) t1.lowerThirdVerseNumberColor else t1.verseNumberColor,
+        if (isLowerThird) t1.lowerThirdTextColor else t1.textColor,
+        isKey,
+    ) {
+        val number = (if (isLowerThird) t1.lowerThirdVerseNumberColor else t1.verseNumberColor)
+            .takeIf { it.isNotBlank() }
+            ?: (if (isLowerThird) t1.lowerThirdTextColor else t1.textColor)
+        if (isKey) Color.White else parseHexColor(number)
+    }
     val secondaryBibleReferenceTextColor = remember(
         if (isLowerThird) t1.lowerThirdReferenceColor else t1.referenceColor, isKey
     ) {
@@ -407,8 +447,10 @@ internal fun BibleLook.rememberBibleColors(isKey: Boolean): BibleColors {
     }
     return BibleColors(
         primaryBibleTextColor,
+        primaryBibleVerseNumberColor,
         primaryBibleReferenceTextColor,
         secondaryBibleTextColor,
+        secondaryBibleVerseNumberColor,
         secondaryBibleReferenceTextColor,
     )
 }

@@ -1,6 +1,7 @@
 package org.churchpresenter.profiles
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import org.churchpresenter.sharedui.guide.guideTarget
 import org.churchpresenter.sharedui.guide.GuideTargets
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import org.churchpresenter.strings.generated.resources.profile_text_shadow
 import org.churchpresenter.strings.generated.resources.profile_text_size
 import org.churchpresenter.strings.generated.resources.profile_text_size_unit
 import org.churchpresenter.strings.generated.resources.profile_text_style
+import org.churchpresenter.strings.generated.resources.profile_verse_number_color
 import org.churchpresenter.strings.generated.resources.right
 import org.churchpresenter.sharedui.composables.ShadowDetailRow
 import org.churchpresenter.sharedui.composables.TextStyleButtons
@@ -40,6 +42,13 @@ private val LETTER_SPACING_RANGE = -10..30
 private val WORD_SPACING_RANGE = 0..40
 private const val SIZE_STEP = 2
 private val STYLE_BUTTON = 26.dp
+
+/**
+ * A colour row that shows another row's value rather than its own: the Bible's verse-number colour,
+ * while blank, follows the verse's text colour. Readers that count colour fields must skip it, or a
+ * change to the value it mirrors looks like a second field having moved too.
+ */
+internal const val COLOR_FIELD_FOLLOWING_TAG = "color_field_following"
 
 /**
  * The Text group's rows: font, size, auto-fit, colour, style -- outline and highlight among its
@@ -100,6 +109,22 @@ internal fun TextLookRows(
     }
     SettingsRow(Res.string.profile_text_color, paths = paths[TextLookField.COLOR]) {
         RowColor(look.color, { onChange(look.copy(color = it)) })
+    }
+    look.verseNumberColor?.let { number ->
+        SettingsRow(
+            Res.string.profile_verse_number_color,
+            paths = paths[TextLookField.VERSE_NUMBER_COLOR],
+        ) {
+            // A passage of several verses draws each leading number separately, and the picker shows
+            // the verse's own colour until one is chosen -- blank means "follow the text colour".
+            // While blank the row mirrors the text colour rather than storing its own, which the
+            // colour-field tests must not count as a value it holds.
+            RowColor(
+                number.ifBlank { look.color },
+                { onChange(look.copy(verseNumberColor = it)) },
+                if (number.isBlank()) Modifier.testTag(COLOR_FIELD_FOLLOWING_TAG) else Modifier,
+            )
+        }
     }
     SettingsRow(
         Res.string.profile_text_style,

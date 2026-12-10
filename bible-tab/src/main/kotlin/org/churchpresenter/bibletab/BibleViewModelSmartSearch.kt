@@ -173,14 +173,18 @@ internal fun BibleViewModel.navigateToReference(
 
         val verseStart = ref.verseStart
         if (verseStart != null) {
-            val startIdx = chapterVerses.indexOfFirst { it.startsWith("$verseStart. ") }
+            val startIdx = chapterVerses.indexOfFirst { verseNumbersOf(it).contains(verseStart) }
             _selectedVerseIndex.value = if (startIdx >= 0) startIdx else 0
             val verseEnd = ref.verseEnd
             if (verseEnd != null && verseEnd > verseStart) {
                 _selectedVerseIndices.clear()
-                for (v in verseStart..verseEnd) {
-                    val vIdx = chapterVerses.indexOfFirst { it.startsWith("$v. ") }
-                    if (vIdx >= 0) _selectedVerseIndices.add(vIdx)
+                // A stored line may cover several numbers at once (a module merges a missing verse
+                // into the row before it, so `14-15. text` stands for 14 and 15). Match each line by
+                // its covered numbers rather than by a single leading `N. ` so nothing is skipped.
+                chapterVerses.forEachIndexed { vIdx, line ->
+                    if (verseNumbersOf(line).any { it in verseStart..verseEnd }) {
+                        _selectedVerseIndices.add(vIdx)
+                    }
                 }
                 _multiVerseEnabled.value = _selectedVerseIndices.size > 1
             }
@@ -268,7 +272,7 @@ internal fun BibleViewModel.selectSearchResult(result: BibleSearch) {
         val chapterVerses = chapterResult.verses
         _verses.value = chapterVerses
 
-        val verseIndex = chapterVerses.indexOfFirst { it.startsWith("$verse. ") }
+        val verseIndex = chapterVerses.indexOfFirst { verseNumbersOf(it).contains(verse) }
         _selectedVerseIndex.value = if (verseIndex >= 0) verseIndex else 0
         _verseSelectionToken.value++
 

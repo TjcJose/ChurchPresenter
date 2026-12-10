@@ -21,7 +21,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The numeric settings field used by every bounded setting in the app — font sizes, ports,
+ * The numeric settings field used by every bounded setting in the app —font sizes, ports,
  * opacities, margins, timer durations.
  *
  * Its two arrow buttons are the only place the `range` clamp is applied on the way up: they refuse
@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
  * report an out-of-range value. Both paths are exercised here.
  *
  * The layout is asserted as well as the behaviour. The arrow column previously measured to a
- * zero-size rect — the text column carries a `fillMaxWidth()` child and had no `weight`, so in the
+ * zero-size rect —the text column carries a `fillMaxWidth()` child and had no `weight`, so in the
  * `Row` it was measured against the full available width and consumed all of it, leaving nothing for
  * the 20dp arrow column. That made both arrows undeliverable, in a test and in the real UI alike, so
  * `both arrows are laid out at a clickable size` is a regression guard, not a formality.
@@ -52,10 +52,10 @@ class NumberSettingsTextFieldTest {
             }
         }
 
-        val up = onNodeWithContentDescription("Increment").fetchSemanticsNode().size
-        val down = onNodeWithContentDescription("Decrement").fetchSemanticsNode().size
-        assertTrue(up.width > 0 && up.height > 0, "the up arrow must occupy space to be clickable, was $up")
-        assertTrue(down.width > 0 && down.height > 0, "the down arrow must occupy space to be clickable, was $down")
+        val increase = onNodeWithContentDescription("Increase").fetchSemanticsNode().size
+        val decrease = onNodeWithContentDescription("Decrease").fetchSemanticsNode().size
+        assertTrue(increase.width > 0 && increase.height > 0, "the plus button must occupy space to be clickable, was $increase")
+        assertTrue(decrease.width > 0 && decrease.height > 0, "the minus button must occupy space to be clickable, was $decrease")
     }
 
     @Test
@@ -67,7 +67,7 @@ class NumberSettingsTextFieldTest {
             }
         }
 
-        onNodeWithContentDescription("Increment").performClick()
+        onNodeWithContentDescription("Increase").performClick()
 
         assertEquals(9, reported, "clicking up must report the stepped value to the caller")
         assertEquals("9", shownValue(), "the field must show the stepped value")
@@ -82,7 +82,7 @@ class NumberSettingsTextFieldTest {
             }
         }
 
-        onNodeWithContentDescription("Decrement").performClick()
+        onNodeWithContentDescription("Decrease").performClick()
 
         assertEquals(7, reported, "clicking down must report the stepped value to the caller")
         assertEquals("7", shownValue(), "the field must show the stepped value")
@@ -97,7 +97,7 @@ class NumberSettingsTextFieldTest {
             }
         }
 
-        onNodeWithContentDescription("Increment").performClick()
+        onNodeWithContentDescription("Increase").performClick()
 
         assertNull(reported, "a step out of the range must not reach the setting")
         assertEquals("40", shownValue(), "a refused step must leave the shown value alone")
@@ -112,7 +112,7 @@ class NumberSettingsTextFieldTest {
             }
         }
 
-        onNodeWithContentDescription("Decrement").performClick()
+        onNodeWithContentDescription("Decrease").performClick()
 
         assertNull(reported, "a step out of the range must not reach the setting")
         assertEquals("1", shownValue(), "a refused step must leave the shown value alone")
@@ -127,8 +127,8 @@ class NumberSettingsTextFieldTest {
             }
         }
 
-        repeat(3) { onNodeWithContentDescription("Increment").performClick() }
-        onNodeWithContentDescription("Decrement").performClick()
+        repeat(3) { onNodeWithContentDescription("Increase").performClick() }
+        onNodeWithContentDescription("Decrease").performClick()
 
         assertEquals(10, reported, "each click must step from the value the previous one left behind")
         assertEquals("10", shownValue())
@@ -174,19 +174,19 @@ class NumberSettingsTextFieldTest {
 
         onAllNodes(hasSetTextAction())[0].performTextReplacement("")
 
-        // `toIntOrNull() ?: 0` — with 0 inside the range it is a legitimate value and is reported.
+        // `toIntOrNull() ?: 0` —with 0 inside the range it is a legitimate value and is reported.
         assertEquals(0, reported, "an emptied field must resolve to 0, not throw")
         assertEquals("0", shownValue())
     }
 
     @Test
-    fun `the label is shown uppercased above the value`() = runComposeUiTest {
+    fun `the label is drawn as a caption above the field`() = runComposeUiTest {
         setContent {
             MaterialTheme {
                 NumberSettingsTextField(label = "Font size", initialText = 8, range = 1..40, onValueChange = { })
             }
         }
 
-        onNodeWithText("FONT SIZE").assertExists("the label names which setting the number belongs to")
+        onNodeWithText("FONT SIZE").assertExists()
     }
 }

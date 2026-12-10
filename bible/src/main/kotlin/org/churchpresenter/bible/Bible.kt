@@ -410,10 +410,12 @@ class Bible {
         val verses = chapterIndex[chapterKey(book, chapter)] ?: emptyList()
 
         var verseOld = 0
-        for (bv in verses) {
+        for (i in verses.indices) {
+            val bv = verses[i]
             val verse = bv.verseNumber
             val verseText: String
             val id: String
+            val label = mergedVerseLabel(verse, verses, i)
             if (verse == verseOld) {
                 verseText = "${verseList.last().substringAfter(". ")} ${bv.verseText}".trim()
                 id = "${previewIds.last()},${bv.verseId}"
@@ -423,12 +425,22 @@ class Bible {
                 verseText = bv.verseText
                 id = bv.verseId
             }
-            verseList.add("$verse. $verseText")
+            verseList.add("$label. $verseText")
             previewIds.add(id)
             verseOld = verse
         }
 
         return ChapterResult(previewIds = previewIds.toList(), verses = verseList.toList())
+    }
+
+    /**
+     * A stored verse that covers a numbering gap in the chapter (e.g. 14 exists, 15 is missing, next is 16)
+     * is labeled as `14-15` so the Bible list shows the real covered range.
+     */
+    private fun mergedVerseLabel(verse: Int, verses: List<BibleVerse>, index: Int): String {
+        val next = verses.getOrNull(index + 1)?.verseNumber
+        val lastCovered = if (next != null && next > verse + 1) next - 1 else verse
+        return if (lastCovered > verse) "$verse-$lastCovered" else verse.toString()
     }
 
     fun searchBible(allWords: Boolean, searchExp: Regex): List<BibleSearch> {

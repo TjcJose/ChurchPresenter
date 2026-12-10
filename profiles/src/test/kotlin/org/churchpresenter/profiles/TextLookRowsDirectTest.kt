@@ -29,6 +29,7 @@ class TextLookRowsDirectTest {
 
     private val look = TextLook(
         fontType = "Arial", fontSize = 48, autoFit = true, color = "#ffffff", chordColor = "#ffcc00",
+        verseNumberColor = "#00aa00",
         bold = false, italic = false, underline = false, strikethrough = false,
         alignment = Constants.CENTER, transform = "none", letterSpacing = 0, wordSpacing = 0,
         outline = TextOutline(), backdrop = TextBackdrop(), shadow = true, shadowColor = "#000000",

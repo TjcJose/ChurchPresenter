@@ -1,6 +1,8 @@
-package org.churchpresenter.liveoutput
+﻿package org.churchpresenter.liveoutput
 
 import org.churchpresenter.bibletab.BibleOutput
+import org.churchpresenter.core.models.bible.BibleScrollOverride
+import org.churchpresenter.core.models.bible.BibleScrollPhase
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import org.churchpresenter.core.models.bible.SelectedVerse
@@ -28,6 +30,12 @@ interface LiveBible : BibleOutput {
     /** Hold mode: while on, a verse chosen is staged and not sent to the outputs. */
     override val bibleHold: State<Boolean>
 
+    /** Auto-scroll override for the currently displayed Bible range. */
+    override val bibleScrollOverride: State<BibleScrollOverride>
+
+    /** What the range auto-scroll is doing right now, reported by the renderer. */
+    override val bibleScrollPhase: State<BibleScrollPhase>
+
     fun setSelectedVerse(verse: SelectedVerse)
     fun setSelectedVerses(verses: List<SelectedVerse>)
     fun setDisplayedVerses(verses: List<SelectedVerse>)
@@ -36,6 +44,7 @@ interface LiveBible : BibleOutput {
     fun setPreviousDisplayedVerses(verses: List<SelectedVerse>)
     fun setPreviousBibleAlpha(alpha: Float)
     override fun setBibleHold(hold: Boolean)
+    override fun setBibleScrollOverride(override: BibleScrollOverride)
 }
 
 internal class LiveBibleState(private val context: PresenterContext) : LiveBible {
@@ -64,6 +73,12 @@ internal class LiveBibleState(private val context: PresenterContext) : LiveBible
     private val _bibleHold = mutableStateOf(false)
     override val bibleHold: State<Boolean> = _bibleHold
 
+    private val _bibleScrollOverride = mutableStateOf(BibleScrollOverride.AUTO)
+    override val bibleScrollOverride: State<BibleScrollOverride> = _bibleScrollOverride
+
+    private val _bibleScrollPhase = mutableStateOf(BibleScrollPhase.IDLE)
+    override val bibleScrollPhase: State<BibleScrollPhase> = _bibleScrollPhase
+
     override fun setSelectedVerse(verse: SelectedVerse) {
         _selectedVerse.value = verse
         context.notify(Presenting.BIBLE)
@@ -78,7 +93,12 @@ internal class LiveBibleState(private val context: PresenterContext) : LiveBible
     }
 
     override fun setDisplayedVerses(verses: List<SelectedVerse>) {
+        val changed = _displayedVerses.value != verses
         _displayedVerses.value = verses
+        if (changed) {
+            _bibleScrollOverride.value = BibleScrollOverride.AUTO
+            _bibleScrollPhase.value = BibleScrollPhase.IDLE
+        }
     }
 
     override fun setNextVerses(verses: List<SelectedVerse>) {
@@ -99,6 +119,14 @@ internal class LiveBibleState(private val context: PresenterContext) : LiveBible
 
     override fun setBibleHold(hold: Boolean) {
         _bibleHold.value = hold
+    }
+
+    override fun setBibleScrollOverride(override: BibleScrollOverride) {
+        _bibleScrollOverride.value = override
+    }
+
+    override fun setBibleScrollPhase(phase: BibleScrollPhase) {
+        _bibleScrollPhase.value = phase
     }
 
     /** Puts back what a snapshot held, without reporting it -- see [PresenterManager.restoreLiveState]. */

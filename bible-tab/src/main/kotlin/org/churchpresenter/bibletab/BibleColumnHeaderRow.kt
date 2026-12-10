@@ -18,7 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,19 +55,36 @@ import org.churchpresenter.strings.generated.resources.hold_live_modifier_hint
 import org.churchpresenter.icons.generated.resources.ic_link
 import org.churchpresenter.icons.generated.resources.ic_pause
 import org.churchpresenter.icons.generated.resources.ic_swap
+import org.churchpresenter.icons.generated.resources.ic_arrow_up_double
 import org.churchpresenter.strings.generated.resources.stt_connect
 import org.churchpresenter.strings.generated.resources.stt_disconnect
 import org.churchpresenter.strings.generated.resources.swap_bibles_hint
 import org.churchpresenter.strings.generated.resources.verse
+import org.churchpresenter.strings.generated.resources.bible_scroll_start
+import org.churchpresenter.strings.generated.resources.bible_scroll_pause
+import org.churchpresenter.strings.generated.resources.bible_scroll_resume
+import org.churchpresenter.strings.generated.resources.bible_scroll_top
+import org.churchpresenter.strings.generated.resources.bible_scroll_up
+import org.churchpresenter.strings.generated.resources.bible_scroll_down
+import org.churchpresenter.strings.generated.resources.bible_scroll_enable
+import org.churchpresenter.strings.generated.resources.bible_scroll_disable
+import org.churchpresenter.strings.generated.resources.bible_scroll_delay
+import org.churchpresenter.strings.generated.resources.bible_scroll_speed
+import org.churchpresenter.strings.generated.resources.bible_scroll_seconds_suffix
+import org.churchpresenter.strings.generated.resources.bible_scroll_per_screen_suffix
+import org.churchpresenter.core.models.bible.BibleScrollPhase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.churchpresenter.sharedui.composables.ActionIconButton
 import org.churchpresenter.sharedui.composables.AddToScheduleButton
 import org.churchpresenter.sharedui.composables.GoLiveButton
+import org.churchpresenter.sharedui.composables.NumberSettingsTextField
 import org.churchpresenter.bible.bibleDisplayNames
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.churchpresenter.theme.components.RaisedFilterChip
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
 
 /** The narrowest the "Left off" note gets before the buttons wrap below it. */
 private val LEFT_OFF_MIN_WIDTH = 220.dp
@@ -87,6 +110,18 @@ internal fun BibleVerseHeader(
     onGoLive: () -> Unit,
     showLabel: Boolean = true,
     leftOff: BibleLeftOffNote? = null,
+    scrollAvailable: Boolean = false,
+    scrollEnabled: Boolean = true,
+    scrollPhase: BibleScrollPhase = BibleScrollPhase.IDLE,
+    scrollDelaySeconds: Int = 15,
+    scrollSpeedSecondsPerScreen: Int = 25,
+    onScrollEnabledToggle: () -> Unit = {},
+    onScrollToggle: () -> Unit = {},
+    onScrollTop: () -> Unit = {},
+    onScrollUp: () -> Unit = {},
+    onScrollDown: () -> Unit = {},
+    onScrollDelayChange: (Int) -> Unit = {},
+    onScrollSpeedChange: (Int) -> Unit = {},
 ) {
     val holdLiveStr = stringResource(Res.string.hold_live)
     val verseSelectionHint = stringResource(Res.string.bible_verse_selection_hint)
@@ -170,11 +205,137 @@ internal fun BibleVerseHeader(
             modifier = Modifier.guideTarget(GuideTargets.BIBLE_ADD_TO_SCHEDULE),
         )
 
+        if (scrollAvailable) {
+            BibleScrollControls(
+                enabled = scrollEnabled,
+                phase = scrollPhase,
+                delaySeconds = scrollDelaySeconds,
+                speedSecondsPerScreen = scrollSpeedSecondsPerScreen,
+                onEnabledToggle = onScrollEnabledToggle,
+                onToggle = onScrollToggle,
+                onTop = onScrollTop,
+                onUp = onScrollUp,
+                onDown = onScrollDown,
+                onDelayChange = onScrollDelayChange,
+                onSpeedChange = onScrollSpeedChange,
+            )
+        }
+
         GoLiveButton(
             onClick = onGoLive,
             tooltipText = goLiveStr,
             showsShortcut = true,
         )
+    }
+}
+
+/**
+ * Scroll controls for a projected Bible range: icon-only auto-scroll on/off toggle (tooltip on
+ * hover), play/pause, manual up/down nudge buttons, back-to-top, and delay/speed settings.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BibleScrollControls(
+    enabled: Boolean,
+    phase: BibleScrollPhase,
+    delaySeconds: Int,
+    speedSecondsPerScreen: Int,
+    onEnabledToggle: () -> Unit,
+    onToggle: () -> Unit,
+    onTop: () -> Unit,
+    onUp: () -> Unit,
+    onDown: () -> Unit,
+    onDelayChange: (Int) -> Unit,
+    onSpeedChange: (Int) -> Unit,
+) {
+    val (label, icon) = when (phase) {
+        BibleScrollPhase.SCROLLING -> stringResource(Res.string.bible_scroll_pause) to Icons.Filled.Pause
+        BibleScrollPhase.PAUSED -> stringResource(Res.string.bible_scroll_resume) to Icons.Filled.PlayArrow
+        else -> stringResource(Res.string.bible_scroll_start) to Icons.Filled.PlayArrow
+    }
+    val topLabel = stringResource(Res.string.bible_scroll_top)
+    val upLabel = stringResource(Res.string.bible_scroll_up)
+    val downLabel = stringResource(Res.string.bible_scroll_down)
+    val enabledLabel = if (enabled) stringResource(Res.string.bible_scroll_disable) else stringResource(Res.string.bible_scroll_enable)
+    val delayLabel = stringResource(Res.string.bible_scroll_delay)
+    val speedLabel = stringResource(Res.string.bible_scroll_speed)
+    val secondsSuffix = stringResource(Res.string.bible_scroll_seconds_suffix)
+    val perScreenSuffix = stringResource(Res.string.bible_scroll_per_screen_suffix)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        ActionIconButton(
+            onClick = onEnabledToggle,
+            tooltipText = enabledLabel,
+            icon = if (enabled) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+            containerColor = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ActionIconButton(
+            onClick = onToggle,
+            tooltipText = label,
+            icon = icon,
+            containerColor = if (phase == BibleScrollPhase.SCROLLING || phase == BibleScrollPhase.PAUSED) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
+            contentColor = if (phase == BibleScrollPhase.SCROLLING || phase == BibleScrollPhase.PAUSED) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+        ActionIconButton(
+            onClick = onUp,
+            tooltipText = upLabel,
+            icon = Icons.Filled.KeyboardArrowUp,
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ActionIconButton(
+            onClick = onDown,
+            tooltipText = downLabel,
+            icon = Icons.Filled.KeyboardArrowDown,
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ActionIconButton(
+            onClick = onTop,
+            tooltipText = topLabel,
+            painter = painterResource(IconRes.drawable.ic_arrow_up_double),
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TooltipArea(
+            tooltip = { HeaderTooltip("$delayLabel $secondsSuffix") },
+            tooltipPlacement = TooltipPlacement.ComponentRect(
+                anchor = Alignment.BottomCenter,
+                offset = DpOffset(0.dp, 4.dp)
+            ),
+        ) {
+            NumberSettingsTextField(
+                initialText = delaySeconds,
+                range = 0..120,
+                modifier = Modifier.widthIn(min = 84.dp).width(IntrinsicSize.Max),
+                onValueChange = onDelayChange,
+            )
+        }
+        TooltipArea(
+            tooltip = { HeaderTooltip("$speedLabel $perScreenSuffix") },
+            tooltipPlacement = TooltipPlacement.ComponentRect(
+                anchor = Alignment.BottomCenter,
+                offset = DpOffset(0.dp, 4.dp)
+            ),
+        ) {
+            NumberSettingsTextField(
+                initialText = speedSecondsPerScreen,
+                range = 5..120,
+                modifier = Modifier.widthIn(min = 84.dp).width(IntrinsicSize.Max),
+                onValueChange = onSpeedChange,
+            )
+        }
     }
 }
 

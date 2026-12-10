@@ -74,26 +74,49 @@ fun spacingEm(spacing: Int, fontSize: Int): Float =
  * `letterSpacing` *replaces* the style's rather than adding to it, which is why [letterSpacingEm]
  * has to be passed in here too rather than left to the `TextStyle` alone.
  *
- * With no word spacing asked for there is nothing to annotate, and the plain string is returned.
+ * [spans] are character runs of [raw] (a Bible passage's leading verse numbers) drawn in [spanColor]
+ * instead of the paragraph's colour. They are measured against [transform] -- which can change a
+ * run's length (`ß` → `SS`) -- so a run that lands where casing moved the letters is dropped rather
+ * than coloured in the wrong place.
+ *
+ * With no word spacing asked for and no runs to colour there is nothing to annotate, and the plain
+ * string is returned.
  */
 fun styledDisplayText(
     raw: String,
     transform: String,
     letterSpacingEm: Float,
     wordSpacingEm: Float,
+    spans: List<IntRange> = emptyList(),
+    spanColor: Color? = null,
 ): AnnotatedString {
     val text = applyTextTransform(raw, transform)
-    if (wordSpacingEm == 0f) return AnnotatedString(text)
-    val spaceTracking = letterSpacingEm + wordSpacingEm
-    return buildAnnotatedString {
-        append(text)
-        var index = 0
-        while (index < text.length) {
-            if (text[index] == ' ') {
-                addStyle(SpanStyle(letterSpacing = spaceTracking.em), index, index + 1)
+    // A run is measured against the transform so it lands on the right letters whether or not the
+    // casing changed the text's length. No colour means nothing to do, but the measurement is cheap.
+    val spanStyles = if (spanColor == null) emptyList() else spans.mapNotNull { span ->
+        val start = applyTextTransform(raw.take(span.first), transform).length
+        val end = applyTextTransform(raw.take(span.last + 1), transform).length
+        if (end > start) SpanStyle(color = spanColor) to (start until end) else null
+    }
+    val base = if (wordSpacingEm == 0f) {
+        if (spanStyles.isEmpty()) return AnnotatedString(text)
+        buildAnnotatedString { append(text) }
+    } else {
+        val spaceTracking = letterSpacingEm + wordSpacingEm
+        buildAnnotatedString {
+            append(text)
+            var index = 0
+            while (index < text.length) {
+                if (text[index] == ' ') {
+                    addStyle(SpanStyle(letterSpacing = spaceTracking.em), index, index + 1)
+                }
+                index++
             }
-            index++
         }
+    }
+    return if (spanStyles.isEmpty()) base else buildAnnotatedString {
+        append(base)
+        spanStyles.forEach { (style, range) -> addStyle(style, range.first, range.last + 1) }
     }
 }
 

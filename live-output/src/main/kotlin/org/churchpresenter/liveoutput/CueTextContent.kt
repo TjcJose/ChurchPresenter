@@ -1,4 +1,4 @@
-package org.churchpresenter.liveoutput
+﻿package org.churchpresenter.liveoutput
 
 import org.churchpresenter.presenter.BiblePresenter
 import org.churchpresenter.presenter.SongPresenter
@@ -42,6 +42,9 @@ internal fun BibleCue(surface: OutputSurface) {
         crossfadeEnabled = appSettings.bibleSettings.crossfade,
         bibleTranslations = profile.bibleTranslations,
         drawsBackground = false,
+        scrollOverride = presenterManager.bibleScrollOverride.value,
+        onScrollOverrideChange = presenterManager::setBibleScrollOverride,
+        onScrollPhaseChange = presenterManager::setBibleScrollPhase,
     )
 }
 

@@ -207,6 +207,26 @@ class BibleViewModelInitialsTest {
     }
 
     @Test
+    fun `a space-separated verse range resolves like its colon form`() {
+        assertEquals(SmartReference(2, 3, 1, 17), vm.parseReference("lwj3 1 17"))
+    }
+
+    @Test
+    fun `a space-separated single verse resolves to that verse`() {
+        assertEquals(SmartReference(2, 3, 1, null), vm.parseReference("lwj3 1"))
+    }
+
+    @Test
+    fun `a space-separated full-name reference resolves to its range`() {
+        assertEquals(SmartReference(2, 3, 1, 17), vm.parseReference("利未记3 1 17"))
+    }
+
+    @Test
+    fun `the full-name and initials space-separated forms parse identically`() {
+        assertEquals(vm.parseReference("利未记3 1 17"), vm.parseReference("lwj3 1 17"))
+    }
+
+    @Test
     fun `typing a verse range separator locates the start verse instead of searching`() {
         vm.onSmartQueryChanged("lwj2:2-")
         assertEquals(2, vm.selectedBookIndex.value, "利未记")

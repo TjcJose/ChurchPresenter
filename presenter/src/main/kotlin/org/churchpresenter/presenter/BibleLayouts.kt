@@ -135,7 +135,8 @@ internal fun BoxWithConstraintsScope.BibleFullScreenStack(
         // No full-size gate in front of the search: its own opening probe is that same
         // measurement and returns 1f when it fits, so gating here measured every
         // translation twice over.
-        val fitScale = rememberFitScale(
+        // Auto-scroll mode keeps the configured font size and scrolls overflow instead of shrinking.
+        val fitScale = if (bs.autoScrollBibleRange && !isLowerThird) 1f else rememberFitScale(
             visible, bs, isLowerThird, scaleFactor, density, textMeasurer, constraints.maxWidth, constraints.maxHeight,
         ) { scale -> everyBlockFits(scale) }
         val dividerColor = if (isKey) Color.White else Color.White.copy(alpha = BIBLE_DIVIDER_ALPHA)
@@ -147,9 +148,16 @@ internal fun BoxWithConstraintsScope.BibleFullScreenStack(
         // short of a full one pads with weighted spacers so its cells keep the
         // column width the rows above them set.
         val rowsOfVisible = visible.chunked(gridCols)
-        Column(modifier = Modifier.fillMaxSize()) {
+        // Auto-scroll mode must let the stack grow past the viewport so the scroll box can move it.
+        val autoScroll = bs.autoScrollBibleRange && !isLowerThird
+        Column(
+            modifier = if (autoScroll) Modifier.fillMaxWidth().wrapContentHeight(unbounded = true) else Modifier.fillMaxSize(),
+        ) {
             rowsOfVisible.forEachIndexed { rowIndex, rowItems ->
-                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                Row(
+                    modifier = if (autoScroll) Modifier.fillMaxWidth().wrapContentHeight(unbounded = true)
+                    else Modifier.weight(1f).fillMaxWidth(),
+                ) {
                     // Every column position is laid out, filled or not, and the
                     // separators between them are laid out either way -- so a row
                     // that does not fill the grid still lines its cells up with the
@@ -159,7 +167,8 @@ internal fun BoxWithConstraintsScope.BibleFullScreenStack(
                     for (colIndex in 0 until gridCols) {
                         val cell = rowItems.getOrNull(colIndex)
                         Box(
-                            modifier = Modifier.weight(1f).fillMaxHeight().clipToBounds()
+                            modifier = (if (autoScroll) Modifier.weight(1f).wrapContentHeight(unbounded = true)
+                            else Modifier.weight(1f).fillMaxHeight()).clipToBounds()
                                 // The cell clips what is moved out of it; a preview
                                 // keeps a dragged reference inside it.
                                 .then(
@@ -344,7 +353,7 @@ internal fun BoxWithConstraintsScope.BibleBandSplit(slide: BibleSlide, sec: Sele
                 textAlign = primaryBibleHorizontalAlignment,
                 fontFamily = primaryBibleFontStyle,
                 fontSize = matchedBibleSize,
-                text = pText(primary.verseText),
+                text = pText(primary.verseText, primary.numberSpans()),
                 color = primaryBibleTextColor,
                 style = primaryBibleTextStyleScaled,
                 onTextLayout = pTextPainter::onTextLayout,
@@ -378,7 +387,7 @@ internal fun BoxWithConstraintsScope.BibleBandSplit(slide: BibleSlide, sec: Sele
                 textAlign = secondaryBibleHorizontalAlignment,
                 fontFamily = secondaryBibleFontStyle,
                 fontSize = matchedBibleSize,
-                text = sText(sec.verseText),
+                text = sText(sec.verseText, sec.numberSpans()),
                 color = secondaryBibleTextColor,
                 style = secondaryBibleTextStyleScaled,
                 onTextLayout = sTextPainter::onTextLayout,
@@ -424,7 +433,7 @@ private fun BibleSlide.bandSplitFit(constraints: Constraints, sec: SelectedVerse
         constraints = halfConstraint,
     ).size.height
     val initialPH = textMeasurer.measure(
-        pText(primary.verseText),
+        pText(primary.verseText, primary.numberSpans()),
         primaryBibleTextStyle.copy(
             fontFamily = primaryBibleFontStyle,
             fontSize = scaledPrimaryBibleSize,
@@ -432,7 +441,7 @@ private fun BibleSlide.bandSplitFit(constraints: Constraints, sec: SelectedVerse
         constraints = halfConstraint,
     ).size.height
     val initialSH = textMeasurer.measure(
-        sText(sec.verseText),
+        sText(sec.verseText, sec.numberSpans()),
         secondaryBibleTextStyle.copy(
             fontFamily = secondaryBibleFontStyle,
             fontSize = scaledSecondaryBibleSize,
@@ -465,7 +474,7 @@ private fun BibleSlide.bandSplitFit(constraints: Constraints, sec: SelectedVerse
                 constraints = halfConstraint,
             ).size.height
             val pH = textMeasurer.measure(
-                pText(primary.verseText),
+                pText(primary.verseText, primary.numberSpans()),
                 primaryBibleTextStyle.copy(
                     fontFamily = primaryBibleFontStyle,
                     fontSize = scaledPrimaryBibleSize * scale,
@@ -473,7 +482,7 @@ private fun BibleSlide.bandSplitFit(constraints: Constraints, sec: SelectedVerse
                 constraints = halfConstraint,
             ).size.height
             val sH = textMeasurer.measure(
-                sText(sec.verseText),
+                sText(sec.verseText, sec.numberSpans()),
                 secondaryBibleTextStyle.copy(
                     fontFamily = secondaryBibleFontStyle,
                     fontSize = scaledSecondaryBibleSize * scale,
@@ -541,7 +550,7 @@ internal fun BoxWithConstraintsScope.BibleBandStack(slide: BibleSlide) {
                 textAlign = primaryBibleHorizontalAlignment,
                 fontFamily = primaryBibleFontStyle,
                 fontSize = matchedFittedSize,
-                text = pText(primary.verseText),
+                text = pText(primary.verseText, primary.numberSpans()),
                 color = primaryBibleTextColor,
                 style = primaryBibleTextStyleScaled,
                 onTextLayout = pTextPainter::onTextLayout,
@@ -605,7 +614,7 @@ private fun BibleSlide.bandStackFit(constraints: Constraints): BandFit {
             constraints = widthConstraint,
         ).size.height
         val pH = textMeasurer.measure(
-            pText(primary.verseText),
+            pText(primary.verseText, primary.numberSpans()),
             primaryBibleTextStyle.copy(
                 fontFamily = primaryBibleFontStyle,
                 fontSize = scaledPrimaryBibleSize * scale,
@@ -624,7 +633,7 @@ private fun BibleSlide.bandStackFit(constraints: Constraints): BandFit {
         } else 0
         val sH = if (showSecondary) {
             textMeasurer.measure(
-                sText(secondary?.verseText.orEmpty()),
+                sText(secondary?.verseText.orEmpty(), secondary?.numberSpans().orEmpty()),
                 secondaryBibleTextStyle.copy(
                     fontFamily = secondaryBibleFontStyle,
                     fontSize = scaledSecondaryBibleSize * scale,
@@ -709,7 +718,7 @@ private fun BibleSlide.bandStackSecondaryElements(
             textAlign = secondaryBibleHorizontalAlignment,
             fontFamily = secondaryBibleFontStyle,
             fontSize = matchedFittedSize,
-            text = sText(secondary?.verseText.orEmpty()),
+            text = sText(secondary?.verseText.orEmpty(), secondary?.numberSpans().orEmpty()),
             color = secondaryBibleTextColor,
             style = secondaryBibleTextStyleScaled,
             onTextLayout = sTextPainter::onTextLayout,

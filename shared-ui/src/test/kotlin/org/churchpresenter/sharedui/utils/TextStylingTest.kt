@@ -1,5 +1,6 @@
 package org.churchpresenter.sharedui.utils
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.em
@@ -125,5 +126,68 @@ class TextStylingTest {
 
         assertEquals("A B", text.text)
         assertEquals(listOf(1 to 2), text.spanStyles.map { it.start to it.end })
+    }
+
+    @Test
+    fun `a passage's number runs are coloured over the verse text`() {
+        val passage = "14 In the beginning 15 And the word"
+        val text = styledDisplayText(
+            passage,
+            Constants.TEXT_TRANSFORM_NONE,
+            letterSpacingEm = 0f,
+            wordSpacingEm = 0f,
+            spans = listOf(0..1, 22..23),
+            spanColor = Color.Red,
+        )
+
+        assertEquals(passage, text.text)
+        assertEquals(listOf(0 to 2, 22 to 24), text.spanStyles.map { it.start to it.end })
+        assertEquals(SpanStyle(color = Color.Red), text.spanStyles.first().item)
+    }
+
+    @Test
+    fun `a number run is measured against the transform`() {
+        // `ß` uppercases to `SS`, which moves the run two letters later than it sat in the raw text.
+        val text = styledDisplayText(
+            "ß 14 word",
+            Constants.TEXT_TRANSFORM_UPPERCASE,
+            letterSpacingEm = 0f,
+            wordSpacingEm = 0f,
+            spans = listOf(2..3),
+            spanColor = Color.Blue,
+        )
+
+        assertEquals("SS 14 WORD", text.text)
+        assertEquals(listOf(3 to 5), text.spanStyles.map { it.start to it.end })
+    }
+
+    @Test
+    fun `no span colour draws no number style`() {
+        val text = styledDisplayText(
+            "14 word",
+            Constants.TEXT_TRANSFORM_NONE,
+            letterSpacingEm = 0f,
+            wordSpacingEm = 0f,
+            spans = listOf(0..1),
+            spanColor = null,
+        )
+
+        assertTrue(text.spanStyles.isEmpty())
+    }
+
+    @Test
+    fun `a run the transform moved off the end is dropped rather than coloured wrong`() {
+        // The raw `ß` (one char) becomes `SS`; the run that follows would land past the real end.
+        val text = styledDisplayText(
+            "ß 14",
+            Constants.TEXT_TRANSFORM_UPPERCASE,
+            letterSpacingEm = 0f,
+            wordSpacingEm = 0f,
+            spans = listOf(2..3),
+            spanColor = Color.Green,
+        )
+
+        assertEquals("SS 14", text.text)
+        assertEquals(listOf(3 to 5), text.spanStyles.map { it.start to it.end })
     }
 }
