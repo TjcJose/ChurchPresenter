@@ -45,6 +45,10 @@ internal fun PictureCue(surface: OutputSurface) {
         slideOffset = presenterManager.pictureSlideOffset.value,
         animationType = presenterManager.animationType.value,
         contentScale = surface.appSettings.pictureSettings.scaleMode.contentScale,
+        // The output's background layer (the Default card, drawn by PresenterScreen) is behind this
+        // cue, so a picture's transparent pixels -- a PNG hymn sheet -- show it rather than a black
+        // box painted here. The picture never draws its own backdrop on an output.
+        drawsBackdrop = false,
     )
 }
 

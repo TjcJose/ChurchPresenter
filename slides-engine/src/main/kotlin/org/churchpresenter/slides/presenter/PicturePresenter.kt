@@ -55,10 +55,22 @@ fun PicturePresenter(
     outputRole: String = Constants.OUTPUT_ROLE_NORMAL,
     /** How each picture meets the output -- `PictureSettings.scaleMode`, through `contentScale`. */
     contentScale: ContentScale = ContentScale.Fit,
+    /**
+     * Whether this picture paints its own opaque black box. The projection path draws a Default
+     * card on the background layer beneath the content (see `PresenterScreen`), so a picture with
+     * transparent pixels — a PNG hymn sheet — should let that card show through; this is off there.
+     * Standalone uses (a picture alone on a window) keep the black, which is the colour a letterboxed
+     * `ContentScale.Fit` picture sits on.
+     */
+    drawsBackdrop: Boolean = true,
 ) {
     val isKey = outputRole == Constants.OUTPUT_ROLE_KEY
     val windowInfo = LocalWindowInfo.current
     val screenWidthPx = windowInfo.containerSize.width.toFloat().takeIf { it > 0 } ?: 1920f
+
+    // The picture's own box: opaque black when it owns the backdrop, otherwise transparent so the
+    // output's background layer (the Default card) shows through the picture's transparent pixels.
+    val boxBackdrop = if (drawsBackdrop) Modifier.background(Color.Black) else Modifier
 
     when {
         // Key mode: always solid white at the appropriate alpha
@@ -75,7 +87,7 @@ fun PicturePresenter(
         // pair composited to ~75% brightness at the midpoint, so every change read as a dip.
         animationType == AnimationType.CROSSFADE && previousImagePath != null -> {
             Box(
-                modifier = modifier.fillMaxSize().background(Color.Black).clipToBounds(),
+                modifier = modifier.fillMaxSize().then(boxBackdrop).clipToBounds(),
                 contentAlignment = Alignment.Center
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -90,7 +102,7 @@ fun PicturePresenter(
         // Slide Left: new image slides in from the right, old slides out to the left
         animationType == AnimationType.SLIDE_LEFT && previousImagePath != null -> {
             Box(
-                modifier = modifier.fillMaxSize().background(Color.Black).clipToBounds(),
+                modifier = modifier.fillMaxSize().then(boxBackdrop).clipToBounds(),
                 contentAlignment = Alignment.Center
             ) {
                 Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationX = -slideOffset * screenWidthPx }) {
@@ -108,7 +120,7 @@ fun PicturePresenter(
         // Slide Right: new image slides in from the left, old slides out to the right
         animationType == AnimationType.SLIDE_RIGHT && previousImagePath != null -> {
             Box(
-                modifier = modifier.fillMaxSize().background(Color.Black).clipToBounds(),
+                modifier = modifier.fillMaxSize().then(boxBackdrop).clipToBounds(),
                 contentAlignment = Alignment.Center
             ) {
                 Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationX = slideOffset * screenWidthPx }) {
@@ -128,7 +140,7 @@ fun PicturePresenter(
             Box(
                 modifier = modifier
                     .fillMaxSize()
-                    .background(Color.Black)
+                    .then(boxBackdrop)
                     .alpha(transitionAlpha),
                 contentAlignment = Alignment.Center
             ) {
@@ -160,18 +172,22 @@ private fun ImageContent(currentImagePath: String?, contentScale: ContentScale) 
                 contentScale = contentScale,
                 colorFilter = null
             )
-            LoadedPicture.Failed -> Text(
-                text = stringResource(Res.string.failed_to_load_image),
+            LoadedPicture.Failed -> Box(Modifier.background(Color.Black)) {
+                Text(
+                    text = stringResource(Res.string.failed_to_load_image),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.White
+                )
+            }
+        }
+    } else {
+        Box(Modifier.background(Color.Black)) {
+            Text(
+                text = stringResource(Res.string.no_images),
                 style = MaterialTheme.typography.headlineMedium,
                 color = Color.White
             )
         }
-    } else {
-        Text(
-            text = stringResource(Res.string.no_images),
-            style = MaterialTheme.typography.headlineMedium,
-            color = Color.White
-        )
     }
 }
 

@@ -218,4 +218,78 @@ class PersistentBackgroundTest {
         waitForIdle()
         assertColour(Color(0xFFFBFBFA), corner(), "the songs background behind the live song")
     }
+
+    /**
+     * A transparent PNG on a *window* output, through the real window path ([PresenterModeContent]
+     * nested in [PresenterScreen]): the Default card is what shows behind a picture, and the picture
+     * must not paint its own black box over it.
+     */
+    @Test
+    fun `a transparent picture shows the default card behind it on a window output`() {
+        assertColour(
+            Color.Black, windowPictureCorner("#000000"),
+            "the black default card behind a transparent picture",
+        )
+        assertColour(
+            Color.White, windowPictureCorner("#FFFFFF"),
+            "the white default card behind a transparent picture",
+        )
+    }
+
+    /**
+     * The corner of a window output drawing a transparent PNG picture, with the Default card set to
+     * [defaultColor]. The picture must not paint its own opaque black box over the card, or a white
+     * card would read as black.
+     */
+    private fun windowPictureCorner(defaultColor: String): Color {
+        val settings = AppSettings(
+            backgroundSettings = BackgroundSettings(
+                songBackground = BackgroundConfig(
+                    backgroundType = Constants.BACKGROUND_COLOR, backgroundColor = "#FBFBFA",
+                ),
+                defaultBackgroundType = Constants.BACKGROUND_COLOR,
+                defaultBackgroundColor = defaultColor,
+            ),
+        )
+        var corner = Color.Unspecified
+        runComposeUiTest {
+            val manager = PresenterManager(showPresenterWindowInitially = false).apply {
+                setPresentingMode(Presenting.PICTURES)
+                setDisplayedImagePath(transparentPicture)
+            }
+            setContent {
+                Box(Modifier.size(160.dp, 90.dp).testTag(OUTPUT)) {
+                    PresenterScreen(appSettings = settings) {
+                        PresenterModeContent(
+                            mode = Presenting.PICTURES,
+                            profile = OutputProfile(),
+                            presenterManager = manager,
+                            appSettings = settings,
+                            mediaViewModel = MediaViewModel(),
+                            sttManager = STTManager(),
+                            serverUrl = "",
+                            qaDisplayUrl = "",
+                            lottieComposition = null,
+                            clearAnnouncementOnFinish = {},
+                            outputRole = "",
+                            showBg = true,
+                            showBackgroundOverride = true,
+                        )
+                    }
+                }
+            }
+            waitForIdle()
+            // The picture decodes on Dispatchers.IO, which waiting for idle does not cover.
+            waitUntil(timeoutMillis = PICTURE_TIMEOUT_MS) {
+                val pixels = onNodeWithTag(OUTPUT).captureToImage().toPixelMap()
+                (0 until pixels.width step 2).any { x ->
+                    (0 until pixels.height step 2).any { y ->
+                        pixels[x, y].let { it.red - it.blue > 0.5f }
+                    }
+                }
+            }
+            corner = corner()
+        }
+        return corner
+    }
 }
