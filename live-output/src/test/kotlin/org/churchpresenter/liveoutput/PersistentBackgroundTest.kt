@@ -26,6 +26,8 @@ import org.churchpresenter.settings.ScreenAssignment
 import org.churchpresenter.settings.SongSettings
 import org.churchpresenter.settings.utils.Constants
 import org.churchpresenter.sharedui.models.Presenting
+import org.churchpresenter.media.viewmodel.MediaViewModel
+import org.churchpresenter.stt.STTManager
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
@@ -173,5 +175,47 @@ class PersistentBackgroundTest {
         const val OUTPUT = "output"
         const val TOLERANCE = 0.03f
         const val PICTURE_TIMEOUT_MS = 5000L
+    }
+
+    /**
+     * The exact background the operator had configured when the projection showed black behind a
+     * song: the Songs surface as a near-white colour, the Default card black. Through the real
+     * on-screen window path ([PresenterModeContent]), not the off-screen one the other tests use.
+     */
+    @Test
+    fun `the configured songs background shows behind a live song on a window output`() = runComposeUiTest {
+        val white = BackgroundConfig(backgroundType = Constants.BACKGROUND_COLOR, backgroundColor = "#FBFBFA")
+        val settings = AppSettings(
+            backgroundSettings = BackgroundSettings(
+                songBackground = white,
+                defaultBackgroundType = Constants.BACKGROUND_COLOR,
+                defaultBackgroundColor = "#000000",
+            ),
+        )
+        val manager = PresenterManager(showPresenterWindowInitially = false).apply {
+            setPresentingMode(Presenting.LYRICS)
+            setDisplayedLyricSection(LyricSection(title = "One", lines = listOf("Amazing grace")))
+        }
+        setContent {
+            Box(Modifier.size(160.dp, 90.dp).testTag(OUTPUT)) {
+                PresenterModeContent(
+                    mode = Presenting.LYRICS,
+                    profile = OutputProfile(),
+                    presenterManager = manager,
+                    appSettings = settings,
+                    mediaViewModel = MediaViewModel(),
+                    sttManager = STTManager(),
+                    serverUrl = "",
+                    qaDisplayUrl = "",
+                    lottieComposition = null,
+                    clearAnnouncementOnFinish = {},
+                    outputRole = "",
+                    showBg = true,
+                    showBackgroundOverride = true,
+                )
+            }
+        }
+        waitForIdle()
+        assertColour(Color(0xFFFBFBFA), corner(), "the songs background behind the live song")
     }
 }
