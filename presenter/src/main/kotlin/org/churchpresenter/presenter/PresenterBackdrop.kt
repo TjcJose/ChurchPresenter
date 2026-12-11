@@ -4,11 +4,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 
 /** A presenter's background on one output, resolved once per composition. */
-internal class PresenterBackdrop(val resolvedBg: ResolvedBackground, val backgroundImageBitmap: ImageBitmap?) {
+internal class PresenterBackdrop(
+    val resolvedBg: ResolvedBackground,
+    val backgroundImageBitmap: ImageBitmap?,
+    val baseBitmap: ImageBitmap? = null,
+) {
     val bgDimPercent = resolvedBg.dimPercent
     val bgBlurReferencePx = resolvedBg.blurReferencePx
     val effectiveOpacity = resolvedBg.opacity
-    val bgModifier: Modifier = backgroundModifier(resolvedBg, backgroundImageBitmap)
+    val bgModifier: Modifier = backgroundModifier(resolvedBg, backgroundImageBitmap, baseBitmap)
 
     // A blurred background has to be its own layer — blurring the box the text sits in would blur
     // the text with it, so an unblurred one keeps the original single-box shape and its behaviour.

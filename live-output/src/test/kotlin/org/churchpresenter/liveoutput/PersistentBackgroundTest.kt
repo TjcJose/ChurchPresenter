@@ -26,6 +26,9 @@ import org.churchpresenter.settings.ScreenAssignment
 import org.churchpresenter.settings.SongSettings
 import org.churchpresenter.settings.utils.Constants
 import org.churchpresenter.sharedui.models.Presenting
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -52,6 +55,10 @@ class PersistentBackgroundTest {
             backgroundSettings = BackgroundSettings(
                 bibleBackground = blue,
                 songBackground = blue,
+                // The Default card is left black, as an operator sees it: if the configured background
+                // ever stops being drawn under a transparent picture, its transparent areas fall
+                // through to this black card, so the test telling blue (configured) from black
+                // (default card) proves the fix.
             ),
         )
         return base.copy(
@@ -131,8 +138,40 @@ class PersistentBackgroundTest {
         }
     }
 
+    // A transparent PNG as a song's own background: every pixel transparent but one opaque red in the
+    // centre, so a wait can tell when it has been decoded onto the layer — the top-left corner, which
+    // the other tests read, is where its transparency shows against whatever the output holds.
+    private val transparentPicture: String by lazy {
+        val image = BufferedImage(32, 18, BufferedImage.TYPE_INT_ARGB)
+        image.setRGB(16, 9, 0xFFFF0000.toInt())
+        val file = File(System.getProperty("java.io.tmpdir"), "cp-persistent-transparent.png")
+        ImageIO.write(image, "png", file)
+        file.absolutePath
+    }
+
+    @Test
+    fun `a transparent song picture shows the configured songs background through it`() {
+        val picture = SongBackground(type = SongBackgroundType.IMAGE, image = transparentPicture)
+        output(Presenting.LYRICS, { setDisplayedLyricSection(LyricSection(title = "One", background = picture)) }) {
+            waitUntil(timeoutMillis = PICTURE_TIMEOUT_MS) {
+                val pixels = onNodeWithTag(OUTPUT).captureToImage().toPixelMap()
+                (0 until pixels.width step 2).any { x ->
+                    (0 until pixels.height step 2).any { y ->
+                        pixels[x, y].let { it.red - it.blue > 0.5f }
+                    }
+                }
+            }
+            // A transparent song picture is an overlay on the configured Songs background (blue), so
+            // its transparent areas must show THAT -- not the output's default card (black), which is
+            // what a transparent area falls through to when the own background has replaced the
+            // configured one instead of sitting over it.
+            assertColour(bibleBlue, corner(), "the picture's transparent corner")
+        }
+    }
+
     private companion object {
         const val OUTPUT = "output"
         const val TOLERANCE = 0.03f
+        const val PICTURE_TIMEOUT_MS = 5000L
     }
 }

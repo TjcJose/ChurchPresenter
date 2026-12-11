@@ -30,6 +30,9 @@ import org.churchpresenter.settings.BibleSettings
 import org.churchpresenter.settings.SongSettings
 import org.churchpresenter.settings.withTitleSlideBackground
 import org.churchpresenter.settings.utils.Constants
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -70,6 +73,17 @@ class SlideBackgroundsTest {
 
     private val verse = SelectedVerse(bookName = "John", chapter = 3, verseNumber = 16, verseText = "For God so loved")
 
+    // A mostly see-through picture: every pixel transparent but one opaque red in the centre, so a
+    // wait can tell when it has been decoded onto the layer — the top-left corner, which the other
+    // tests read, is where its transparency shows.
+    private val transparentPicture: String by lazy {
+        val image = BufferedImage(32, 18, BufferedImage.TYPE_INT_ARGB)
+        image.setRGB(16, 9, 0xFFFF0000.toInt())
+        val file = File(System.getProperty("java.io.tmpdir"), "cp-transparent-picture.png")
+        ImageIO.write(image, "png", file)
+        file.absolutePath
+    }
+
     private fun drawn(body: ComposeUiTest.() -> Unit = {}, content: @Composable () -> Unit): Color {
         var corner = Color.Unspecified
         runComposeUiTest {
@@ -88,6 +102,31 @@ class SlideBackgroundsTest {
             abs(expected.green - actual.green) < TOLERANCE &&
             abs(expected.blue - actual.blue) < TOLERANCE
         assertTrue(close, "$what: expected $expected, drew $actual")
+    }
+
+    /**
+     * [drawn], but the picture decodes on `Dispatchers.IO`, which [waitForIdle] does not wait for — so
+     * wait until its one opaque pixel is on screen before reading the corner, or the capture races
+     * the decode and shows the black behind it.
+     */
+    private fun drawnPicture(content: @Composable () -> Unit): Color {
+        var corner = Color.Unspecified
+        runComposeUiTest {
+            setContent {
+                Box(Modifier.size(160.dp, 90.dp).background(under).testTag(TAG)) { content() }
+            }
+            waitForIdle()
+            waitUntil(timeoutMillis = PICTURE_TIMEOUT_MS) {
+                val pixels = onNodeWithTag(TAG).captureToImage().toPixelMap()
+                (0 until pixels.width step 2).any { x ->
+                    (0 until pixels.height step 2).any { y ->
+                        pixels[x, y].let { it.red - it.blue > 0.5f }
+                    }
+                }
+            }
+            corner = onNodeWithTag(TAG).captureToImage().toPixelMap()[1, 1]
+        }
+        return corner
     }
 
     @Composable
@@ -155,6 +194,34 @@ class SlideBackgroundsTest {
     fun `a song's own background wins over the songs background`() {
         val own = SongBackground(type = SongBackgroundType.COLOR, color = "#CC2200")
         assertColour(red, drawn { Song(LyricSection(title = "One", background = own)) }, "the song's own")
+    }
+
+    // ── A transparent picture, on the background layer and inside the presenter ─────────────────
+
+    @Test
+    fun `a song's own transparent picture shows the songs background through it on the background layer`() {
+        val own = SongBackground(type = SongBackgroundType.IMAGE, image = transparentPicture)
+        assertColour(
+            blue,
+            drawnPicture { Song(LyricSection(title = "One", background = own)) },
+            "the configured background through the picture's corner on the layer",
+        )
+    }
+
+    @Test
+    fun `a song's own transparent picture shows the songs background through it inside the presenter`() {
+        val own = SongBackground(type = SongBackgroundType.IMAGE, image = transparentPicture)
+        assertColour(
+            blue,
+            drawnPicture {
+                SongPresenter(
+                    lyricSection = LyricSection(title = "One", background = own),
+                    appSettings = settings(),
+                    drawsBackground = true,
+                )
+            },
+            "the configured background through the picture's corner in the presenter",
+        )
     }
 
     @Test
@@ -266,5 +333,6 @@ class SlideBackgroundsTest {
     private companion object {
         const val TAG = "slide_background"
         const val TOLERANCE = 0.03f
+        const val PICTURE_TIMEOUT_MS = 5000L
     }
 }

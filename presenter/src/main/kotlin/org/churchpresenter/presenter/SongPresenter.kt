@@ -170,10 +170,12 @@ fun SongPresenter(
             hideOwnBackground = titleSlideBare,
         )
         // The picture is decoded only where it is drawn: on the band, or full screen when this draws
-        // the background itself rather than leaving it to the background layer.
+        // the background itself rather than leaving it to the background layer. A transparent own
+        // background draws its configured base under it, so that decodes too.
         val backdrop = PresenterBackdrop(
             resolvedBg,
             if (isLowerThird || drawsBackground) rememberBackgroundBitmap(resolvedBg, isLowerThird) else null,
+            if (isLowerThird || drawsBackground) rememberBackgroundBitmap(resolvedBg.base, isLowerThird) else null,
         )
 
         // Fade-in on first appearance (covers background + text)

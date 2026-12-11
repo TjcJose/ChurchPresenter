@@ -141,6 +141,13 @@ data class ResolvedBackground(
      * third draws no band at all for it, rather than a band of the blank colour.
      */
     val bare: Boolean = false,
+    /**
+     * What to draw beneath this background when it has transparent areas — a song's own (or the
+     * quick tray's) transparent picture over the content type's configured background. Without it
+     * the transparent areas fall through to the output's default card (black on a projector), and a
+     * mostly transparent picture reads as no background at all.
+     */
+    val base: ResolvedBackground? = null,
 ) {
     val usesVideo: Boolean get() = type == Constants.BACKGROUND_VIDEO && videoPath.isNotEmpty()
     val usesCamera: Boolean get() = type == Constants.BACKGROUND_CAMERA && camera.isSet
@@ -197,51 +204,78 @@ internal fun resolveBackground(
         else -> null
     }
 
+    // The content type's configured background, resolved as it would be with nothing of its own: the
+    // configured picture, clip or colour, or the shared default when it says Default. Also what a
+    // transparent own background sits over, so its transparent areas show this rather than the
+    // output's default card (black on a projector) -- see ResolvedBackground.base.
+    val configured = configuredBackground(settings, config, isLowerThird)
+
     return when {
         // Browser Source scenes blank to transparent (OBS keying); projector windows to black.
         !showBackground -> blankBackground(transparentWhenBlank)
         // A band can always be left out, whatever the output keys.
         hideOwnBackground && live == null ->
             blankBackground(transparentWhenBlank || isLowerThird).copy(bare = true)
-        live != null -> ResolvedBackground(
-            type = songBackgroundTypeConstant(live.type),
-            imagePath = live.image,
-            videoPath = live.video,
-            color = parseHexColor(live.color),
-            gradientEndColor =
-                if (live.type == SongBackgroundType.GRADIENT) parseHexColor(live.colorEnd) else null,
-            opacity = live.opacity / PERCENT,
-            dimPercent = live.dim,
-            blurReferencePx = live.blur,
-            camera = live.camera,
-        )
-        config.backgroundType == Constants.BACKGROUND_DEFAULT ->
-            defaultBackground(settings, isLowerThird)
-        else -> ResolvedBackground(
-            type = config.backgroundType,
-            imagePath = config.backgroundImage,
-            videoPath = config.backgroundVideo,
-            // A gradient's near colour is its top, not the surface's flat colour -- without this the
-            // full screen drew nothing at all for a gradient, which is why the type was withheld
-            // from every surface but the two bands.
-            color = if (config.backgroundType == Constants.BACKGROUND_GRADIENT) {
-                parseHexColor(config.gradientTopColor).copy(alpha = config.gradientTopOpacity)
+        live != null -> {
+            val resolved = ResolvedBackground(
+                type = songBackgroundTypeConstant(live.type),
+                imagePath = live.image,
+                videoPath = live.video,
+                color = parseHexColor(live.color),
+                gradientEndColor =
+                    if (live.type == SongBackgroundType.GRADIENT) parseHexColor(live.colorEnd) else null,
+                opacity = live.opacity / PERCENT,
+                dimPercent = live.dim,
+                blurReferencePx = live.blur,
+                camera = live.camera,
+            )
+            // Only a picture can be transparent; a colour, gradient, clip or camera is not. Over a
+            // transparent one the content's configured background is drawn as the base, so the
+            // transparent areas show that instead of falling through to the output's default card.
+            // A lower third's band is opaque over the picture behind it, so nothing is needed there.
+            if (!isLowerThird && resolved.type == Constants.BACKGROUND_IMAGE) {
+                resolved.copy(base = configured)
             } else {
-                parseHexColor(config.backgroundColor)
-            },
-            gradientEndColor = if (config.backgroundType == Constants.BACKGROUND_GRADIENT) {
-                parseHexColor(config.gradientBottomColor).copy(alpha = config.gradientBottomOpacity)
-            } else {
-                null
-            },
-            gradientPosition = config.gradientPosition,
-            opacity = config.backgroundOpacity,
-            dimPercent = config.dim,
-            blurReferencePx = config.blur,
-            camera = config.camera,
-        )
+                resolved
+            }
+        }
+        else -> configured
     }
 }
+
+/**
+ * The content type's configured background for [config], or the shared default when it says
+ * Default. The background [ResolvedBackground.base] draws under a transparent own background.
+ */
+private fun configuredBackground(
+    settings: BackgroundSettings,
+    config: BackgroundConfig,
+    isLowerThird: Boolean,
+): ResolvedBackground =
+    if (config.backgroundType == Constants.BACKGROUND_DEFAULT) defaultBackground(settings, isLowerThird)
+    else ResolvedBackground(
+        type = config.backgroundType,
+        imagePath = config.backgroundImage,
+        videoPath = config.backgroundVideo,
+        // A gradient's near colour is its top, not the surface's flat colour -- without this the
+        // full screen drew nothing at all for a gradient, which is why the type was withheld
+        // from every surface but the two bands.
+        color = if (config.backgroundType == Constants.BACKGROUND_GRADIENT) {
+            parseHexColor(config.gradientTopColor).copy(alpha = config.gradientTopOpacity)
+        } else {
+            parseHexColor(config.backgroundColor)
+        },
+        gradientEndColor = if (config.backgroundType == Constants.BACKGROUND_GRADIENT) {
+            parseHexColor(config.gradientBottomColor).copy(alpha = config.gradientBottomOpacity)
+        } else {
+            null
+        },
+        gradientPosition = config.gradientPosition,
+        opacity = config.backgroundOpacity,
+        dimPercent = config.dim,
+        blurReferencePx = config.blur,
+        camera = config.camera,
+    )
 
 /**
  * The Background tab's own default, which a content type inherits by saying Default.
@@ -403,15 +437,17 @@ internal fun BoxScope.AboveBandFill(above: AboveBand, bandFraction: Float, show:
  * re-uploading to the GPU, more pixels than this surface will ever show.
  */
 @Composable
-internal fun rememberBackgroundBitmap(background: ResolvedBackground, isLowerThird: Boolean): ImageBitmap? {
+internal fun rememberBackgroundBitmap(background: ResolvedBackground?, isLowerThird: Boolean): ImageBitmap? {
     val containerSize = LocalWindowInfo.current.containerSize
     val maxWidth = containerSize.width.takeIf { it > 0 } ?: BACKGROUND_REFERENCE_WIDTH.toInt()
     val maxHeight = containerSize.height.takeIf { it > 0 } ?: REFERENCE_HEIGHT.toInt()
-    var bitmap by remember(background.type, background.imagePath, isLowerThird) {
+    var bitmap by remember(background?.type, background?.imagePath, isLowerThird) {
         mutableStateOf<ImageBitmap?>(null)
     }
-    LaunchedEffect(background.type, background.imagePath, isLowerThird, maxWidth, maxHeight) {
-        bitmap = if (background.type == Constants.BACKGROUND_IMAGE && background.imagePath.isNotEmpty()) {
+    LaunchedEffect(background?.type, background?.imagePath, isLowerThird, maxWidth, maxHeight) {
+        bitmap = if (background != null &&
+            background.type == Constants.BACKGROUND_IMAGE && background.imagePath.isNotEmpty()
+        ) {
             // PictureDecoder, not Skia directly — see PresenterScreen for why.
             val file = File(background.imagePath)
             withContext(Dispatchers.IO) {
@@ -436,8 +472,23 @@ private fun blankBackground(transparent: Boolean) = ResolvedBackground(
     color = Color.Black,
 )
 
-/** The modifier that paints [background] — the colour, the gradient or the picture itself. */
-internal fun backgroundModifier(background: ResolvedBackground, bitmap: ImageBitmap?): Modifier = when {
+/**
+ * The modifier that paints [background] — the colour, the gradient or the picture itself, over
+ * its [base] when it has one, so a transparent picture shows the configured background behind its
+ * transparent areas instead of the output's default card.
+ */
+internal fun backgroundModifier(
+    background: ResolvedBackground,
+    bitmap: ImageBitmap?,
+    baseBitmap: ImageBitmap? = null,
+): Modifier {
+    val own = backgroundModifierSelf(background, bitmap)
+    val base = background.base ?: return own
+    return backgroundModifierSelf(base, baseBitmap).then(own)
+}
+
+/** The modifier that paints [background] alone — the colour, the gradient or the picture itself. */
+private fun backgroundModifierSelf(background: ResolvedBackground, bitmap: ImageBitmap?): Modifier = when {
     // The stops the band's own gradient has always used: the near colour at the top, the far one
     // reached at `gradientPosition` and held flat from there. A SongBackground leaves the position
     // at 1f, which is the plain two-stop gradient it drew before.

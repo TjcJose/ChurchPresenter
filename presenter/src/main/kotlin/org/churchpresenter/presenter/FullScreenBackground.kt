@@ -74,7 +74,11 @@ internal fun FullScreenBackdropBox(
 }
 
 /** A background as it is drawn: resolved, and its picture decoded when it has one. */
-private data class ShownBackground(val background: ResolvedBackground, val bitmap: ImageBitmap?)
+private data class ShownBackground(
+    val background: ResolvedBackground,
+    val bitmap: ImageBitmap?,
+    val baseBitmap: ImageBitmap?,
+)
 
 /**
  * [background] on a layer of its own, which stays put while it does not change.
@@ -92,18 +96,26 @@ internal fun PersistentBackground(
     changeMs: Int,
 ) {
     val bitmap = rememberBackgroundBitmap(background, isLowerThird = false)
+    val baseBitmap = rememberBackgroundBitmap(background.base, isLowerThird = false)
     // The disk is asked in the background, so the picture is not ready until that has answered.
     val isPicture = background.type == Constants.BACKGROUND_IMAGE
     val pictureExists = rememberFileExists(background.imagePath.takeIf { isPicture })
     val pictureMissing = isPicture && pictureExists == false
     val ready = background.type != Constants.BACKGROUND_IMAGE || bitmap != null || pictureMissing
+    // A transparent own picture shows the configured base under it, so a base that is a picture
+    // has to be decoded before the pair can crossfade, or the new background would open as a flash
+    // of the black [backgroundModifierSelf] draws for a picture that is not ready yet.
+    val base = background.base
+    val baseIsPicture = base?.type == Constants.BACKGROUND_IMAGE
+    val baseExists = rememberFileExists(base?.imagePath?.takeIf { baseIsPicture })
+    val baseReady = base == null || !baseIsPicture || baseBitmap != null || baseExists == false
     // The last background that was ready, held in a plain box rather than state: it only ever
     // changes on a composition that is already happening, and reading it must not schedule another.
     val lastReady = remember { arrayOfNulls<ShownBackground>(1) }
-    val target = if (ready) {
-        ShownBackground(background, bitmap).also { lastReady[0] = it }
+    val target = if (ready && baseReady) {
+        ShownBackground(background, bitmap, baseBitmap).also { lastReady[0] = it }
     } else {
-        lastReady[0] ?: ShownBackground(background, null)
+        lastReady[0] ?: ShownBackground(background, null, null)
     }
     Crossfade(
         targetState = target,
@@ -112,7 +124,7 @@ internal fun PersistentBackground(
         FullScreenBackdropBox(
             modifier = modifier,
             alpha = alpha,
-            backdrop = PresenterBackdrop(shown.background, shown.bitmap),
+            backdrop = PresenterBackdrop(shown.background, shown.bitmap, shown.baseBitmap),
             isLowerThird = false,
             drawsBackground = true,
         )
