@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
@@ -288,6 +289,68 @@ class PersistentBackgroundTest {
                     }
                 }
             }
+            corner = corner()
+        }
+        return corner
+    }
+
+    /**
+     * A transparent *slide* on a window output, through the real window path ([PresenterModeContent]
+     * nested in [PresenterScreen]): the Default card is what shows behind a slide deck, and the
+     * slide must not paint its own black box over it. This is the presentation/slides path, which
+     * used to draw black over the card the same way a picture did.
+     */
+    @Test
+    fun `a transparent slide shows the default card behind it on a window output`() {
+        assertColour(
+            Color.Black, windowSlideCorner("#000000"),
+            "the black default card behind a transparent slide",
+        )
+        assertColour(
+            Color.White, windowSlideCorner("#FFFFFF"),
+            "the white default card behind a transparent slide",
+        )
+    }
+
+    /** The corner of a window output drawing a fully transparent slide, with the Default card set to [defaultColor]. */
+    private fun windowSlideCorner(defaultColor: String): Color {
+        val settings = AppSettings(
+            backgroundSettings = BackgroundSettings(
+                songBackground = BackgroundConfig(
+                    backgroundType = Constants.BACKGROUND_COLOR, backgroundColor = "#FBFBFA",
+                ),
+                defaultBackgroundType = Constants.BACKGROUND_COLOR,
+                defaultBackgroundColor = defaultColor,
+            ),
+        )
+        var corner = Color.Unspecified
+        runComposeUiTest {
+            val manager = PresenterManager(showPresenterWindowInitially = false).apply {
+                setPresentingMode(Presenting.PRESENTATION)
+                setDisplayedSlide(ImageBitmap(64, 36))
+            }
+            setContent {
+                Box(Modifier.size(160.dp, 90.dp).testTag(OUTPUT)) {
+                    PresenterScreen(appSettings = settings) {
+                        PresenterModeContent(
+                            mode = Presenting.PRESENTATION,
+                            profile = OutputProfile(),
+                            presenterManager = manager,
+                            appSettings = settings,
+                            mediaViewModel = MediaViewModel(),
+                            sttManager = STTManager(),
+                            serverUrl = "",
+                            qaDisplayUrl = "",
+                            lottieComposition = null,
+                            clearAnnouncementOnFinish = {},
+                            outputRole = "",
+                            showBg = true,
+                            showBackgroundOverride = true,
+                        )
+                    }
+                }
+            }
+            waitForIdle()
             corner = corner()
         }
         return corner

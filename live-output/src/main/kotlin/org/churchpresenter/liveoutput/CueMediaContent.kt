@@ -94,6 +94,11 @@ internal fun PresentationCue(surface: OutputSurface) {
         slideOffset = presenterManager.slideSlideOffset.value,
         animationType = presenterManager.animationType.value,
         frozen = presenterManager.slideFrozen.value,
+        // The output's background layer (the Default card, drawn by PresenterScreen) is behind this
+        // cue, so a slide with transparent pixels -- a PNG hymn sheet -- shows it rather than the
+        // black box the slide used to paint on the content layer. A slide never draws its own
+        // backdrop on an output.
+        drawsBackdrop = false,
     )
 }
 

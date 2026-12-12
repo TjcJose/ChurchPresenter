@@ -41,7 +41,15 @@ fun PresentationPresenter(
     animationType: AnimationType = AnimationType.FADE,
     outputRole: String = Constants.OUTPUT_ROLE_NORMAL,
     frozen: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /**
+     * Whether this presentation paints its own opaque black box. The projection path draws a
+     * Default card on the background layer beneath the content (see `PresenterScreen`), so a
+     * slide with transparent pixels — a PNG hymn sheet — should let that card show through; this
+     * is off there. Standalone uses keep the black, which is the colour a letterboxed
+     * `ContentScale.Fit` slide sits on.
+     */
+    drawsBackdrop: Boolean = true,
 ) {
     if (frame == null || frozen) {
         SlidePresenter(
@@ -51,7 +59,8 @@ fun PresentationPresenter(
             transitionAlpha = transitionAlpha,
             slideOffset = slideOffset,
             animationType = animationType,
-            outputRole = outputRole
+            outputRole = outputRole,
+            drawsBackdrop = drawsBackdrop,
         )
         return
     }
@@ -62,7 +71,8 @@ fun PresentationPresenter(
         return
     }
 
-    Canvas(modifier = modifier.fillMaxSize().background(Color.Black)) {
+    val backdrop = if (drawsBackdrop) Modifier.background(Color.Black) else Modifier
+    Canvas(modifier = modifier.fillMaxSize().then(backdrop)) {
         drawAnimatedFrame(frame)
     }
 }

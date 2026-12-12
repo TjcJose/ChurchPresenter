@@ -272,10 +272,19 @@ fun SlidePresenter(
     slideOffset: Float = 1f,
     animationType: AnimationType = AnimationType.FADE,
     outputRole: String = Constants.OUTPUT_ROLE_NORMAL,
+    /**
+     * Whether this slide paints its own opaque black box. The projection path draws a Default
+     * card on the background layer beneath the content (see `PresenterScreen`), so a slide with
+     * transparent pixels — a PNG hymn sheet — should let that card show through; this is off
+     * there. Standalone uses (a slide alone on a window) keep the black, which is the colour a
+     * letterboxed `ContentScale.Fit` slide sits on.
+     */
+    drawsBackdrop: Boolean = true,
 ) {
     val isKey = outputRole == Constants.OUTPUT_ROLE_KEY
     val windowInfo = LocalWindowInfo.current
     val screenWidthPx = windowInfo.containerSize.width.toFloat().takeIf { it > 0 } ?: 1920f
+    val boxBackdrop = if (drawsBackdrop) Modifier.background(Color.Black) else Modifier
 
     when {
         isKey -> {
@@ -288,7 +297,7 @@ fun SlidePresenter(
 
         animationType == AnimationType.CROSSFADE && previousSlide != null -> {
             Box(
-                modifier = modifier.fillMaxSize().background(Color.Black).clipToBounds(),
+                modifier = modifier.fillMaxSize().then(boxBackdrop).clipToBounds(),
                 contentAlignment = Alignment.Center
             ) {
                 // Keep the outgoing slide fully opaque and fade the incoming one over it: with
@@ -297,44 +306,44 @@ fun SlidePresenter(
                 // page change. Anchoring the old slide holds the brightness until the new one
                 // has blended in, the PowerPoint-style dissolve.
                 Box(modifier = Modifier.fillMaxSize()) {
-                    SlideBitmapContent(previousSlide)
+                    SlideBitmapContent(previousSlide, drawsBackdrop)
                 }
                 Box(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = transitionAlpha }) {
-                    SlideBitmapContent(slide)
+                    SlideBitmapContent(slide, drawsBackdrop)
                 }
             }
         }
 
         animationType == AnimationType.SLIDE_LEFT && previousSlide != null -> {
             Box(
-                modifier = modifier.fillMaxSize().background(Color.Black).clipToBounds(),
+                modifier = modifier.fillMaxSize().then(boxBackdrop).clipToBounds(),
                 contentAlignment = Alignment.Center
             ) {
                 Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationX = -slideOffset * screenWidthPx }) {
-                    SlideBitmapContent(previousSlide)
+                    SlideBitmapContent(previousSlide, drawsBackdrop)
                 }
                 Box(
                     modifier = Modifier.fillMaxSize()
                         .graphicsLayer { translationX = (1f - slideOffset) * screenWidthPx }
                 ) {
-                    SlideBitmapContent(slide)
+                    SlideBitmapContent(slide, drawsBackdrop)
                 }
             }
         }
 
         animationType == AnimationType.SLIDE_RIGHT && previousSlide != null -> {
             Box(
-                modifier = modifier.fillMaxSize().background(Color.Black).clipToBounds(),
+                modifier = modifier.fillMaxSize().then(boxBackdrop).clipToBounds(),
                 contentAlignment = Alignment.Center
             ) {
                 Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationX = slideOffset * screenWidthPx }) {
-                    SlideBitmapContent(previousSlide)
+                    SlideBitmapContent(previousSlide, drawsBackdrop)
                 }
                 Box(
                     modifier = Modifier.fillMaxSize()
                         .graphicsLayer { translationX = -(1f - slideOffset) * screenWidthPx }
                 ) {
-                    SlideBitmapContent(slide)
+                    SlideBitmapContent(slide, drawsBackdrop)
                 }
             }
         }
@@ -343,18 +352,18 @@ fun SlidePresenter(
             Box(
                 modifier = modifier
                     .fillMaxSize()
-                    .background(Color.Black)
+                    .then(boxBackdrop)
                     .alpha(transitionAlpha),
                 contentAlignment = Alignment.Center
             ) {
-                SlideBitmapContent(slide)
+                SlideBitmapContent(slide, drawsBackdrop)
             }
         }
     }
 }
 
 @Composable
-private fun SlideBitmapContent(slide: ImageBitmap?) {
+private fun SlideBitmapContent(slide: ImageBitmap?, drawsBackdrop: Boolean) {
     if (slide != null) {
         // Get physical pixel dimensions of the presenter window
         val windowInfo = LocalWindowInfo.current
@@ -366,7 +375,9 @@ private fun SlideBitmapContent(slide: ImageBitmap?) {
             contentScale = ContentScale.Fit,
             filterQuality = FilterQuality.High
         )
-    } else {
+    } else if (drawsBackdrop) {
         Box(modifier = Modifier.fillMaxSize().background(Color.Black))
+    } else {
+        Box(modifier = Modifier.fillMaxSize())
     }
 }
