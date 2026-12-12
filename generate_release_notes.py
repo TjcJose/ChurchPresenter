@@ -128,7 +128,10 @@ def combine_duplicates(entries):
 
 def main():
     from_tag = last_release_tag()
-    latest_tag = run(["git", "describe", "--tags", "--abbrev=0"])
+    # `--always` names the commit when no tag descends from HEAD -- a feature branch released
+    # straight, which is exactly the branch the operator builds from. Without it `describe --tags`
+    # dies with "No tags can describe <sha>" and takes the whole release with it.
+    latest_tag = run(["git", "describe", "--tags", "--abbrev=0", "--always"])
     # If no new tag exists yet, show commits from last release to HEAD
     end_ref = sys.argv[7] if len(sys.argv) > 7 else ("HEAD" if latest_tag == from_tag else latest_tag)
     # Allow version override via second argument (used by CI before the tag is pushed)
