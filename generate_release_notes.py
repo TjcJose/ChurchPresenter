@@ -43,7 +43,11 @@ NOISE = re.compile(
 )
 
 def run(cmd):
-    return subprocess.check_output(cmd, text=True).strip()
+    return subprocess.check_output(cmd, text=True, encoding="utf-8", errors="replace").strip()
+
+def git_ref_resolves(ref):
+    return subprocess.run(["git", "rev-parse", "--verify", "--quiet", ref],
+                          capture_output=True).returncode == 0
 
 def last_release_tag():
     if len(sys.argv) > 1:
@@ -77,7 +81,12 @@ def landed_entries(from_tag, end_ref):
     twenty-one identical bullets.
     """
     fmt = f"--pretty=format:%P{FIELD}%s{FIELD}%b{RECORD}"
-    raw = run(["git", "log", f"{from_tag}..{end_ref}", "--first-parent", fmt])
+    # The release job's checkout may not have fetched every tag (actions/checkout brings the
+    # branch's history, and a tag on another branch is not in it), so the "since last release"
+    # base can be a tag that does not resolve here. Fall back to everything up to end_ref rather
+    # than failing the whole release over a missing tag.
+    spec = f"{from_tag}..{end_ref}" if from_tag and git_ref_resolves(from_tag) else end_ref
+    raw = run(["git", "log", spec, "--first-parent", fmt])
     for record in raw.split(RECORD):
         if not record.strip():
             continue

@@ -893,6 +893,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # The checkout brings only the branch's history, so the previous release's tag (which
+          # gh release list below returns) can be missing here. Fetch every tag -- the rolling
+          # `nightly` moves, so force -- so the notes' "since last release" range always resolves.
+          git fetch --tags --force origin
           VERSION="${{ needs.version.outputs.version }}"
           # Skip the rolling `nightly` pre-release: it is re-created every night, so it is always
           # first in the list, and notes written from it would cover one day instead of one release.
