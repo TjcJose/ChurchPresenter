@@ -11,7 +11,7 @@ data class AppSettings(
     /**
      * Schema version of this settings document, used by `SettingsManager` to decide which
      * migrations still need to run. A file written before versioning existed has no such key and
-     * is therefore treated as version 0 â€” every migration runs, exactly as it did before.
+     * is therefore treated as version 0 â€?every migration runs, exactly as it did before.
      *
      * See [CURRENT_SETTINGS_VERSION] for the bump procedure.
      */
@@ -88,18 +88,18 @@ data class AppSettings(
      */
     val scheduleToolbarIconSize: String = "SMALL",
     /**
-     * Whether Settings â†’ Profiles lists every setting (Advanced) or only the ones most operators
+     * Whether Settings â†?Profiles lists every setting (Advanced) or only the ones most operators
      * change (Basic). How the operator likes to work, not part of any profile.
      */
     val profilesAdvanced: Boolean = false,
     /**
-     * The settings groups the operator has folded away on each page of Settings â†’ Profiles: the
+     * The settings groups the operator has folded away on each page of Settings â†?Profiles: the
      * page's key to the keys of its folded groups. Like [profilesAdvanced], how the operator likes to
      * work -- one set per page, whichever profile is open.
      */
     val profilesFoldedGroups: Map<String, Set<String>> = emptyMap(),
     /**
-     * Schedule toolbar buttons the operator has turned off, by `ScheduleToolbarButton` name â€” the
+     * Schedule toolbar buttons the operator has turned off, by `ScheduleToolbarButton` name â€?the
      * same shape as [hiddenTabs], so an unknown name from a newer build is simply ignored.
      *
      * `CALENDAR` starts here: opening the planner is not part of running a service, and a toolbar
@@ -179,13 +179,13 @@ data class AppSettings(
     /** The version the operator chose to skip; the launch check stops offering it, a manual check does not. */
     val skippedUpdateVersion: String = "",
     val storyPrompt: StoryPromptState = StoryPromptState(),
-    /** Spreads the dialogs that open unasked at startup across launches â€” see [StartupPromptPacing]. */
+    /** Spreads the dialogs that open unasked at startup across launches â€?see [StartupPromptPacing]. */
     val startupPrompts: StartupPromptPacing = StartupPromptPacing(),
-    /** The helper lamp in the main window's corner â€” shown or not, and what it was told to keep quiet. */
+    /** The helper lamp in the main window's corner â€?shown or not, and what it was told to keep quiet. */
     val helper: HelperSettings = HelperSettings(),
     /** The backgrounds the preview panel's quick tray offers, in the order it shows them. */
     val quickBackgrounds: List<QuickBackground> = emptyList(),
-    /** Whether that tray is open or shut â€” a panel-local choice, switched from the panel itself. */
+    /** Whether that tray is open or shut â€?a panel-local choice, switched from the panel itself. */
     val quickBackgroundsExpanded: Boolean = true,
     /** The messages saved to go live again -- see [MessageTemplate]. */
     val messageTemplates: List<MessageTemplate> = emptyList(),
@@ -203,8 +203,10 @@ data class AppSettings(
      * once that menu is hidden again: going back to the default would delete the history it kept.
      */
     val logRetentionDays: Int = DEFAULT_LOG_RETENTION_DAYS,
+    /** The Audio Recorder tab's remembered choices -- see [AudioRecordingSettings]. */
+    val audioRecordingSettings: AudioRecordingSettings = AudioRecordingSettings(),
 ) {
-    /** What the song identified by [songId] is played at â€” tempo and capo together. */
+    /** What the song identified by [songId] is played at â€?tempo and capo together. */
     fun tuningFor(songId: String): SongTuning =
         SongTuning(bpm = songBpm[songId] ?: 0, capo = songCapo[songId] ?: 0)
 
@@ -217,7 +219,7 @@ data class AppSettings(
     companion object {
         /**
          * The schema version this build writes. Bump by one whenever a settings field changes in a
-         * way plain defaults can't absorb â€” a rename, a type change, or a restructure â€” and add the
+         * way plain defaults can't absorb â€?a rename, a type change, or a restructure â€?and add the
          * matching step to `SettingsManager`'s migration chain with that same target version.
          *
          * Purely *additive* fields need no bump: `ignoreUnknownKeys` plus a default already handles

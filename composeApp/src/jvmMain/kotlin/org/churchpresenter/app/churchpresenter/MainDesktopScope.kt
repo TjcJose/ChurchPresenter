@@ -14,6 +14,7 @@ import org.churchpresenter.qa.QAManager
 import org.churchpresenter.stt.STTManager
 import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.settings.QuickBackground
+import org.churchpresenter.audiorecorder.AudioRecorderViewModel
 import org.churchpresenter.theme.ThemeMode
 import java.awt.Window as AwtWindow
 
@@ -94,6 +95,7 @@ internal class MainDesktopScope(
     val bibleViewModel = owned.vms.bibleViewModel
     val bibleEngineClient = owned.vms.bibleEngineClient
     val dictionaryViewModel = owned.vms.dictionaryViewModel
+    val audioRecorderViewModel = owned.vms.audioRecorderViewModel
     val scheduleViewModel = owned.vms.scheduleViewModel
 
     /** The Schedule tab's actions as they stand now, for a toolbar lambda built earlier. */
@@ -104,7 +106,7 @@ internal class MainDesktopScope(
     }
 
     /**
-     * Pushes the presentation's current slide to the presenter â€” shared by the clicker keys and the
+     * Pushes the presentation's current slide to the presenter â€?shared by the clicker keys and the
      * next/previous slide Instance Link commands. Only pushes when Presentation is actually the live
      * content, same gate PresentationTab's own slide-push effect uses.
      */

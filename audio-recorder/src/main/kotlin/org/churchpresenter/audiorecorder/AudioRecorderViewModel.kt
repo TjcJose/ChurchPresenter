@@ -1,0 +1,432 @@
+package org.churchpresenter.audiorecorder
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.churchpresenter.audiorecorder.engine.AudioDeviceCatalog
+import org.churchpresenter.audiorecorder.engine.AudioFormat
+import org.churchpresenter.audiorecorder.engine.AudioInputDevice
+import org.churchpresenter.audiorecorder.engine.AudioRecordingRequest
+import org.churchpresenter.audiorecorder.engine.FfmpegRecordingCommand
+import org.churchpresenter.audiorecorder.engine.RecorderError
+import org.churchpresenter.audiorecorder.engine.RecorderState
+import org.churchpresenter.audiorecorder.engine.RecordingFileNamer
+import org.churchpresenter.audiorecorder.engine.RecordingProcess
+import org.churchpresenter.settings.AppSettings
+import org.churchpresenter.settings.AudioRecordingSettings
+import org.churchpresenter.sharedui.utils.FfmpegBinary
+import org.churchpresenter.sharedui.utils.readCommandOutput
+import java.io.File
+import java.time.LocalDateTime
+
+// One state holder for the whole recorder: device selection, naming, the recording state machine
+// (start/pause/resume/stop), the segment merge and the waveform envelope are one unit of behaviour,
+// so the class stays whole rather than splitting its 25 helpers across neighbours.
+@Suppress("TooManyFunctions")
+class AudioRecorderViewModel(
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+) {
+    var state: RecorderState by mutableStateOf(RecorderState.Idle)
+        private set
+
+    var devices: List<AudioInputDevice> by mutableStateOf(emptyList())
+        private set
+
+    var selectedDeviceId: String by mutableStateOf("")
+        private set
+
+    var format: AudioFormat by mutableStateOf(AudioFormat.MP3)
+        private set
+
+    var bitrateKbps: Int by mutableStateOf(128)
+        private set
+
+    var outputDirectory: String by mutableStateOf(defaultRecordingsDir().absolutePath)
+        private set
+
+    var speaker: String by mutableStateOf("")
+        private set
+
+    var title: String by mutableStateOf("")
+        private set
+
+    /** Rolling RMS level samples (0..1) for the green waveform; empty when not recording. */
+    var recentLevels: List<Float> by mutableStateOf(emptyList())
+        private set
+
+    var lastSavedFile: String? by mutableStateOf(null)
+        private set
+
+    var elapsedNanos: Long by mutableStateOf(0L)
+        private set
+
+    private var process: RecordingProcess? = null
+    private var tickerJob: Job? = null
+    private var settingsSaver: (((AppSettings) -> AppSettings) -> Unit)? = null
+
+    fun bind(settingsProvider: () -> AppSettings, saver: ((AppSettings) -> AppSettings) -> Unit) {
+        settingsSaver = saver
+        val s = settingsProvider().audioRecordingSettings
+        selectedDeviceId = s.deviceId
+        format = AudioFormat.fromName(s.format)
+        bitrateKbps = s.bitrateKbps
+        outputDirectory = s.outputDirectory.ifBlank { defaultRecordingsDir().absolutePath }
+        speaker = s.speaker
+        title = s.title
+    }
+
+    fun refreshDevices() {
+        scope.launch {
+            val ff = FfmpegBinary.path ?: run {
+                withContext(Dispatchers.Main) { devices = emptyList() }
+                return@launch
+            }
+            val list = withContext(Dispatchers.IO) {
+                runCatching { AudioDeviceCatalog.listInputDevices(ff, run = ::readCommandOutput) }
+                    .getOrElse { emptyList() }
+            }
+            withContext(Dispatchers.Main) {
+                devices = list
+                // Remember the first enumerated device (often the mixer/USB interface) as the default
+                // choice until the operator picks one.
+                if (selectedDeviceId.isBlank() && list.isNotEmpty()) selectedDeviceId = list.first().id
+            }
+        }
+    }
+
+    fun selectDevice(id: String) { selectedDeviceId = id; persist() }
+    fun selectFormat(f: AudioFormat) { format = f; persist() }
+    fun selectBitrate(kbps: Int) { bitrateKbps = kbps; persist() }
+    fun updateSpeaker(value: String) { speaker = value; persist() }
+    fun updateTitle(value: String) { title = value; persist() }
+    fun updateOutputDirectory(path: String) { outputDirectory = path; persist() }
+
+    fun start() {
+        val current = state
+        if (current is RecorderState.Recording || current is RecorderState.Stopping) return
+        val ff = FfmpegBinary.path ?: run { state = RecorderState.Error(RecorderError.FFMPEG_NOT_FOUND); return }
+        val dir = File(outputDirectory.ifBlank { defaultRecordingsDir().absolutePath })
+        if (!dir.exists()) dir.mkdirs()
+        val finalFile = RecordingFileNamer.resolve(
+            LocalDateTime.now(), dir, format.ext,
+            speaker = speaker, title = title,
+        )
+        val segFile = RecordingFileNamer.segmentFile(finalFile, 1)
+        val device = readyDevice()
+        if (device.isBlank()) {
+            state = RecorderState.Error(RecorderError.DEVICE_NOT_FOUND)
+            return
+        }
+        val req = AudioRecordingRequest(
+            deviceId = device,
+            format = format,
+            bitrateKbps = bitrateKbps,
+            outputFile = segFile.absolutePath,
+        )
+        val cmd = FfmpegRecordingCommand.build(ff, req)
+        launchProcess(cmd, segFile, segmentIndex = 1, segments = emptyList(), accumulatedNanos = 0L)
+    }
+
+    fun pause() {
+        val current = state as? RecorderState.Recording ?: return
+        val proc = process ?: return
+        stopTicker()
+        state = RecorderState.Stopping(current.outputFile)
+        scope.launch {
+            val exit = stopProcessGracefully(proc)
+            val segFile = File(current.outputFile)
+            val ok = segFile.exists() && segFile.length() > 0
+            withContext(Dispatchers.Main) {
+                process = null
+                if (ok) {
+                    val segments = current.segments + current.outputFile
+                    state = RecorderState.Paused(
+                        accumulatedNanos = elapsedFor(current),
+                        outputFile = finalFromSegment(current.outputFile, current.segmentIndex),
+                        segmentIndex = current.segmentIndex,
+                        segments = segments,
+                    )
+                } else {
+                    state = RecorderState.Error(
+                        RecorderError.SEGMENT_NOT_SAVED,
+                        current.outputFile,
+                        detail = "exit $exit",
+                    )
+                }
+            }
+        }
+    }
+
+    fun resume() {
+        val current = state as? RecorderState.Paused ?: return
+        val ff = FfmpegBinary.path ?: run {
+            state = RecorderState.Error(RecorderError.FFMPEG_NOT_FOUND, current.segments.lastOrNull()); return
+        }
+        val nextIndex = current.segmentIndex + 1
+        val finalTarget = File(current.outputFile)
+        val segFile = RecordingFileNamer.segmentFile(finalTarget, nextIndex)
+        val device = readyDevice()
+        if (device.isBlank()) {
+            state = RecorderState.Error(RecorderError.DEVICE_NOT_FOUND, current.segments.lastOrNull())
+            return
+        }
+        val req = AudioRecordingRequest(
+            deviceId = device,
+            format = format,
+            bitrateKbps = bitrateKbps,
+            outputFile = segFile.absolutePath,
+        )
+        val cmd = FfmpegRecordingCommand.build(ff, req)
+        launchProcess(
+            cmd, segFile, segmentIndex = nextIndex,
+            segments = current.segments, accumulatedNanos = current.accumulatedNanos,
+        )
+    }
+
+    fun stop() {
+        when (val current = state) {
+            is RecorderState.Recording -> {
+                val proc = process ?: return
+                stopTicker()
+                val accumulated = elapsedFor(current)
+                val segments = current.segments + current.outputFile
+                val finalTarget = finalFromSegment(current.outputFile, current.segmentIndex)
+                state = RecorderState.Stopping(current.outputFile)
+                scope.launch {
+                    stopProcessGracefully(proc)
+                    finalizeRecording(segments, finalTarget, accumulated)
+                }
+            }
+            is RecorderState.Paused -> {
+                val segments = current.segments
+                val finalTarget = current.outputFile
+                state = RecorderState.Stopping(segments.lastOrNull() ?: current.outputFile)
+                scope.launch { finalizeRecording(segments, finalTarget, current.accumulatedNanos) }
+            }
+            else -> return
+        }
+    }
+
+    private fun launchProcess(
+        command: List<String>,
+        outputFile: File,
+        segmentIndex: Int,
+        segments: List<String>,
+        accumulatedNanos: Long,
+    ) {
+        val startedAt = System.nanoTime()
+        val proc = RecordingProcess(command) { exitCode, tail ->
+            scope.launch {
+                withContext(Dispatchers.Main) {
+                    val cur = state
+                    if (cur is RecorderState.Recording && process != null) {
+                        stopTicker()
+                        process = null
+                        val all = cur.segments + cur.outputFile
+                        val exists = all.any { File(it).exists() && File(it).length() > 0 }
+                        if (exitCode == 0 && exists) {
+                            val elapsed = elapsedFor(cur)
+                            val finalPath = finalFromSegment(cur.outputFile, cur.segmentIndex)
+                            scope.launch { finalizeRecording(all, finalPath, elapsed) }
+                        } else {
+                            state = RecorderState.Error(
+                                RecorderError.RECORDING_FAILED,
+                                all.lastOrNull(),
+                                detail = tail.takeIf { it.isNotBlank() }?.take(MAX_ERROR_DETAIL),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        process = proc
+        proc.onLevel = { db -> scope.launch { withContext(Dispatchers.Main) { pushLevel(db) } } }
+        proc.start()
+        state = RecorderState.Recording(
+            startedAtNanos = startedAt,
+            accumulatedNanos = accumulatedNanos,
+            outputFile = outputFile.absolutePath,
+            segmentIndex = segmentIndex,
+            segments = segments,
+        )
+        elapsedNanos = accumulatedNanos
+        if (segmentIndex == 1) clearLevels()
+        startTicker(startedAt, accumulatedNanos)
+        persist()
+    }
+
+    private suspend fun finalizeRecording(segments: List<String>, finalTarget: String, accumulatedNanos: Long) {
+        val result = withContext(Dispatchers.IO) {
+            runCatching { concatIfNeeded(segments, File(finalTarget)) }
+        }
+        withContext(Dispatchers.Main) {
+            process = null
+            elapsedNanos = accumulatedNanos
+            result.onSuccess { finalPath ->
+                lastSavedFile = finalPath
+                state = RecorderState.Idle
+            }.onFailure { e ->
+                state = RecorderState.Error(
+                    RecorderError.MERGE_FAILED,
+                    segments.lastOrNull(),
+                    detail = e.message?.take(MAX_ERROR_DETAIL),
+                )
+            }
+        }
+    }
+
+    private fun concatIfNeeded(segments: List<String>, finalTarget: File): String {
+        val existing = segments.map(::File).filter { it.exists() && it.length() > 0 }
+        if (existing.isEmpty()) error("No recording data was saved")
+        if (existing.size == 1) {
+            val f = existing.first()
+            val target = if (f.absolutePath == finalTarget.absolutePath) f else finalTarget
+            if (f.absolutePath != target.absolutePath) {
+                target.parentFile?.mkdirs()
+                if (target.exists()) target.delete()
+                if (!f.renameTo(target)) {
+                    f.copyTo(target, overwrite = true)
+                    f.delete()
+                }
+            }
+            return target.absolutePath
+        }
+        val target = finalTarget
+        target.parentFile?.mkdirs()
+        val listFile = File(target.parentFile, target.nameWithoutExtension + ".concat.txt")
+        val lines = existing.map { seg ->
+            val p = seg.absolutePath.replace('\\', '/').replace("'", "'\\''")
+            "file '$p'"
+        }
+        listFile.writeText(lines.joinToString("\n"))
+        val ff = FfmpegBinary.path ?: error("ffmpeg not found for concat")
+        val cmd = FfmpegRecordingCommand.buildConcat(ff, listFile, target.absolutePath)
+        val pb = ProcessBuilder(cmd).redirectErrorStream(true).start()
+        val out = pb.inputStream.bufferedReader().readText()
+        val code = pb.waitFor()
+        listFile.delete()
+        if (code != 0 || !target.exists() || target.length() == 0L) {
+            error("Failed to merge segments (exit $code). ${out.take(MERGE_ERROR_LEN)}")
+        }
+        existing.forEach { runCatching { it.delete() } }
+        return target.absolutePath
+    }
+
+    private fun stopProcessGracefully(proc: RecordingProcess): Int {
+        proc.requestStopGracefully()
+        var code = proc.waitFor(8000)
+        if (proc.isAlive()) {
+            proc.forceKill()
+            code = proc.waitFor(FORCE_KILL_WAIT_MS)
+        }
+        return code
+    }
+
+    /**
+     * dBFS (-60..0) -> 0..1, every astats frame (~38/s) so the waveform moves with the voice. The
+     * shown level is a peak-hold envelope: it jumps up with the loudest sample and eases back down
+     * by [LEVEL_RELEASE] each frame, so the strip rises with the voice and settles instead of
+     * flickering on every frame's own peak.
+     */
+    private fun pushLevel(db: Double) {
+        val normalized = ((db + 60.0) / 60.0).coerceIn(0.0, 1.0).toFloat()
+        val released = recentLevels.lastOrNull()?.times(LEVEL_RELEASE) ?: 0f
+        val level = if (normalized > released) normalized else released
+        recentLevels = (recentLevels + level).takeLast(WAVEFORM_SAMPLES)
+    }
+
+    private fun clearLevels() { recentLevels = emptyList() }
+
+    private fun startTicker(startedAt: Long, accumulated: Long) {
+        stopTicker()
+        tickerJob = scope.launch {
+            while (true) {
+                elapsedNanos = accumulated + (System.nanoTime() - startedAt)
+                delay(TICKER_INTERVAL_MS)
+            }
+        }
+    }
+
+    private fun stopTicker() { tickerJob?.cancel(); tickerJob = null }
+
+    private fun elapsedFor(current: RecorderState.Recording): Long =
+        current.accumulatedNanos + (System.nanoTime() - current.startedAtNanos)
+
+    private fun finalFromSegment(segmentPath: String, @Suppress("UNUSED_PARAMETER") index: Int): String {
+        val f = File(segmentPath)
+        val clean = f.name.replace(Regex("\\.part\\d+\\."), ".")
+        return File(f.parentFile, clean).absolutePath
+    }
+
+    private fun resolveDeviceId(): String {
+        val sel = selectedDeviceId
+        if (sel.isNotBlank()) return sel
+        return devices.firstOrNull()?.id ?: ""
+    }
+
+    /** An empty [String] when no input device can be recorded from. */
+    private fun readyDevice(): String {
+        val id = resolveDeviceId()
+        return if (id.isNotBlank()) id else ""
+    }
+
+    private fun persist() {
+        val saver = settingsSaver ?: return
+        val s = AudioRecordingSettings(
+            source = AudioRecordingSettings.SOURCE_INPUT,
+            deviceId = selectedDeviceId,
+            format = format.name,
+            bitrateKbps = bitrateKbps,
+            sampleRate = 48000,
+            outputDirectory = outputDirectory,
+            speaker = speaker,
+            title = title,
+        )
+        saver { it.copy(audioRecordingSettings = s) }
+    }
+
+    fun dispose() {
+        val proc = process
+        if (proc != null && proc.isAlive()) {
+            runCatching { proc.requestStopGracefully() }
+            runCatching { proc.waitFor(DISPOSE_WAIT_MS) }
+            if (proc.isAlive()) runCatching { proc.forceKill() }
+        }
+        stopTicker()
+    }
+
+    companion object {
+        // ~44 samples/s -> the full strip holds about 2.3 seconds of history and scrolls smoothly.
+        const val WAVEFORM_SAMPLES = 100
+
+        // How much the peak-hold envelope falls per sample in a quiet gap (~10% in half a second).
+        private const val LEVEL_RELEASE = 0.9f
+
+        // How much of ffmpeg's raw output to keep as the error's technical detail line.
+        private const val MAX_ERROR_DETAIL = 200
+
+        // How much of the merge process' output lands in the merge-failure message.
+        private const val MERGE_ERROR_LEN = 300
+
+        // Grace period after writing 'q' to stdin before ffmpeg is killed: first wait, then force.
+        private const val FORCE_KILL_WAIT_MS = 2000L
+
+        // Grace period [dispose] waits for a graceful exit before it kills a leftover process.
+        private const val DISPOSE_WAIT_MS = 3000L
+
+        // Timer resolution of the elapsed readout.
+        private const val TICKER_INTERVAL_MS = 200L
+
+        fun defaultRecordingsDir(): File {
+            val home = System.getProperty("user.home") ?: "."
+            return File(home, ".churchpresenter/Recordings")
+        }
+    }
+}

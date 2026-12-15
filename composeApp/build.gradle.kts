@@ -166,6 +166,7 @@ kotlin {
             implementation(projects.crosswordTab)
             implementation(projects.qa)
             implementation(projects.dictionary)
+            implementation(projects.audioRecorder)
             implementation(projects.stt)
             implementation(projects.announcements)
             implementation(projects.helper)
@@ -205,14 +206,14 @@ kotlin {
             implementation(projects.serverUi)
             // The dialogs and small windows: About, Contact Us, keyboard shortcuts, remote, show control.
             implementation(projects.dialogs)
-            // The ATEM protocol client: the UDP conversation with the switcher — connect, state
+            // The ATEM protocol client: the UDP conversation with the switcher �?connect, state
             // dump, key control and media-pool upload. AtemBridge is the app-side wiring.
             implementation(projects.atem)
             // The NDI send client: the runtime discovery and the six native calls behind one
-            // interface. NdiVideoRenderer is the app-side wiring. Ships no NDI binaries — the
+            // interface. NdiVideoRenderer is the app-side wiring. Ships no NDI binaries �?the
             // runtime is installed separately, exactly as VLC is.
             implementation(projects.ndi)
-            // The OMT client, both directions, over the libomt/libvmx the app bundles (both MIT —
+            // The OMT client, both directions, over the libomt/libvmx the app bundles (both MIT �?
             // unlike NDI they ship inside the installer; see fetchBundledOmt). OmtVideoRenderer and
             // OmtFrameCache are the app-side wiring.
             implementation(projects.omt)
@@ -220,16 +221,16 @@ kotlin {
             implementation(projects.coreModels)
             implementation(projects.lottieGenerator)
             implementation(projects.bibleEngine)
-            // The presentation engine: a real module rather than a mounted source directory —
+            // The presentation engine: a real module rather than a mounted source directory �?
             // PresentationViewModel, PresentationPlayer and CompanionServer drive it.
             implementation(projects.presentationEngine)
             implementation(libs.kotlinx.coroutines.swing)
             // Sentry crash reporting
             implementation(libs.sentry)
-            // Logging backend + Sentry log forwarding (WARN/ERROR → breadcrumbs/events)
+            // Logging backend + Sentry log forwarding (WARN/ERROR �?breadcrumbs/events)
             implementation(libs.logback.classic)
             implementation(libs.sentry.logback)
-            // ImageIO readers for what Skia refuses — see PictureDecoder. jpeg covers CMYK/YCCK
+            // ImageIO readers for what Skia refuses �?see PictureDecoder. jpeg covers CMYK/YCCK
             // JPEGs out of print workflows; psd covers Photoshop files, which reach picture
             // folders under a .jpg name often enough to have been reported from the field.
             implementation(libs.twelvemonkeys.imageio.core)
@@ -239,7 +240,7 @@ kotlin {
             implementation(libs.pdfbox)
             // Apache POI for PowerPoint slide extraction.
             // poi-ooxml-lite is swapped for poi-ooxml-full: the presentation engine's timing
-            // parser needs the <p:timing> schema classes (CTTLTimeNode*, …) that lite omits.
+            // parser needs the <p:timing> schema classes (CTTLTimeNode*, �? that lite omits.
             // Keep exactly one schema jar on the classpath. Versions come from the catalogue,
             // which is what :presentation-engine and :converter resolve from too.
             implementation(libs.apache.poi)
@@ -269,7 +270,7 @@ kotlin {
             implementation(libs.zxing.javase)
             // Socket.IO client for STT integration
             implementation(libs.socket.io.client)
-            // JCEF — embedded Chromium browser for web presenter
+            // JCEF �?embedded Chromium browser for web presenter
             implementation(libs.jcefmaven)
             // Bundle platform-specific Chromium binaries so no runtime download is needed
             val jcefNativesVersion = "jcef-cffac27+cef-143.0.14+gdd46a37+chromium-143.0.7499.193"
@@ -290,7 +291,7 @@ kotlin {
             // DBus for Linux file chooser integration.
             implementation(libs.dbus.java.core)
             implementation(libs.dbus.java.transport.junixsocket)
-            // FileKit — native OS file dialogs (Windows Explorer dialog, macOS NSOpenPanel). Its
+            // FileKit �?native OS file dialogs (Windows Explorer dialog, macOS NSOpenPanel). Its
             // native UNIX transport is excluded graph-wide below.
             implementation(libs.filekit.dialogs)
         }
@@ -381,8 +382,8 @@ compose.desktop {
         // ── No -Dskiko.renderApi here, on any platform ────────────────────────────────────
         // The GPU backend is chosen by MainLogic.preferredRenderApi, which main() applies before
         // the first SkiaLayer. Two reasons it cannot be done from this file:
-        //   • This runs on the machine doing the BUILD, and the value is baked into the artifact.
-        //   • `jvmArgs` is declared only on JvmApplication, so a call inside macOS { }/windows { }/
+        //   �?This runs on the machine doing the BUILD, and the value is baked into the artifact.
+        //   �?`jvmArgs` is declared only on JvmApplication, so a call inside macOS { }/windows { }/
         //     linux { } resolves against the enclosing application { } and applies EVERYWHERE. A
         //     METAL pin written in the macOS block was reaching Windows and Linux this way, and
         //     only stayed invisible because the branch below pinned OPENGL first and Gradle keeps
@@ -393,7 +394,7 @@ compose.desktop {
         if (osName.contains("mac")) {
             // Dev-mode has no .app bundle to source CFBundleName from, so macOS falls back to the
             // main class name ("MainKt") in the menu bar without this. macOS-only: an unrecognized
-            // -Xdock option on other platforms aborts JVM startup entirely — so this one genuinely
+            // -Xdock option on other platforms aborts JVM startup entirely �?so this one genuinely
             // does belong to the build, and is guarded on the build machine being a Mac.
             jvmArgs("-Xdock:name=Church Presenter")
         }
@@ -415,7 +416,7 @@ compose.desktop {
             // These land in Contents/app/resources/ on macOS.
             appResourcesRootDir.set(project.layout.projectDirectory.dir("src/jvmMain/appResources"))
 
-            // Bundle ALL dependency JARs into the distribution — critical for standalone mode
+            // Bundle ALL dependency JARs into the distribution �?critical for standalone mode
             includeAllModules = true
 
             // No jvmArgs here or in the platform blocks below. The application-level
@@ -446,7 +447,7 @@ compose.desktop {
                 // ── macOS Privacy ─────────────────────────────────────────────
                 // macOS attributes a spawned child process's privacy requests to the app bundle
                 // that spawned it, so the ffmpeg the camera source runs asks on ChurchPresenter's
-                // behalf — and without a usage description here the request is denied outright,
+                // behalf �?and without a usage description here the request is denied outright,
                 // with no prompt. Capture-device *names* stay readable either way, which is why a
                 // missing key looks like "the card is detected but shows nothing" (issue #431)
                 // rather than like a permissions problem.
@@ -458,7 +459,7 @@ compose.desktop {
                 }
 
                 // These REPLACE the Compose plugin's default-entitlements.plist rather than adding
-                // to it — the files restate its three keys for that reason. Read the comments in
+                // to it �?the files restate its three keys for that reason. Read the comments in
                 // them before editing either.
                 entitlementsFile.set(rootProject.file("desktop/macos/churchpresenter.entitlements"))
                 runtimeEntitlementsFile.set(rootProject.file("desktop/macos/churchpresenter-runtime.entitlements"))
@@ -493,7 +494,7 @@ compose.desktop {
                 // the only reason a GPU driver access violation surfaced inside
                 // WindowsOpenGLRedrawer.swapBuffers rather than anywhere else. skiko's
                 // fallbackRenderApiQueue covers *context creation* only, so a fault during
-                // swapBuffers never triggers it — the default has to be right, not recoverable.
+                // swapBuffers never triggers it �?the default has to be right, not recoverable.
                 // An operator whose machine fares worse on Direct3D sets CHURCHPRESENTER_RENDER_API
                 // (see DevFlags.renderApiOverride); main() applies it before the first SkiaLayer.
                 //
@@ -514,10 +515,10 @@ apply(plugin = "cp.app-signing")
 
 // Apply JCEF-required JVM args to every JavaExec task in this subproject.
 // This covers:
-//   • ./gradlew :composeApp:run  (Compose Desktop run task)
-//   • IntelliJ's auto-generated run configuration for fun main()
+//   �?./gradlew :composeApp:run  (Compose Desktop run task)
+//   �?IntelliJ's auto-generated run configuration for fun main()
 //     (task name: org.churchpresenter.app.churchpresenter.MainKt.main())
-//   • Any other direct Java execution task
+//   �?Any other direct Java execution task
 // Without this, IntelliJ's run button bypasses compose.desktop.application.jvmArgs
 // entirely, causing CefBrowserWindowMac to crash with IllegalAccessError on sun.awt.
 val jcefJvmArgs = listOf(
@@ -536,7 +537,7 @@ tasks.withType<JavaExec>().configureEach {
 }
 
 // Exactly ONE POI schema jar may be on the classpath, and it must be poi-ooxml-full: the
-// presentation engine's <p:timing> parser needs schema classes (CTTLTimeNode*, …) that
+// presentation engine's <p:timing> parser needs schema classes (CTTLTimeNode*, �? that
 // poi-ooxml-lite omits. Excluded graph-wide rather than per-dependency, so no transitive path
 // through :presentation-engine or :converter can bring the lite jar back.
 configurations.configureEach {
@@ -600,7 +601,7 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
 
     // Keep tests OUT of the production Sentry project. `sentry.properties` is on the runtime
     // classpath with a real DSN, and the Sentry SDK auto-initialises from it as soon as any
-    // Sentry API is touched — which happens indirectly via CrashReporter.breadcrumb() from
+    // Sentry API is touched �?which happens indirectly via CrashReporter.breadcrumb() from
     // ordinary app code. Without this, a test run reports events (and release-health sessions)
     // as if it were a real install. An empty DSN leaves the SDK permanently disabled.
     systemProperty("sentry.dsn", "")
@@ -717,7 +718,7 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     jvmArgs("-XX:MaxMetaspaceSize=512m")
 
     // mockk installs its ByteBuddy agent on first use. A JVM that may not attach to itself makes
-    // ByteBuddy spawn a helper process to do it, and under four loaded forks that helper can fail —
+    // ByteBuddy spawn a helper process to do it, and under four loaded forks that helper can fail �?
     // taking every mock in the fork down with "Could not self-attach to current VM". Allowing the
     // self-attach keeps it in-process; the second flag is JDK 21's opt-in for that dynamic load.
     jvmArgs("-Djdk.attach.allowAttachSelf=true", "-XX:+EnableDynamicAgentLoading")
@@ -839,7 +840,7 @@ tasks.matching { it.name in problematicTasks }.configureEach {
     doNotTrackState("Temporary workaround: OneDrive placeholder snapshot errors")
 }
 
-// prepareAppResources scans the entire appResourcesRootDir — exclude module build
+// prepareAppResources scans the entire appResourcesRootDir �?exclude module build
 // artefacts (.gradle dirs) that contain lock files Gradle can't hash on Windows.
 afterEvaluate {
     (tasks.findByName("prepareAppResources") as? org.gradle.api.tasks.AbstractCopyTask)

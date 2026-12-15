@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import org.churchpresenter.bibletab.BibleEngineClient
 import org.churchpresenter.bibletab.BibleViewModel
 import org.churchpresenter.dictionary.DictionaryViewModel
+import org.churchpresenter.audiorecorder.AudioRecorderViewModel
 import org.churchpresenter.hymn.HymnViewModel
 import org.churchpresenter.slides.viewmodel.PicturesViewModel
 import org.churchpresenter.slides.viewmodel.PresentationViewModel
@@ -24,10 +25,10 @@ import org.churchpresenter.settings.AppSettings
 /**
  * The ViewModels the main screen owns, created once and disposed with it.
  *
- * They are hoisted here, above the tabs, so they outlive a tab switch or a collapsed panel â€” the
+ * They are hoisted here, above the tabs, so they outlive a tab switch or a collapsed panel â€?the
  * schedule survives collapsing its panel, and the Bible engine survives leaving the Bible tab. This
- * holder goes only to MainDesktop's own wiring and layout files â€” the standing exception AGENT.md
- * records for the root screen â€” and never leaves them.
+ * holder goes only to MainDesktop's own wiring and layout files â€?the standing exception AGENT.md
+ * records for the root screen â€?and never leaves them.
  *
  * [publish], [link] and [settings] are read through [State] so a callback handed to a ViewModel once always
  * reaches the latest one MainDesktop was given.
@@ -63,7 +64,7 @@ internal class MainDesktopViewModels(
         verseEditsFolder = { if (devMode.value) AppDataDir.resolvedThisRun() else null },
     )
 
-    /** The Bible Lookup Engine client â€” feeds detected scripture into the Bible tab and forwards the
+    /** The Bible Lookup Engine client â€?feeds detected scripture into the Bible tab and forwards the
      *  reverse-lookup level to the engine. */
     val bibleEngineClient = BibleEngineClient(onScripture = { e ->
         bibleViewModel.onEngineScripture(e)
@@ -75,6 +76,7 @@ internal class MainDesktopViewModels(
     }
 
     val dictionaryViewModel = DictionaryViewModel()
+    val audioRecorderViewModel = AudioRecorderViewModel()
     val scheduleViewModel = ScheduleViewModel(
         onScheduleChanged = { items -> publish.value.onScheduleChanged?.invoke(items) },
         scheduleFolder = { settings.value.scheduleStorageDirectory },
@@ -83,6 +85,7 @@ internal class MainDesktopViewModels(
     /** Disposes them newest first, the order their separate disposal effects used to run in. */
     fun dispose() {
         scheduleViewModel.dispose()
+        audioRecorderViewModel.dispose()
         dictionaryViewModel.dispose()
         bibleEngineClient.dispose()
         bibleViewModel.dispose()

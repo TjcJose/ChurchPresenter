@@ -1,0 +1,34 @@
+﻿package org.churchpresenter.settings
+
+import kotlinx.serialization.Serializable
+
+/**
+ * Persisted defaults for the Audio Recorder tab. All fields have defaults so older settings files
+ * (missing this block) deserialize cleanly without a migration.
+ */
+@Serializable
+data class AudioRecordingSettings(
+    /** "INPUT" = a system input device (mixer/USB interface/mic). Future: LOOPBACK, MIX. */
+    val source: String = SOURCE_INPUT,
+    /** Device id/name as returned by enumeration; empty means "default device". */
+    val deviceId: String = "",
+    /** MP3, WAV, FLAC, OGG. */
+    val format: String = FORMAT_MP3,
+    /** Bitrate for lossy formats (kbps). */
+    val bitrateKbps: Int = 128,
+    val sampleRate: Int = 48000,
+    /** Directory to save recordings into; empty means the default app recordings folder. */
+    val outputDirectory: String = "",
+    /** Speaker name to append to the recording file name; empty omits it. */
+    val speaker: String = "",
+    /** Sermon/topic title to append to the recording file name; empty omits it. */
+    val title: String = "",
+) {
+    companion object {
+        const val SOURCE_INPUT = "INPUT"
+        const val FORMAT_MP3 = "MP3"
+        const val FORMAT_WAV = "WAV"
+        const val FORMAT_FLAC = "FLAC"
+        const val FORMAT_OGG = "OGG"
+    }
+}

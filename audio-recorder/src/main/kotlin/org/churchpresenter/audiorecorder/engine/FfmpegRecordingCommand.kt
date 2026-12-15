@@ -1,0 +1,102 @@
+package org.churchpresenter.audiorecorder.engine
+
+import java.io.File
+
+/**
+ * Builds ffmpeg command lines for recording. Pure function (no process execution) so it's unit-testable.
+ */
+object FfmpegRecordingCommand {
+
+    fun build(
+        ffmpegPath: String,
+        request: AudioRecordingRequest,
+        osName: String = System.getProperty("os.name") ?: "",
+    ): List<String> {
+        val os = osName.lowercase()
+        val input = when {
+            os.contains("win") -> windowsDshowInput(request.deviceId)
+            os.contains("mac") || os.contains("darwin") -> macAvFoundationInput(request.deviceId)
+            else -> linuxInput(request.deviceId)
+        }
+        val cmd = mutableListOf(
+            ffmpegPath,
+            "-hide_banner",
+            "-loglevel", "info",
+            "-y",
+        )
+        cmd.addAll(input)
+        // no video
+        cmd.add("-vn")
+        // Three pass-through filters drive the green level meter in the tab:
+        //  - asetnsamples re-chunks the input into 1024-sample (~21ms) frames. Without this, ffmpeg's
+        //    dshow capture delivers ~500ms buffers, so astats only reports twice a second. Measured
+        //    on the real device: 1.8 samples/s without, 37.8/s with.
+        //  - astats=metadata=1:reset=1 computes per-frame stats; reset=1 keeps them independent.
+        //  - ametadata=mode=print dumps each frame's peak level (dBFS) to stderr ~38 times a second.
+        // asetnsamples only pads the final partial frame with zeros on stop (~21ms), so the
+        // recording itself is untouched.
+        cmd.addAll(listOf("-af", "asetnsamples=n=1024:p=1,astats=metadata=1:reset=1,ametadata=mode=print"))
+        // audio encoding
+        cmd.addAll(encodingArgs(request))
+        // output
+        cmd.add(request.outputFile)
+        return cmd
+    }
+
+    internal fun windowsDshowInput(deviceId: String): List<String> {
+        val name = deviceId.ifBlank { "default" }
+        // dshow requires an actual device name. "default" should be resolved by the caller to the
+        // first enumerated device; if it still arrives here, try the literal name and let ffmpeg error clearly.
+        val deviceArg = "audio=$name"
+        return listOf("-f", "dshow", "-i", deviceArg)
+    }
+    internal fun macAvFoundationInput(deviceId: String): List<String> {
+        // avfoundation: ":<audioIndex>" (colon prefix means no video)
+        val id = deviceId.ifBlank { ":default" }
+        val av = if (id.startsWith(":")) id else ":$id"
+        // ":default" is not valid; use ":0" as a common default, but caller should resolve.
+        val resolved = if (av == ":default") ":0" else av
+        return listOf("-f", "avfoundation", "-i", resolved)
+    }
+
+    internal fun linuxInput(deviceId: String): List<String> {
+        val name = deviceId.ifBlank { "default" }
+        return listOf("-f", "pulse", "-i", name)
+    }
+
+    internal fun encodingArgs(request: AudioRecordingRequest): List<String> {
+        val ar = request.sampleRate.coerceIn(8000, 192000)
+        val ac = request.channels.coerceIn(1, 2)
+        val base = mutableListOf("-ar", ar.toString(), "-ac", ac.toString())
+        when (request.format) {
+            AudioFormat.MP3 -> {
+                val br = request.bitrateKbps.coerceIn(64, 320)
+                base += listOf("-c:a", "libmp3lame", "-b:a", "${br}k")
+            }
+            AudioFormat.WAV -> {
+                base += listOf("-c:a", "pcm_s16le")
+            }
+            AudioFormat.FLAC -> {
+                base += listOf("-c:a", "flac")
+            }
+            AudioFormat.OGG -> {
+                val br = request.bitrateKbps.coerceIn(64, 320)
+                base += listOf("-c:a", "libvorbis", "-b:a", "${br}k")
+            }
+        }
+        return base
+    }
+
+    /** Command to concat segments into [output] (same codec, stream copy). */
+    fun buildConcat(
+        ffmpegPath: String,
+        listFile: File,
+        output: String,
+    ): List<String> = listOf(
+        ffmpegPath, "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "concat", "-safe", "0",
+        "-i", listFile.absolutePath,
+        "-c", "copy",
+        output,
+    )
+}

@@ -56,7 +56,7 @@ include(":composables")
 // depended on by :composeApp, which opens it in a window from the Lower Third settings.
 include(":lottieGenerator")
 include(":bible-engine")
-// The crossword puzzle authoring tool: its own module, not compiled into the app â€” a build-time
+// The crossword puzzle authoring tool: its own module, not compiled into the app â€?a build-time
 // task copies its encoded puzzles into :composeApp's resources.
 include(":crossword")
 // The presentation engine: PPTX/PPT/Keynote/PDF parsing, timing and animation. Its own module,
@@ -69,19 +69,19 @@ include(":settings")
 // Depended on by :composeApp and by every module that needs to report a fault.
 include(":diagnostics")
 // The Blackmagic ATEM protocol client: a plain Kotlin library speaking the switcher's UDP protocol
-// â€” connect, state dump, upstream/downstream key, media-pool upload. Depended on by :composeApp,
+// â€?connect, state dump, upstream/downstream key, media-pool upload. Depended on by :composeApp,
 // which wires it to settings and the lower third in AtemBridge.
 include(":atem")
 // The Planning Center Online client: the OAuth conversation, the Services REST calls and the
 // loopback listener that catches the consent redirect. Depended on by :composeApp, which wraps it
 // in PlanningCenterImportViewModel.
 // NDI (Network Device Interface): the send half of Vizrt's IP video protocol, over the NDI Runtime
-// the user installs separately â€” this module ships no NDI binaries. Plain Kotlin over JNA, with
+// the user installs separately â€?this module ships no NDI binaries. Plain Kotlin over JNA, with
 // every native call behind one interface. Depended on by :composeApp, which wires it to settings
 // and the presenters in NdiVideoRenderer.
 include(":ndi")
 // OMT (Open Media Transport): the open-source IP video protocol, both directions, over the libomt
-// and libvmx the app bundles â€” both are MIT, so unlike NDI they ship inside the installer. Plain
+// and libvmx the app bundles â€?both are MIT, so unlike NDI they ship inside the installer. Plain
 // Kotlin over JNA, every native call behind one interface. Depended on by :composeApp, which wires
 // it to settings and the presenters in OmtVideoRenderer and to the Canvas in OmtFrameCache.
 include(":omt")
@@ -91,7 +91,7 @@ include(":planning-center")
 // which offers the same conversions from its own window.
 include(":bible-formats")
 
-// Song chords: the grammar a song's `[G]lyric` markup is written in â€” what counts as a chord, what
+// Song chords: the grammar a song's `[G]lyric` markup is written in â€?what counts as a chord, what
 // counts as a section heading, transposition, and the chord-sheet import that produces the markup.
 // Depended on by :composeApp and by :converter, which needs the same rule to write songs out.
 include(":song-chords")
@@ -105,8 +105,8 @@ include(":bible-editor")
 // the corrections over a loaded Bible. Read by :bible-tab as it loads, written by :bible-editor.
 include(":bible-edits")
 
-// The Calendar Manager: the planner window that holds every planned service â€” the month grid, each
-// day's services and their run of show â€” and writes them to `calendar.json` of its own, separate
+// The Calendar Manager: the planner window that holds every planned service â€?the month grid, each
+// day's services and their run of show â€?and writes them to `calendar.json` of its own, separate
 // from settings and from any `.schedule` file. Depended on by :composeApp, which opens it from the
 // Help menu beside the Song Library Manager and loads a planned service into the Schedule tab.
 include(":calendar")
@@ -146,6 +146,7 @@ include(":crossword-tab")
 // :composeApp, which hands it the live output through QAOutput and draws the remote dialog.
 include(":qa")
 include(":dictionary")
+include(":audio-recorder")
 include(":stt")
 // STTManager without the STT tab: the caption server's socket.io client, the capture and the
 // transcript. The Bible tab's detection and the outputs read it.

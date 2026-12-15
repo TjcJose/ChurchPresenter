@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.QuestionAnswer
+import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.MaterialTheme
@@ -104,6 +105,7 @@ internal fun tabIcon(tab: Tabs): ImageVector = when (tab) {
     Tabs.PICTURES -> Icons.Filled.Image
     Tabs.PRESENTATION -> Icons.Filled.Slideshow
     Tabs.MEDIA -> Icons.Filled.Movie
+    Tabs.RECORDING -> Icons.Filled.RadioButtonChecked
     Tabs.LOWER_THIRD -> Icons.Filled.Subtitles
     Tabs.ANNOUNCEMENTS -> Icons.Filled.Campaign
     Tabs.WEB -> Icons.Filled.Language

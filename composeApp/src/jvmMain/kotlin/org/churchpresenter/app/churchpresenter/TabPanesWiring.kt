@@ -4,6 +4,7 @@ import org.churchpresenter.app.churchpresenter.tabs.AppQATab
 import org.churchpresenter.app.churchpresenter.tabs.AppSTTTab
 import org.churchpresenter.crosswordtab.CrosswordTab
 import org.churchpresenter.companionsurface.CompanionSurfaceTab
+import org.churchpresenter.audiorecorder.AudioRecorderTab
 import org.churchpresenter.liveoutput.showLowerThird
 import org.churchpresenter.bibletab.selectVerseByBookId
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +49,7 @@ internal fun MainDesktopScope.TabContentPane(tab: Tabs) {
         Tabs.PICTURES -> PicturesTabPane()
         Tabs.PRESENTATION -> PresentationTabPane()
         Tabs.MEDIA -> MediaTabPane()
+        Tabs.RECORDING -> AudioRecorderTabPane()
         Tabs.LOWER_THIRD -> LowerThirdTabPane()
         Tabs.ANNOUNCEMENTS -> AnnouncementsTabPane()
         Tabs.WEB -> WebTabPane()
@@ -365,5 +367,15 @@ internal fun MainDesktopScope.DictionaryTabPane() {
             selectTab(Tabs.BIBLE)
             bibleViewModel.selectVerseByBookId(bookId, chapter, verseNumber)
         },
+    )
+}
+
+@Composable
+internal fun MainDesktopScope.AudioRecorderTabPane() {
+    AudioRecorderTab(
+        modifier = Modifier.fillMaxSize(),
+        appSettings = appSettings,
+        onSettingsChange = onSettingsChange,
+        viewModel = audioRecorderViewModel,
     )
 }
