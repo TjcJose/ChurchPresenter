@@ -2,6 +2,7 @@
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FfmpegRecordingCommandTest {
@@ -64,6 +65,47 @@ class FfmpegRecordingCommandTest {
         assertTrue(cmd.contains("pulse"))
         val i = cmd.indexOf("-i")
         assertEquals("alsa_input.usb-Qu16.analog-stereo", cmd[i + 1])
+    }
+
+    @Test
+    fun `positive gain folds a volume boost into the filter chain first`() {
+        val req = AudioRecordingRequest(
+            deviceId = "Mic (USB)",
+            format = AudioFormat.MP3,
+            outputFile = "C:/rec/out.mp3",
+            gainDb = 6,
+        )
+        val cmd = FfmpegRecordingCommand.build("ffmpeg", req, osName = "Windows 10")
+        val filter = cmd[cmd.indexOf("-af") + 1]
+        assertTrue(filter.startsWith("volume=6dB,"), "expected volume boost first, got: $filter")
+        // The meter (astats) still follows, so it reads the level that will actually be recorded.
+        assertTrue(filter.contains("astats=metadata=1"), "level meter missing: $filter")
+    }
+
+    @Test
+    fun `negative gain folds a volume attenuation into the filter chain first`() {
+        val req = AudioRecordingRequest(
+            deviceId = "Mic (USB)",
+            format = AudioFormat.WAV,
+            outputFile = "C:/rec/out.wav",
+            gainDb = -12,
+        )
+        val cmd = FfmpegRecordingCommand.build("ffmpeg", req, osName = "Windows 10")
+        val filter = cmd[cmd.indexOf("-af") + 1]
+        assertTrue(filter.startsWith("volume=-12dB,"), "expected volume attenuation first, got: $filter")
+    }
+
+    @Test
+    fun `default gain leaves the filter chain with no volume filter`() {
+        val req = AudioRecordingRequest(
+            deviceId = "Mic (USB)",
+            format = AudioFormat.MP3,
+            outputFile = "C:/rec/out.mp3",
+        )
+        val cmd = FfmpegRecordingCommand.build("ffmpeg", req, osName = "Windows 10")
+        val filter = cmd[cmd.indexOf("-af") + 1]
+        assertFalse(filter.contains("volume="), "no volume filter expected, got: $filter")
+        assertTrue(filter.startsWith("asetnsamples=n=1024:p=1,"), "meter chain expected, got: $filter")
     }
 
     @Test

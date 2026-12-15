@@ -33,6 +33,8 @@ data class AudioRecordingRequest(
     val sampleRate: Int = 48000,
     val channels: Int = 2,
     val outputFile: String,
+    /** Gain applied to the recording, in dB: 0 = unchanged, positive boosts, negative attenuates. */
+    val gainDb: Int = 0,
 )
 
 sealed class RecorderState {

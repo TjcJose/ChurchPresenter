@@ -16,6 +16,11 @@ data class AudioRecordingSettings(
     val format: String = FORMAT_MP3,
     /** Bitrate for lossy formats (kbps). */
     val bitrateKbps: Int = 128,
+    /**
+     * Gain applied to recordings, in dB: 0 leaves the level unchanged, positive boosts a quiet
+     * input and negative tames a loud one. Set in the tab; folded into ffmpeg's `volume` filter.
+     */
+    val gainDb: Int = 0,
     val sampleRate: Int = 48000,
     /** Directory to save recordings into; empty means the default app recordings folder. */
     val outputDirectory: String = "",

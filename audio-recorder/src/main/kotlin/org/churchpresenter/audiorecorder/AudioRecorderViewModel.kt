@@ -48,6 +48,10 @@ class AudioRecorderViewModel(
     var bitrateKbps: Int by mutableStateOf(128)
         private set
 
+    /** Gain applied to the next recording, in dB; 0 = unchanged, positive boosts, negative tames. */
+    var gainDb: Int by mutableStateOf(0)
+        private set
+
     var outputDirectory: String by mutableStateOf(defaultRecordingsDir().absolutePath)
         private set
 
@@ -77,6 +81,7 @@ class AudioRecorderViewModel(
         selectedDeviceId = s.deviceId
         format = AudioFormat.fromName(s.format)
         bitrateKbps = s.bitrateKbps
+        gainDb = s.gainDb.coerceIn(MIN_GAIN_DB, MAX_GAIN_DB)
         outputDirectory = s.outputDirectory.ifBlank { defaultRecordingsDir().absolutePath }
         speaker = s.speaker
         title = s.title
@@ -104,6 +109,7 @@ class AudioRecorderViewModel(
     fun selectDevice(id: String) { selectedDeviceId = id; persist() }
     fun selectFormat(f: AudioFormat) { format = f; persist() }
     fun selectBitrate(kbps: Int) { bitrateKbps = kbps; persist() }
+    fun selectGain(db: Int) { gainDb = db.coerceIn(MIN_GAIN_DB, MAX_GAIN_DB); persist() }
     fun updateSpeaker(value: String) { speaker = value; persist() }
     fun updateTitle(value: String) { title = value; persist() }
     fun updateOutputDirectory(path: String) { outputDirectory = path; persist() }
@@ -129,6 +135,7 @@ class AudioRecorderViewModel(
             format = format,
             bitrateKbps = bitrateKbps,
             outputFile = segFile.absolutePath,
+            gainDb = gainDb,
         )
         val cmd = FfmpegRecordingCommand.build(ff, req)
         launchProcess(cmd, segFile, segmentIndex = 1, segments = emptyList(), accumulatedNanos = 0L)
@@ -182,6 +189,7 @@ class AudioRecorderViewModel(
             format = format,
             bitrateKbps = bitrateKbps,
             outputFile = segFile.absolutePath,
+            gainDb = gainDb,
         )
         val cmd = FfmpegRecordingCommand.build(ff, req)
         launchProcess(
@@ -384,6 +392,7 @@ class AudioRecorderViewModel(
             deviceId = selectedDeviceId,
             format = format.name,
             bitrateKbps = bitrateKbps,
+            gainDb = gainDb,
             sampleRate = 48000,
             outputDirectory = outputDirectory,
             speaker = speaker,
@@ -405,6 +414,10 @@ class AudioRecorderViewModel(
     companion object {
         // ~44 samples/s -> the full strip holds about 2.3 seconds of history and scrolls smoothly.
         const val WAVEFORM_SAMPLES = 100
+
+        // The gain slider's span, in dB: how much the tab can boost a quiet input or tame a loud one.
+        const val MIN_GAIN_DB = -20
+        const val MAX_GAIN_DB = 20
 
         // How much the peak-hold envelope falls per sample in a quiet gap (~10% in half a second).
         private const val LEVEL_RELEASE = 0.9f

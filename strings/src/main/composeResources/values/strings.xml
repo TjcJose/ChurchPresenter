@@ -2419,6 +2419,7 @@
     <string name="recorder_refresh_devices">Refresh devices</string>
     <string name="recorder_format">Format</string>
     <string name="recorder_bitrate">Bitrate</string>
+<string name="recorder_gain">Gain</string>
     <string name="recorder_output_folder">Save to</string>
     <string name="recorder_choose_folder">Choose folder</string>
     <string name="recorder_open_folder">Open folder</string>

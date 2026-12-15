@@ -27,6 +27,11 @@ object FfmpegRecordingCommand {
         cmd.addAll(input)
         // no video
         cmd.add("-vn")
+        // The operator's gain/attenuation is folded in first, so the level meter (the astats chain
+        // below) reads the level that will actually be recorded: turning the gain up moves the
+        // green bar up, which is the feedback the operator is adjusting against.
+        val filters = mutableListOf<String>()
+        if (request.gainDb != 0) filters.add("volume=${request.gainDb}dB")
         // Three pass-through filters drive the green level meter in the tab:
         //  - asetnsamples re-chunks the input into 1024-sample (~21ms) frames. Without this, ffmpeg's
         //    dshow capture delivers ~500ms buffers, so astats only reports twice a second. Measured
@@ -35,7 +40,10 @@ object FfmpegRecordingCommand {
         //  - ametadata=mode=print dumps each frame's peak level (dBFS) to stderr ~38 times a second.
         // asetnsamples only pads the final partial frame with zeros on stop (~21ms), so the
         // recording itself is untouched.
-        cmd.addAll(listOf("-af", "asetnsamples=n=1024:p=1,astats=metadata=1:reset=1,ametadata=mode=print"))
+        filters.add("asetnsamples=n=1024:p=1")
+        filters.add("astats=metadata=1:reset=1")
+        filters.add("ametadata=mode=print")
+        cmd.addAll(listOf("-af", filters.joinToString(",")))
         // audio encoding
         cmd.addAll(encodingArgs(request))
         // output
