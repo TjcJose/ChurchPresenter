@@ -124,7 +124,10 @@ fun registerWindowsSignTask(taskName: String, packagingTask: String, extension: 
         }
     }
 
-registerWindowsSignTask("signWindowsMsi", "packageMsi", "msi")
+// The MSI is packageMsiWix's -- jpackage's packageMsi has no desktop shortcut, and this script's
+// sign task has to sign the installer that ships. packageExe stays jpackage's (an EXE is a local
+// dev artifact, not a release).
+registerWindowsSignTask("signWindowsMsi", "packageMsiWix", "msi")
 registerWindowsSignTask("signWindowsExe", "packageExe", "exe")
 
 // ── Microsoft Store (MSIX) ────────────────────────────────────────────────────

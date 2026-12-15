@@ -60,10 +60,19 @@ The EXE installer will be created in:
 
 ### Build MSI (Windows only)
 ```bash
-./gradlew packageMsi
+./gradlew packageMsiWix
 ```
 The MSI installer will be created in:
 `composeApp/build/compose/binaries/main/msi/`
+
+`packageMsiWix` builds the MSI from `desktop/windows/ChurchPresenter.wxs` with WiX, adding a **desktop
+shortcut** (a feature the wizard offers, checked by default) that jpackage's own `packageMsi` cannot
+create — jpackage only ever offers a Start Menu entry and never exposes its generated WiX source.
+It reproduces everything else jpackage's MSI did: per-machine install, the Start Menu entry, the
+Add/Remove Programs metadata and major upgrades (a new version replaces an older one). The plugin's
+`packageMsi` still exists and builds jpackage's stock MSI; use `packageMsiWix` for the installer you
+ship. Both need WiX Toolset v3.x, which the Compose plugin downloads automatically when `WIX_PATH`
+is unset.
 
 ### Build DEB (Linux only)
 ```bash

@@ -513,6 +513,11 @@ compose.desktop {
 // The DMG's volume icon, signtool on the Windows installers, the MSIX and the .deb's signature.
 apply(plugin = "cp.app-signing")
 
+// The Windows MSI built from desktop/windows/ChurchPresenter.wxs, where the desktop shortcut lives
+// (jpackage has no such option and never exposes its generated .wxs). Applied after cp.app-signing,
+// whose signWindowsMsi depends on this plugin's packageMsiWix by name.
+apply(plugin = "cp.app-wix")
+
 // Apply JCEF-required JVM args to every JavaExec task in this subproject.
 // This covers:
 //   â€?./gradlew :composeApp:run  (Compose Desktop run task)

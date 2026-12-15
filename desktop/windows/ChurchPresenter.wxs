@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Windows installer's WiX source. The Compose plugin's jpackage MSI has no option for a desktop
+  shortcut, and jpackage never exposes its generated .wxs, so packageMsiWix rebuilds the MSI from
+  the same app image with this source: the app image's files are harvested into it by `heat` (see
+  build-logic/cp.app-wix.gradle.kts), and this file supplies everything else the installer needs.
+
+  It reproduces what jpackage's MSI had — per-machine install to Program Files\ChurchPresenter, a
+  Start Menu entry, the Add/Remove Programs metadata, an UpgradeCode (major upgrades replace older
+  versions) and a folder browse in the wizard — and adds the one thing jpackage cannot do: a
+  `Desktop shortcut` feature that is installed by default and the user may uncheck during setup.
+
+  Preprocessor variables (all supplied by packageMsiWix):
+    var.SourceDir     the app image directory, harvested from
+    var.ProductCode   a fresh GUID per build, so each version installs as an upgrade
+    var.Version       the app's version (Year.CommitCount/256.CommitCount%256)
+    var.MainExeFileId the harvested File id of ChurchPresenter.exe (the shortcuts' target)
+    var.IconFile      the path to the installer icon (Add/Remove Programs icon)
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="$(var.ProductCode)"
+           Name="ChurchPresenter"
+           Language="1033"
+           Version="$(var.Version)"
+           Manufacturer="Church Presenter"
+           UpgradeCode="{A1B2C3D4-E5F6-4789-A012-3456789ABCDE}">
+    <Package InstallerVersion="500"
+             Compressed="yes"
+             InstallScope="perMachine"
+             Platform="x64"
+             Description="Church Presenter - Presentation software for worship services"
+             Manufacturer="Church Presenter" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Church Presenter is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPCOMMENTS" Value="Church Presenter - Presentation software for worship services" />
+    <Property Id="ARPCONTACT" Value="Church Presenter" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <!-- heat attaches the app/ and runtime/ trees, and every file, here. The directory Id is
+             WIXUI_INSTALLDIR because WixUI's property of that name resolves to it and drives both
+             the folder browse and the shortcuts' [WIXUI_INSTALLDIR] targets. -->
+        <Directory Id="WIXUI_INSTALLDIR" Name="ChurchPresenter" />
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ProgramMenuDir" Name="ChurchPresenter" />
+      </Directory>
+      <Directory Id="DesktopFolder" />
+    </Directory>
+
+    <Feature Id="MainFeature" Title="Church Presenter" Level="1" Absent="disallow" Display="expand">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <!-- Absent="allow" makes it a toggleable row in the wizard's feature tree, checked by default
+           because its Level is 1. Unchecking installs without the desktop icon. -->
+      <Feature Id="DesktopShortcutFeature" Title="Desktop shortcut" Level="1" Absent="allow" Display="expand">
+        <ComponentRef Id="DesktopShortcut" />
+      </Feature>
+    </Feature>
+
+    <!-- The Start Menu entry jpackage used to create: the same folder name and shortcut name. -->
+    <Component Id="StartMenuShortcut" Guid="*" Directory="ProgramMenuDir">
+      <Shortcut Id="StartMenuShortcut" Name="ChurchPresenter"
+                Target="[WIXUI_INSTALLDIR]ChurchPresenter.exe" WorkingDirectory="WIXUI_INSTALLDIR" />
+      <RemoveFolder Id="RemoveProgramMenuDir" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\ChurchPresenter" Name="StartMenuShortcut"
+                     Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="DesktopShortcut" Guid="*" Directory="DesktopFolder">
+      <Shortcut Id="DesktopShortcut" Name="Church Presenter"
+                Target="[WIXUI_INSTALLDIR]ChurchPresenter.exe" WorkingDirectory="WIXUI_INSTALLDIR" />
+      <RegistryValue Root="HKCU" Key="Software\ChurchPresenter" Name="DesktopShortcut"
+                     Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- WixUI_FeatureTree shows a feature tree (the toggleable desktop shortcut) plus a folder
+         browse for the install location, without the per-user/per-machine scope dialog that a
+         perMachine product must not offer. -->
+    <UI>
+      <UIRef Id="WixUI_FeatureTree" />
+    </UI>
+  </Product>
+</Wix>
