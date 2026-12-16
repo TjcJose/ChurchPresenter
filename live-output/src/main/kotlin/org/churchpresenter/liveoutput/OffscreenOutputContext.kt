@@ -11,8 +11,8 @@ import org.churchpresenter.sharedui.models.Presenting
 /**
  * Everything an off-screen output needs in order to draw the live content.
  *
- * A type rather than nine parameters repeated at every call site, because there are now three
- * renderers drawing the same thing — [BrowserSourceVideoRenderer], [NdiVideoRenderer] and
+ * A type rather than nine parameters repeated at every call site, because there are now two
+ * renderers drawing the same thing — [NdiVideoRenderer] and
  * [OmtVideoRenderer] — and the
  * list was already long enough that the two `State` parameters of the same type could be swapped
  * silently.

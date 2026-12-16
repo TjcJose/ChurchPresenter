@@ -80,8 +80,6 @@ internal fun LiveStateBroadcastWiring(
                     mediaUrl = nullIfEmpty(pm.currentMediaUrl.value),
                     mediaType = nullIfEmpty(pm.currentMediaType.value),
                     announcementText = nullIfEmpty(pm.announcementText.value),
-                    websiteUrl = nullIfEmpty(pm.websiteUrl.value),
-                    websiteTitle = nullIfEmpty(pm.webPageTitle.value),
                     sceneId = pm.activeScene.value?.id,
                     sceneName = pm.activeScene.value?.name,
                     questionId = pm.displayedQuestion.value?.id,

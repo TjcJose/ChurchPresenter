@@ -40,13 +40,13 @@ import org.churchpresenter.media.viewmodel.LocalMediaViewModel
 import org.churchpresenter.sharedui.models.Presenting
 
 /**
- * Everything a Browser Source output draws, as a composable in its own right.
+ * Everything an off-screen output draws, as a composable in its own right.
  *
- * Extracted from [BrowserSourceVideoRenderer.start], where it was the content lambda of an
+ * Extracted from the renderer's `start`, where it was the content lambda of an
  * `ImageComposeScene` inside a coroutine — 209 lines that no test could reach, because reaching them
  * meant standing up the whole render loop. It is ordinary Compose: the identify overlay, the stage
  * monitor, and the mode dispatch to each presenter. Only the frame pump around it genuinely needs
- * the scene, and that stays in [BrowserSourceVideoRenderer.start].
+ * the scene, and that stays in the renderer's `start`.
  *
  * This mirrors the `…Content` split the dialogs already use (`PlanningCenterImportDialogContent`,
  * `RemoteEventDialogContent`, `CCLIReportContent`): the window or loop keeps the part that cannot be
@@ -135,9 +135,8 @@ fun OffscreenOutputContent(
                     showBackground = showBg
                 ) {
                     // Mode-to-mode crossfade, as the real output windows do it.
-                    val modeCrossfadeDuration = BrowserSourceVideoRenderer.crossfadeDurationMs(
-                        appSettings.bibleSettings.crossfade, appSettings.bibleSettings.transitionDuration.toInt(),
-                        appSettings.songSettings.crossfade, appSettings.songSettings.transitionDuration.toInt()
+                    val modeCrossfadeDuration = modeCrossfadeDuration(
+                        appSettings.bibleSettings, appSettings.songSettings
                     )
                     val screenCrossfadeActive = rememberScreenCrossfadeActive(appSettings, effectiveMode)
                     val modeContent: @Composable (Presenting) -> Unit = { mode ->
@@ -189,8 +188,8 @@ fun OffscreenOutputContent(
 @Composable
 private fun rememberScreenCrossfadeActive(appSettings: AppSettings, effectiveMode: Presenting): Boolean {
     var prevEffectiveMode by remember { mutableStateOf(effectiveMode) }
-    val active = BrowserSourceVideoRenderer.isScreenCrossfadeActive(
-        appSettings.bibleSettings.crossfade, appSettings.songSettings.crossfade,
+    val active = isScreenCrossfadeActive(
+        appSettings.bibleSettings, appSettings.songSettings,
         effectiveMode, prevEffectiveMode
     )
     if (effectiveMode != prevEffectiveMode) prevEffectiveMode = effectiveMode

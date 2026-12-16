@@ -345,10 +345,6 @@ internal object Vocabulary {
         "crossref", "crossrefs", "related verses", "related passages", "parallel passages", "similar verses", "refs",
     )
 
-    /** A web page, to put on screen. */
-    val WEBSITE = setOf("website", "websites", "webpage", "webpages", "url", "browser", "site", "web")
-    val WEB_PAGE = listOf("web page", "web site", "internet page")
-
     /** Words that cannot be a Bible book, so "show song 3" is not read as a reference. */
     val NOT_A_BOOK = SONG + SCREEN +
         setOf("slide", "slides", "picture", "pictures", "tab", "page", "number", "step", "item")

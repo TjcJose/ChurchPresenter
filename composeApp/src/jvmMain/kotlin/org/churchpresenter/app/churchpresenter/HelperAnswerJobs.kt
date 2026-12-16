@@ -53,7 +53,7 @@ private fun AppRootState.describeLive(mode: Presenting): HelperText? = when (mod
     Presenting.PRESENTATION -> helperTabName(Tabs.PRESENTATION)
     Presenting.MEDIA -> helperTabName(Tabs.MEDIA)
     Presenting.LOWER_THIRD -> helperTabName(Tabs.LOWER_THIRD)
-    Presenting.WEBSITE -> helperTabName(Tabs.WEB)
+    Presenting.WEBSITE -> helperText(Res.string.helper_live_nothing)
     Presenting.CANVAS -> helperTabName(Tabs.CANVAS)
     Presenting.QA -> helperTabName(Tabs.QA)
     Presenting.STT -> helperTabName(Tabs.STT)

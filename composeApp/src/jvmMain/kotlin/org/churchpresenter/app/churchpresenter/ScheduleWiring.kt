@@ -56,7 +56,6 @@ internal fun MainDesktopScope.ScheduleTabPane() {
             onPresentMedia = rows::presentMedia,
             onPresentAnnouncement = { item -> rows.presentAnnouncement(item, timerExpiredDefaultLabel) },
             onPresentLowerThird = rows::presentLowerThird,
-            onPresentWebsite = rows::presentWebsite,
             onPresentDictionary = rows::presentDictionary,
             onPresentCue = service.onPresentCue,
             onPresentScene = { item -> presentScene(item.sceneId) },

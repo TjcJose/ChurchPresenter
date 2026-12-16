@@ -164,8 +164,6 @@ class DeviceInfoReportTest {
         deckLinkDevices: List<String> = emptyList(),
         vlcAvailable: Boolean = false,
         vlcReason: String = "",
-        jcefInitialized: Boolean = false,
-        jcefMacUnsupported: Boolean = false,
         songFolderCount: Int = 0,
         totalSongs: Int = 0,
         bibleCount: Int = 0,
@@ -177,7 +175,6 @@ class DeviceInfoReportTest {
         didCrashLastRun = false, consecutiveCrashes = 0, videoBackgroundsDisabled = false,
         screens = screens, deckLinkAvailable = deckLinkAvailable, deckLinkDevices = deckLinkDevices,
         vlcAvailable = vlcAvailable, vlcReason = vlcReason,
-        jcefInitialized = jcefInitialized, jcefMacUnsupported = jcefMacUnsupported,
         songFolderCount = songFolderCount, totalSongs = totalSongs, bibleCount = bibleCount,
         analyticsEnabled = analyticsEnabled, renderApi = renderApi, gpu = gpu,
     )
@@ -250,28 +247,6 @@ class DeviceInfoReportTest {
     @Test
     fun `unavailable VLC with a blank reason falls back to unknown`() {
         assertTrue("VLC: unavailable (unknown reason)" in render(facts(vlcAvailable = false, vlcReason = "")))
-    }
-
-    @Test
-    fun `initialized JCEF is reported without a caveat`() {
-        val text = render(facts(jcefInitialized = true))
-        assertTrue("Web browser (JCEF): initialized" in text)
-        assertFalse("macOS version too old" in text)
-    }
-
-    @Test
-    fun `uninitialized JCEF on old macOS notes the version`() {
-        assertTrue(
-            "Web browser (JCEF): not initialized (macOS version too old)"
-                in render(facts(jcefInitialized = false, jcefMacUnsupported = true)),
-        )
-    }
-
-    @Test
-    fun `uninitialized JCEF without the macOS caveat`() {
-        val text = render(facts(jcefInitialized = false, jcefMacUnsupported = false))
-        assertTrue("Web browser (JCEF): not initialized" in text)
-        assertFalse("macOS version too old" in text)
     }
 
     @Test

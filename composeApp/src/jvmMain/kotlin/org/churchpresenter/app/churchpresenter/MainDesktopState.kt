@@ -53,8 +53,6 @@ internal class MainDesktopState(
     var selectedMediaItemVersion by mutableStateOf(0)
     var selectedLowerThirdItem by mutableStateOf<ScheduleItem.LowerThirdItem?>(null)
     var selectedLowerThirdItemVersion by mutableStateOf(0)
-    var selectedWebsiteItem by mutableStateOf<ScheduleItem.WebsiteItem?>(null)
-    var selectedWebsiteItemVersion by mutableStateOf(0)
 
     var showCrosswordTab by mutableStateOf(false)
     var selectedTabIndex by selectedTabIndexState
@@ -114,7 +112,6 @@ internal class MainDesktopState(
             }
             is ScheduleItem.MediaItem -> { selectedMediaItem = item; selectedMediaItemVersion++ }
             is ScheduleItem.LowerThirdItem -> { selectedLowerThirdItem = item; selectedLowerThirdItemVersion++ }
-            is ScheduleItem.WebsiteItem -> { selectedWebsiteItem = item; selectedWebsiteItemVersion++ }
             else -> return false
         }
         return true

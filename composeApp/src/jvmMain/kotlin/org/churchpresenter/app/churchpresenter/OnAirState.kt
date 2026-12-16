@@ -23,7 +23,6 @@ internal data class OnAirState(
     val imagePath: String? = null,
     val deckName: String? = null,
     val mediaUrl: String = "",
-    val websiteUrl: String = "",
     val announcementText: String = "",
     val lowerThirdName: String = "",
     val sceneId: String? = null,
@@ -42,7 +41,6 @@ internal fun PresenterManager.onAirState(): OnAirState = OnAirState(
     imagePath = selectedImagePath.value,
     deckName = liveSlide.value?.fileName,
     mediaUrl = currentMediaUrl.value,
-    websiteUrl = websiteUrl.value,
     announcementText = announcementText.value,
     lowerThirdName = currentLowerThirdName.value,
     sceneId = activeScene.value?.id,
@@ -62,7 +60,8 @@ internal fun scheduleRowOnAir(item: ScheduleItem, state: OnAirState): Boolean = 
     is ScheduleItem.PresentationItem ->
         Presenting.PRESENTATION in state.content && state.deckName?.let { File(it).name } == File(item.filePath).name
     is ScheduleItem.MediaItem -> Presenting.MEDIA in state.content && item.mediaUrl == state.mediaUrl
-    is ScheduleItem.WebsiteItem -> Presenting.WEBSITE in state.content && item.url == state.websiteUrl
+    // The Web capability is removed; a website row is never on air.
+    is ScheduleItem.WebsiteItem -> false
     is ScheduleItem.SceneItem -> Presenting.CANVAS in state.content && item.sceneId == state.sceneId
     is ScheduleItem.AnnouncementItem ->
         Presenting.ANNOUNCEMENTS in state.content && (item.isTimer || item.text == state.announcementText)

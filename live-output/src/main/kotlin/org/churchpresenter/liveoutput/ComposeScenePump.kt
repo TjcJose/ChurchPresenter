@@ -54,7 +54,7 @@ typealias OnFrame = suspend (argb: IntArray, width: Int, height: Int, elapsedMs:
  * done with those pixels — encoded as a dirty-rect delta, converted to BGRA and sent on the wire —
  * is [onFrame]'s business and differs per output.
  *
- * It was extracted from [BrowserSourceVideoRenderer], which had it inline, because [NdiVideoRenderer]
+ * It was extracted from the renderer that had it inline, because [NdiVideoRenderer]
  * needs exactly the same loop with a different [onFrame]. Copy-pasting it would have made a fourth
  * independent implementation of "render Compose off-screen and push the pixels somewhere" in this
  * package.

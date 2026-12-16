@@ -75,7 +75,8 @@ internal fun tabForScheduleItem(item: ScheduleItem): Tabs? = when (item) {
     is ScheduleItem.MediaItem -> Tabs.MEDIA
     is ScheduleItem.LowerThirdItem -> Tabs.LOWER_THIRD
     is ScheduleItem.AnnouncementItem -> Tabs.ANNOUNCEMENTS
-    is ScheduleItem.WebsiteItem -> Tabs.WEB
+    // The Web tab is gone; a website row kept from an old order opens nowhere.
+    is ScheduleItem.WebsiteItem -> null
     is ScheduleItem.SceneItem -> Tabs.CANVAS
     is ScheduleItem.DictionaryItem -> Tabs.DICTIONARY
     // A cue fires from where it is; there is no tab to go to. An off-screen row never goes anywhere.

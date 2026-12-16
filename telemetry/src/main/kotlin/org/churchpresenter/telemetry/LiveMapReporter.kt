@@ -137,7 +137,7 @@ object LiveMapReporter {
      * ever opened: `libfontmanager.dylib` in one bundle's runtime was linked against a Homebrew
      * copy of harfbuzz that the machine running it did not have.
      *
-     * Nothing here is worth a crash. The same reasoning already governs `CefManager.init`.
+     * Nothing here is worth a crash.
      */
     fun detectScreenCount(
         probe: () -> Int = { GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.size },

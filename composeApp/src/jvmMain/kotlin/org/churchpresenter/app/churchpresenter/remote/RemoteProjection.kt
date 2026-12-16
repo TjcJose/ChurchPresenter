@@ -78,11 +78,7 @@ internal fun executeProjectItem(
         is ScheduleItem.AnnouncementItem -> projectAnnouncement(item, presenterManager)
 
         is ScheduleItem.WebsiteItem -> {
-            schedule.addWebsite(item.url, item.title)
-            presenterManager.setWebsiteUrl(item.url)
-            presenterManager.setWebPageTitle(item.title)
-            presenterManager.setPresentingMode(Presenting.WEBSITE)
-            presenterManager.setShowPresenterWindow(true)
+            // Web capability removed; do not project website items.
         }
 
         else -> Unit

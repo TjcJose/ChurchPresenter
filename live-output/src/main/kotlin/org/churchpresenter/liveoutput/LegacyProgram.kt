@@ -39,7 +39,8 @@ private fun legacyCue(mode: Presenting, live: PresenterManager): Cue? = when (mo
     Presenting.MEDIA -> mediaCue(live.currentMediaUrl.value, live.currentMediaType.value)
     Presenting.LOWER_THIRD -> Cue.LowerThird(live.currentLowerThirdName.value)
     Presenting.ANNOUNCEMENTS -> Cue.Announcement(live.displayedAnnouncementText.value)
-    Presenting.WEBSITE -> Cue.Web(live.websiteUrl.value)
+    // The Web capability is removed; the mode is kept as an inert value for old programs.
+    Presenting.WEBSITE -> null
     Presenting.CANVAS -> Cue.SceneCue(live.activeScene.value)
     Presenting.QA -> Cue.QuestionCue(live.displayedQuestion.value)
     Presenting.STT -> Cue.Captions

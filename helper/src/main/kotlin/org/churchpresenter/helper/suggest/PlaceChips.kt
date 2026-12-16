@@ -32,7 +32,6 @@ private fun tabChips(tab: Tabs): List<SuggestedRequest> = when (tab) {
     Tabs.MEDIA -> listOf(SuggestedRequest.VIDEO)
     Tabs.LOWER_THIRD -> listOf(SuggestedRequest.LOWER_THIRD, SuggestedRequest.LOWER_THIRD_OUTPUT)
     Tabs.ANNOUNCEMENTS -> listOf(SuggestedRequest.ANNOUNCEMENT, SuggestedRequest.COUNTDOWN, SuggestedRequest.CLOCK)
-    Tabs.WEB -> listOf(SuggestedRequest.WEBSITE)
     Tabs.HYMN, Tabs.CANVAS, Tabs.QA, Tabs.STT, Tabs.CROSSWORD, Tabs.DICTIONARY, Tabs.COMPANION_SURFACE,
     Tabs.RECORDING, Tabs.SIGNAGE -> emptyList()
 }

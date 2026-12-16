@@ -141,11 +141,10 @@ private suspend fun applyRemoteContent(
             }
         }
         Presenting.WEBSITE -> {
-            state.websiteUrl?.let { presenterManager.setWebsiteUrl(it) }
-            state.websiteTitle?.let { presenterManager.setWebPageTitle(it) }
+            // Web capability removed; ignore remote website state.
             InstanceLinkLogger.log(
                 InstanceLinkLogSide.FOLLOWER, "apply_live_state",
-                mapOf("contentType" to "WEBSITE", "resolved" to (state.websiteUrl != null))
+                mapOf("contentType" to "WEBSITE", "resolved" to false, "reason" to "web_removed")
             )
         }
         Presenting.PICTURES ->

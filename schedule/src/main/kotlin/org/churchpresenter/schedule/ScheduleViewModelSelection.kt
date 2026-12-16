@@ -34,7 +34,6 @@ fun ScheduleViewModel.presentItem(
     onPresentMedia: ((ScheduleItem.MediaItem) -> Unit)? = null,
     onPresentAnnouncement: ((ScheduleItem.AnnouncementItem) -> Unit)? = null,
     onPresentLowerThird: ((ScheduleItem.LowerThirdItem) -> Unit)? = null,
-    onPresentWebsite: ((ScheduleItem.WebsiteItem) -> Unit)? = null,
     onPresentScene: ((ScheduleItem.SceneItem) -> Unit)? = null,
     onPresentDictionary: ((ScheduleItem.DictionaryItem) -> Unit)? = null,
     onPresentCue: ((ScheduleItem.CueItem) -> Unit)? = null,
@@ -52,7 +51,8 @@ fun ScheduleViewModel.presentItem(
         is ScheduleItem.LowerThirdItem -> onPresentLowerThird?.invoke(item)
         is ScheduleItem.AnnouncementItem ->
             onPresentAnnouncement?.invoke(item) ?: onPresenting(Presenting.ANNOUNCEMENTS)
-        is ScheduleItem.WebsiteItem -> onPresentWebsite?.invoke(item) ?: onPresenting(Presenting.WEBSITE)
+        // The Web capability is removed; a website row kept from an old order is not presentable.
+        is ScheduleItem.WebsiteItem -> { /* not presentable */ }
         is ScheduleItem.SceneItem -> onPresentScene?.invoke(item) ?: onPresenting(Presenting.CANVAS)
         is ScheduleItem.DictionaryItem ->
             onPresentDictionary?.invoke(item) ?: onPresenting(Presenting.ANNOUNCEMENTS)

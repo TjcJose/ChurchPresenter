@@ -123,13 +123,13 @@ internal fun activeStageTypes(
         Presenting.PICTURES -> add(StageMonitorContentType.PICTURES)
         Presenting.MEDIA -> add(StageMonitorContentType.MEDIA)
         Presenting.LOWER_THIRD -> add(StageMonitorContentType.LOWER_THIRD)
-        Presenting.WEBSITE -> add(StageMonitorContentType.WEB)
         Presenting.STT -> add(StageMonitorContentType.STT)
         Presenting.CANVAS -> add(StageMonitorContentType.CANVAS)
         Presenting.QA -> add(StageMonitorContentType.QA)
         Presenting.DICTIONARY -> add(StageMonitorContentType.DICTIONARY)
         // A remote device's drawing has no stage zone: the Pictures zone draws a picture file, and
         // the drawing is a page for the congregation rather than a cue for the stage.
+        Presenting.WEBSITE,
         Presenting.DRAWING,
         Presenting.ANNOUNCEMENTS, Presenting.MESSAGE, Presenting.PROPS, Presenting.NONE -> {}
     }

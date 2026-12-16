@@ -36,8 +36,6 @@ import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.settings.withBundledBible
 import org.churchpresenter.statistics.asDurationRow
 import org.churchpresenter.settings.SettingsManager
-import org.churchpresenter.app.churchpresenter.utils.WebEngineUse
-import org.churchpresenter.web.presenter.CefManager
 import org.churchpresenter.app.churchpresenter.ui.theme.themeCustomizationFrom
 import org.churchpresenter.theme.LocalThemeCustomization
 import org.churchpresenter.theme.ThemeCustomization
@@ -172,18 +170,6 @@ private fun runAsOutputGuard(args: Array<String>): Boolean {
     return true
 }
 
-/**
- * With the website rendered off screen, the AWT event thread is also Chromium's browser thread, and
- * on Linux skiko waits for the screen's refresh inside each buffer swap on that thread, so a playing
- * video misses refreshes on every window. Skiko latches this on its first SkiaLayer; a value already
- * set (`-Dskiko.vsync.enabled=true`) wins.
- */
-private fun turnOffLinuxVsync() {
-    if (System.getProperty("os.name", "").startsWith("Linux") && System.getProperty("skiko.vsync.enabled") == null) {
-        System.setProperty("skiko.vsync.enabled", "false")
-    }
-}
-
 private fun setLatchedSystemProperties() {
     // Skiko latches this on its first SkiaLayer, so a later set is ignored.
     val osName = System.getProperty("os.name", "")
@@ -242,8 +228,6 @@ fun main(args: Array<String>) {
     val startupSettings = SettingsManager().loadSettings()
     // Before crash reporting starts, which prunes the old crash reports.
     applyLogRetention(startupSettings.logRetentionDays)
-    val offscreenWeb = startupSettings.projectionSettings.offscreenWebEnabled
-    if (offscreenWeb) turnOffLinuxVsync()
     startCrashReporting(startupSettings.analyticsReportingEnabled)
     reportIfInstallDamaged()
     // Every build says where the UI thread was stuck whenever it stops answering, and a release
@@ -319,13 +303,6 @@ fun main(args: Array<String>) {
         CrashReporter.reportException(throwable, context = "CoroutineExceptionHandler")
     }
 
-    CefManager.init(offscreen = offscreenWeb)
-    WebEngineUse.markOnFirstClient() // so the next launch can start the web engine early
-    CrashReporter.setTag("jcef.available", CefManager.initialized.toString())
-    CrashReporter.setTag("web.render", if (CefManager.offscreen) "offscreen" else "windowed")
-    if (CefManager.macOsUnsupported) CrashReporter.setTag("jcef.macos_unsupported", "true")
-    if (CefManager.windowsUnsupported) CrashReporter.setTag("jcef.windows_unsupported", "true")
-
     io.github.vinceglb.filekit.FileKit.init(appId = "ChurchPresenter")
 
     Thread { AutoStartManager.syncRegistration() }.apply { isDaemon = true }.start()
@@ -358,7 +335,7 @@ fun main(args: Array<String>) {
         startupSettings.atemSettings
     )
 
-    exitIfSystemFontsUnavailable(olderThanWindows10 = CefManager.windowsUnsupported)
+    exitIfSystemFontsUnavailable(olderThanWindows10 = false)
     runApplication(
         startupSettings, coroutineExceptionHandler, relaunchedByGuard = RELAUNCHED_ARGUMENT in args, libraryTally,
     )

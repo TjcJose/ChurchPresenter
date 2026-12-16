@@ -18,14 +18,13 @@ import org.churchpresenter.qa.QAOutput
 import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.sharedui.models.Presenting
 import org.churchpresenter.slides.SlidesOutput
-import org.churchpresenter.web.WebOutput
 
 /**
  * What every output is showing, and the one channel between the operator's tabs and the outputs.
  *
  * Its parts are classes of their own, one per kind of content -- [OutputLocks], [LiveBible],
  * [LiveSongs], [LivePictures], [LiveDrawing], [LiveSlides], [PresentationPlayback], [LiveLowerThird],
- * [LiveAnnouncements], [LiveWeb] and [LiveScreens] -- and this class answers for all of them by
+ * [LiveAnnouncements] and [LiveScreens] -- and this class answers for all of them by
  * delegation, so a caller still reads and writes everything through one manager. What stays here is
  * what cuts across them: the live mode, clearing the display, the presenter window, the settings
  * preview and the snapshot a preview restores.
@@ -43,7 +42,6 @@ class PresenterManager private constructor(
     internal val playback: PresentationPlaybackState = PresentationPlaybackState(context),
     internal val lowerThird: LiveLowerThirdState = LiveLowerThirdState(context),
     internal val announcements: LiveAnnouncementsState = LiveAnnouncementsState(context),
-    internal val web: LiveWebState = LiveWebState(context),
     internal val screens: LiveScreensState = LiveScreensState(context),
     internal val overlayLayers: LiveOverlaysState = LiveOverlaysState(context),
 ) : OutputLocks by locks,
@@ -56,15 +54,11 @@ class PresenterManager private constructor(
     PresentationPlayback by playback,
     LiveLowerThird by lowerThird,
     LiveAnnouncements by announcements,
-    LiveWeb by web,
     LiveScreens by screens,
     LiveOverlays by overlayLayers {
 
     constructor(showPresenterWindowInitially: Boolean = true) :
         this(showPresenterWindowInitially, PresenterContext())
-
-    /** A manager whose web page is [web], made over [context]: how a test opens an off-screen page. */
-    internal constructor(context: PresenterContext, web: LiveWebState) : this(true, context, web = web)
 
     /** What a Clear brings back when other content covered a presentation -- see [PresentationRestoreState]. */
     internal val presentationRestore = PresentationRestoreState(this, context, slides, playback)
@@ -115,9 +109,6 @@ class PresenterManager private constructor(
     val slidesOutput: SlidesOutput by lazy { PresenterSlidesOutput(this) }
     val mediaOutput: MediaOutput by lazy { PresenterMediaOutput(this) }
 
-    /** This manager as the Web tab sees it -- see [PresenterWebOutput]. */
-    val webOutput: WebOutput by lazy { PresenterWebOutput(this) }
-
     /** This manager as the Q&A tab sees it -- see [PresenterQAOutput]. */
     val qaOutput: QAOutput by lazy { PresenterQAOutput(this) }
 
@@ -147,8 +138,8 @@ class PresenterManager private constructor(
     val liveContent: State<Set<Presenting>> = derivedStateOf { contentOnAir(program.value) }
 
     /**
-     * The content on air under the overlays: Bible, songs, pictures, a presentation, media, a web
-     * page, a canvas scene, Q&A or the dictionary, or [Presenting.NONE]. An overlay going live leaves
+     * The content on air under the overlays: Bible, songs, pictures, a presentation, media,
+     * a canvas scene, Q&A or the dictionary, or [Presenting.NONE]. An overlay going live leaves
      * it alone -- see [overlays].
      */
     val slideContent: State<Presenting> = derivedStateOf {

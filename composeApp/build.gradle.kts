@@ -1,7 +1,5 @@
 import java.time.Duration
 import org.churchpresenter.buildlogic.appVersion
-import org.churchpresenter.buildlogic.currentJcefPlatform
-import org.churchpresenter.buildlogic.currentOsClassifier
 import org.churchpresenter.buildlogic.isConfigured
 import org.churchpresenter.buildlogic.resolvedJdk21Home
 import org.churchpresenter.buildlogic.signingProps
@@ -162,7 +160,6 @@ kotlin {
             implementation(projects.sharedUi)
             implementation(projects.slides)
             implementation(projects.media)
-            implementation(projects.web)
             implementation(projects.crosswordTab)
             implementation(projects.qa)
             implementation(projects.dictionary)
@@ -270,24 +267,6 @@ kotlin {
             implementation(libs.zxing.javase)
             // Socket.IO client for STT integration
             implementation(libs.socket.io.client)
-            // JCEF �?embedded Chromium browser for web presenter
-            implementation(libs.jcefmaven)
-            // Bundle platform-specific Chromium binaries so no runtime download is needed
-            val jcefNativesVersion = "jcef-cffac27+cef-143.0.14+gdd46a37+chromium-143.0.7499.193"
-            runtimeOnly("me.friwi:jcef-natives-${currentJcefPlatform()}:$jcefNativesVersion")
-            // JavaFX for WebView (website presenter)
-            val jfxClassifier = currentOsClassifier()
-            val jfxVersion = libs.versions.javafx.get()
-            val jfxModules = listOf("javafx-base", "javafx-graphics", "javafx-media", "javafx-swing", "javafx-controls", "javafx-web")
-            jfxModules.forEach { module ->
-                implementation("org.openjfx:$module:$jfxVersion:$jfxClassifier")
-            }
-            // Windows-specific: also pull win natives when building on Windows
-            if (jfxClassifier == "win") {
-                jfxModules.forEach { module ->
-                    runtimeOnly("org.openjfx:$module:$jfxVersion:win")
-                }
-            }
             // DBus for Linux file chooser integration.
             implementation(libs.dbus.java.core)
             implementation(libs.dbus.java.transport.junixsocket)
@@ -361,7 +340,7 @@ compose.desktop {
             // Rendering hints (renderApi is set per-platform in the blocks below / jvmArgs above)
             "-Dawt.useSystemAAFontSettings=on",
             "-Dswing.aatext=true",
-            // Reflective access needed by Apache POI, PDFBox, and JavaFX internals
+            // Reflective access needed by Apache POI and PDFBox internals
             "--add-opens=java.base/java.lang=ALL-UNNAMED",
             "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",
             "--add-opens=java.base/java.util=ALL-UNNAMED",
@@ -369,15 +348,6 @@ compose.desktop {
             "--add-opens=java.base/java.io=ALL-UNNAMED",
             "--add-opens=java.base/java.nio=ALL-UNNAMED",
             "--add-opens=java.base/sun.nio.ch=ALL-UNNAMED",
-            // JCEF on macOS needs access to sun.awt internals.
-            // --add-exports is required for direct bytecode access (CefBrowserWindowMac references
-            // sun.awt.AWTAccessor directly, not via reflection, so --add-opens alone is insufficient).
-            "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
-            "--add-exports=java.desktop/sun.lwawt=ALL-UNNAMED",
-            "--add-exports=java.desktop/sun.lwawt.macosx=ALL-UNNAMED",
-            "--add-opens=java.desktop/sun.awt=ALL-UNNAMED",
-            "--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED",
-            "--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED"
         )
         // ── No -Dskiko.renderApi here, on any platform ────────────────────────────────────
         // The GPU backend is chosen by MainLogic.preferredRenderApi, which main() applies before
@@ -518,28 +488,6 @@ apply(plugin = "cp.app-signing")
 // whose signWindowsMsi depends on this plugin's packageMsiWix by name.
 apply(plugin = "cp.app-wix")
 
-// Apply JCEF-required JVM args to every JavaExec task in this subproject.
-// This covers:
-//   �?./gradlew :composeApp:run  (Compose Desktop run task)
-//   �?IntelliJ's auto-generated run configuration for fun main()
-//     (task name: org.churchpresenter.app.churchpresenter.MainKt.main())
-//   �?Any other direct Java execution task
-// Without this, IntelliJ's run button bypasses compose.desktop.application.jvmArgs
-// entirely, causing CefBrowserWindowMac to crash with IllegalAccessError on sun.awt.
-val jcefJvmArgs = listOf(
-    "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
-    "--add-exports=java.desktop/sun.lwawt=ALL-UNNAMED",
-    "--add-exports=java.desktop/sun.lwawt.macosx=ALL-UNNAMED",
-    "--add-opens=java.desktop/sun.awt=ALL-UNNAMED",
-    "--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED",
-    "--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED",
-    "--add-opens=java.base/java.lang=ALL-UNNAMED",
-    "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED"
-)
-
-tasks.withType<JavaExec>().configureEach {
-    jvmArgs(jcefJvmArgs)
-}
 
 // Exactly ONE POI schema jar may be on the classpath, and it must be poi-ooxml-full: the
 // presentation engine's <p:timing> parser needs schema classes (CTTLTimeNode*, �? that

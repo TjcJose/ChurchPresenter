@@ -1,6 +1,5 @@
 package org.churchpresenter.liveoutput.preview
 
-import org.churchpresenter.web.offscreen.OffscreenWebView
 import org.churchpresenter.presenter.LocalBandOutgoing
 import org.churchpresenter.presenter.LocalBandSongLineIndex
 import org.churchpresenter.presenter.LocalLottieBandClock
@@ -12,7 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.CompositionLocalProvider
 import org.churchpresenter.liveoutput.OverlayModes
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -140,42 +137,6 @@ internal fun PreviewMode(
             qrCodeUrl = qaUrl,
         ),
     )
-}
-
-/**
- * A website on the tile: the off-screen page's own frames while one is open, or else the snapshot the
- * windowed browser takes every 150 ms. A second windowed browser can't be scaled or clipped by
- * Compose, so this mirrors the output's instead.
- */
-@Composable
-internal fun PreviewWebsiteMirror(presenterManager: PresenterManager, profile: OutputProfile) {
-    // The tile's own layout's page, as its screen draws it; the other while that one is still opening.
-    val page = presenterManager.offscreenPageFor(profile.webPageView.isMobile(presenterManager.webMobile.value))
-        ?: presenterManager.offscreenPage.value
-    val snapshot = presenterManager.webSnapshot.value
-    if (page != null) {
-        OffscreenWebView(page, Modifier.fillMaxSize(), small = true)
-    } else if (snapshot != null) {
-        Image(
-            bitmap = snapshot,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds
-        )
-    } else {
-        Box(
-            modifier = Modifier.fillMaxSize().background(Color(PREVIEW_BACKGROUND)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = if (presenterManager.websiteUrl.value.isBlank()) stringResource(Res.string.live_preview_nothing)
-                       else presenterManager.websiteUrl.value,
-                color = Color.White.copy(alpha = 0.5f),
-                fontSize = 11.sp,
-                maxLines = 2
-            )
-        }
-    }
 }
 
 /**
@@ -381,8 +342,6 @@ internal fun PreviewModeLayers(
         if (showsContentFor(mode, profile)) modeContent(mode)
     }
 }
-
-private const val PREVIEW_BACKGROUND = 0xFF121212
 
 private const val LIVE_BADGE_COLOR = 0xFF2196F3
 

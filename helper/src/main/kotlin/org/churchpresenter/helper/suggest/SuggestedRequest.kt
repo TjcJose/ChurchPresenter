@@ -9,7 +9,6 @@ import org.churchpresenter.strings.generated.resources.helper_example_lyrics_sty
 import org.churchpresenter.strings.generated.resources.helper_example_edit_lyrics
 import org.churchpresenter.strings.generated.resources.helper_example_cross_refs
 import org.churchpresenter.strings.generated.resources.helper_example_bible_history
-import org.churchpresenter.strings.generated.resources.helper_example_website
 import org.churchpresenter.strings.generated.resources.helper_example_ccli
 import org.churchpresenter.strings.generated.resources.helper_example_planning_center
 import org.churchpresenter.strings.generated.resources.helper_example_song_background
@@ -182,7 +181,6 @@ enum class SuggestedRequest(val label: StringResource, val request: String, inte
         "planning center pco plan import services",
     ),
     CCLI(Res.string.helper_example_ccli, "ccli report", "ccli report reports statistics stats usage copyright times"),
-    WEBSITE(Res.string.helper_example_website, "show a website", "website web page url browser site internet"),
     BIBLE_HISTORY(
         Res.string.helper_example_bible_history, "what did we just show",
         "history recent recently shown earlier before back verse verses",

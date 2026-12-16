@@ -5,7 +5,6 @@ import org.churchpresenter.canvas.DeckLinkManager
 import org.churchpresenter.media.composables.isVlcAvailable
 import org.churchpresenter.media.composables.vlcUnavailableReason
 import org.churchpresenter.settings.AppSettings
-import org.churchpresenter.web.presenter.CefManager
 import org.churchpresenter.profiles.FileManager
 import java.awt.GraphicsEnvironment
 import java.time.LocalDateTime
@@ -33,8 +32,6 @@ object DeviceInfoReport {
         val deckLinkDevices: List<String>,
         val vlcAvailable: Boolean,
         val vlcReason: String,
-        val jcefInitialized: Boolean,
-        val jcefMacUnsupported: Boolean,
         val songFolderCount: Int,
         val totalSongs: Int,
         val bibleCount: Int,
@@ -100,8 +97,6 @@ object DeviceInfoReport {
             deckLinkDevices = deckLinkDevices,
             vlcAvailable = vlcAvailable,
             vlcReason = vlcUnavailableReason,
-            jcefInitialized = CefManager.initialized,
-            jcefMacUnsupported = CefManager.macOsUnsupported,
             songFolderCount = songFolders.size,
             totalSongs = songFolders.sumOf { it.second },
             bibleCount = bibleFiles.size,
@@ -176,10 +171,6 @@ object DeviceInfoReport {
             "unavailable (${facts.vlcReason.ifBlank { "unknown reason" }})"
         }
         appendLine("VLC: $vlcStatus")
-        appendLine(
-            "Web browser (JCEF): ${if (facts.jcefInitialized) "initialized" else "not initialized"}" +
-                if (facts.jcefMacUnsupported) " (macOS version too old)" else ""
-        )
         appendLine()
 
         appendLine("-- Libraries --")

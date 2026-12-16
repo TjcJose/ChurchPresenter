@@ -24,9 +24,6 @@ import org.churchpresenter.strings.generated.resources.helper_hint_song_backgrou
 import org.churchpresenter.strings.generated.resources.helper_hint_song_favorites
 import org.churchpresenter.strings.generated.resources.helper_hint_song_search
 import org.churchpresenter.strings.generated.resources.helper_hint_song_search_filter
-import org.churchpresenter.strings.generated.resources.helper_hint_web_go_live
-import org.churchpresenter.strings.generated.resources.helper_hint_web_url
-import org.churchpresenter.strings.generated.resources.web_go_live
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -56,7 +53,6 @@ internal fun featureTopicsRule(r: Request): Resolution? {
         r.hasPhrase(Vocabulary.MULTI_VERSE) -> highlight(FeatureTours.multiVerse())
         aboutBible && (searching || r.hasPhrase(Vocabulary.FIND_VERSE)) -> highlight(FeatureTours.bibleSearch())
         aboutSongs && (searching || r.hasPhrase(Vocabulary.FIND_SONG)) -> highlight(FeatureTours.songSearch())
-        r.has(Vocabulary.WEBSITE) || r.hasPhrase(Vocabulary.WEB_PAGE) -> highlight(FeatureTours.website())
         else -> null
     }
     return action?.let(::act)
@@ -148,18 +144,6 @@ internal object FeatureTours {
                 ),
                 before = HelperAction.SelectTab(Tabs.BIBLE),
             ),
-        ),
-    )
-
-    fun website() = GuideTour(
-        listOf(
-            tabStep(Tabs.WEB),
-            GuideStep(
-                GuideTargets.WEB_URL,
-                helperText(Res.string.helper_hint_web_url),
-                before = HelperAction.SelectTab(Tabs.WEB),
-            ),
-            step(GuideTargets.WEB_GO_LIVE, Res.string.helper_hint_web_go_live, Res.string.web_go_live),
         ),
     )
 

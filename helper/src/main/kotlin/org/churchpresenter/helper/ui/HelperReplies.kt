@@ -8,7 +8,6 @@ import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Wallpaper
@@ -146,7 +145,6 @@ internal fun requestIcon(request: SuggestedRequest): ImageVector = when (request
     SuggestedRequest.SONG_BACKGROUND -> Icons.Filled.Wallpaper
     SuggestedRequest.PLANNING_CENTER -> Icons.Filled.CloudDownload
     SuggestedRequest.CCLI -> Icons.Filled.BarChart
-    SuggestedRequest.WEBSITE -> Icons.Filled.Language
     SuggestedRequest.BIBLE_HISTORY -> Icons.Filled.History
     SuggestedRequest.CROSS_REFS -> Icons.Filled.Link
     SuggestedRequest.EDIT_LYRICS -> Icons.Filled.Edit

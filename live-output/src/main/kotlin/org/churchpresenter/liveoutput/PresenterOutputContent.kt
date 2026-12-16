@@ -171,21 +171,11 @@ fun PresenterOutputContent(
                         ) { mode -> modeContent(mode) }
                         OverlayModes(presenterManager, profile, effectiveMode, modeContent)
 
-                        ReleaseLiveBrowserOffWebsite(presenterManager, slideContent)
-
                         if (screenNumber != null && identifyingScreen) IdentifyScreenOverlay(screenNumber)
                     }
                 }
             }
         }
-}
-
-/** Drops the live browser reference once the slide is no longer a web page. */
-@Composable
-private fun ReleaseLiveBrowserOffWebsite(presenterManager: PresenterManager, slideContent: Presenting) {
-    LaunchedEffect(slideContent) {
-        if (slideContent != Presenting.WEBSITE) presenterManager.setLiveBrowser(null)
-    }
 }
 
 /** The Identify button's "Screen N", over the whole of one output. */

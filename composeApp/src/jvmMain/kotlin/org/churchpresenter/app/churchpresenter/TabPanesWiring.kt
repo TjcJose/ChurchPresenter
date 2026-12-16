@@ -32,7 +32,7 @@ import org.churchpresenter.sharedui.utils.UsageEvents
 import org.churchpresenter.core.models.schedule.ScheduleItem
 import org.churchpresenter.settings.utils.Constants
 import java.util.UUID
-import org.churchpresenter.app.churchpresenter.tabs.AppWebTab
+import org.churchpresenter.audiorecorder.AudioRecorderTab
 
 /*
  * The content tabs as the main screen composes them, one pane each, wired to its state, its view
@@ -52,7 +52,6 @@ internal fun MainDesktopScope.TabContentPane(tab: Tabs) {
         Tabs.RECORDING -> AudioRecorderTabPane()
         Tabs.LOWER_THIRD -> LowerThirdTabPane()
         Tabs.ANNOUNCEMENTS -> AnnouncementsTabPane()
-        Tabs.WEB -> WebTabPane()
         Tabs.CANVAS -> CanvasTabPane()
         Tabs.QA -> if (qaManager != null) {
             AppQATab(
@@ -286,24 +285,6 @@ internal fun MainDesktopScope.AnnouncementsTabPane() {
             )
         },
         onSavePreset = { settings -> state.presetToSave = announcementPresetItem(settings) }
-    )
-}
-
-@Composable
-internal fun MainDesktopScope.WebTabPane() {
-    AppWebTab(
-        modifier = Modifier.fillMaxSize(),
-        presenterManager = presenterManager,
-        selectedWebsiteItem = state.selectedWebsiteItem,
-        selectedWebsiteItemVersion = state.selectedWebsiteItemVersion,
-        appSettings = appSettings,
-        onSettingsChange = onSettingsChange,
-        onAddToSchedule = { url, title ->
-            currentScheduleActions.addWebsite(url, title)
-        },
-        onUpdateScheduleTitle = { url, title ->
-            currentScheduleActions.updateWebsiteTitle(url, title)
-        }
     )
 }
 

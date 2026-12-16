@@ -65,13 +65,6 @@ internal class ScheduleRowHandlers(
     fun presentLowerThird(item: ScheduleItem.LowerThirdItem) =
         presentLowerThirdItem(item, lowerThirdFolder(), presenterManager)
 
-    fun presentWebsite(item: ScheduleItem.WebsiteItem) {
-        state.select(item)
-        selectTab(Tabs.WEB)
-        presenterManager.setWebsiteUrl(item.url)
-        presenting(Presenting.WEBSITE)
-    }
-
     fun presentDictionary(item: ScheduleItem.DictionaryItem) {
         cueOrSetAnnouncementText(presenterManager, "${item.word} (${item.transliteration})\n\n${item.definition}")
         presenterManager.setShowPresenterWindow(true)

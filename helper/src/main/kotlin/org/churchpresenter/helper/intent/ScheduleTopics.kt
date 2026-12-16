@@ -58,7 +58,6 @@ internal object ScheduleTopics {
         VIDEO(Tabs.MEDIA, GuideTargets.MEDIA_ADD_TO_SCHEDULE),
         LOWER_THIRD(Tabs.LOWER_THIRD, GuideTargets.LOWER_THIRD_ADD_TO_SCHEDULE),
         ANNOUNCEMENT(Tabs.ANNOUNCEMENTS, GuideTargets.ANNOUNCEMENT_ADD_TO_SCHEDULE),
-        WEBSITE(Tabs.WEB, GuideTargets.WEB_ADD_TO_SCHEDULE),
         SCENE(Tabs.CANVAS, GuideTargets.CANVAS_ADD_TO_SCHEDULE),
     }
 
@@ -68,7 +67,6 @@ internal object ScheduleTopics {
         words.any { it in Vocabulary.PRESENTATION } -> Kind.PRESENTATION
         words.any { it in Vocabulary.VIDEO } -> Kind.VIDEO
         words.any { it in ANNOUNCEMENT } -> Kind.ANNOUNCEMENT
-        words.any { it in WEBSITE } -> Kind.WEBSITE
         words.any { it in SCENE } -> Kind.SCENE
         words.any { it in VERSE } -> Kind.VERSE
         words.any { it in SONG } -> Kind.SONG
@@ -117,7 +115,6 @@ internal object ScheduleTopics {
     // Not "load": loading a planned service into the schedule is the Calendar's.
     private val OPEN = setOf("open", "reopen")
     private val ANNOUNCEMENT = setOf("announcement", "announcements", "message", "timer", "countdown", "clock")
-    private val WEBSITE = setOf("website", "websites", "web", "webpage", "url", "page")
     private val SCENE = setOf("scene", "scenes", "canvas", "camera")
     private val VERSE = setOf("verse", "verses", "scripture", "bible", "passage", "reading")
     private val SONG = setOf("song", "songs", "hymn", "hymns", "lyrics")

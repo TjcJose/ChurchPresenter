@@ -61,7 +61,6 @@ internal object NavigationTopics {
         listOf("media", "video", "audio") to Tabs.MEDIA,
         listOf("lower third") to Tabs.LOWER_THIRD,
         listOf("announcement", "timer", "countdown") to Tabs.ANNOUNCEMENTS,
-        listOf("web", "website", "browser") to Tabs.WEB,
         listOf("canvas", "camera", "scene") to Tabs.CANVAS,
         listOf("dictionary", "strong") to Tabs.DICTIONARY,
     )

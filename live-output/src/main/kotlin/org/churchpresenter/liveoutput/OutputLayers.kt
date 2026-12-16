@@ -90,7 +90,9 @@ internal fun CueContent(cue: Cue, surface: OutputSurface) {
         is Cue.Video, is Cue.Audio -> MediaCue(surface)
         is Cue.LowerThird -> LowerThirdCue(surface)
         is Cue.Announcement -> if (!surface.presenterManager.textCleared) AnnouncementCue(surface)
-        is Cue.Web -> WebCue(surface)
+        // The Web capability (and the Chromium it needed) is removed; a web cue still in an old
+        // program draws nothing.
+        is Cue.Web -> Unit
         is Cue.SceneCue -> ScenePresenter(scene = surface.presenterManager.activeScene.value)
         is Cue.QuestionCue -> if (!surface.presenterManager.hidesQuestion()) QuestionCue(surface)
         is Cue.Captions -> CaptionsCue(surface)

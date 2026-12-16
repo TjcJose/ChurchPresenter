@@ -10,7 +10,6 @@ import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
@@ -108,7 +107,6 @@ internal fun tabIcon(tab: Tabs): ImageVector = when (tab) {
     Tabs.RECORDING -> Icons.Filled.RadioButtonChecked
     Tabs.LOWER_THIRD -> Icons.Filled.Subtitles
     Tabs.ANNOUNCEMENTS -> Icons.Filled.Campaign
-    Tabs.WEB -> Icons.Filled.Language
     Tabs.CANVAS -> Icons.Filled.Dashboard
     Tabs.QA -> Icons.Filled.QuestionAnswer
     Tabs.STT -> Icons.Filled.Mic

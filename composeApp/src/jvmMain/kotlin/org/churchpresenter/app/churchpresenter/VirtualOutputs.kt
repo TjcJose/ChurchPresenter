@@ -1,7 +1,6 @@
 package org.churchpresenter.app.churchpresenter
 
 import org.churchpresenter.liveoutput.effectiveOutputMode
-import org.churchpresenter.server.registerBrowserSourceFrames
 import org.churchpresenter.canvas.liveMerges
 import org.churchpresenter.presenter.mergeHostIndex
 import androidx.compose.runtime.getValue
@@ -21,10 +20,8 @@ import org.churchpresenter.strings.generated.resources.omt_output_numbered
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.churchpresenter.settings.AppSettings
-import org.churchpresenter.settings.getBrowserSourceOutput
 import org.churchpresenter.settings.getNdiOutput
 import org.churchpresenter.settings.getOmtOutput
-import org.churchpresenter.liveoutput.BrowserSourceVideoRenderer
 import org.churchpresenter.liveoutput.NdiManager
 import org.churchpresenter.liveoutput.OmtManager
 import org.churchpresenter.liveoutput.OffscreenOutputContext
@@ -51,11 +48,6 @@ internal fun AppRootState.VirtualOutputs(effectiveAppSettings: AppSettings) {
     val outputMergesState = rememberUpdatedState(
         remember(appSettings.projectionSettings) { appSettings.projectionSettings.liveMerges() },
     )
-    appSettings.projectionSettings.browserSourceOutputs.indices.forEach { i ->
-        composeKey(i) {
-            BrowserSourceOutput(i, effectiveAppSettings, browserSourceServerUrlState, outputMergesState)
-        }
-    }
     // NDI outputs. Registered here beside the Browser Source block above and for the same reason:
     // both are virtual outputs that open no window, so PresenterWindows.kt never sees them. The
     // runtime is brought up once, keyed on the configured path so an operator who points the app at
@@ -91,58 +83,6 @@ internal fun AppRootState.VirtualOutputs(effectiveAppSettings: AppSettings) {
         composeKey(i) {
             OmtOutput(i, effectiveAppSettings, browserSourceServerUrlState, outputMergesState, omtStatus)
         }
-    }
-}
-
-@Composable
-private fun AppRootState.BrowserSourceOutput(
-    i: Int,
-    effectiveAppSettings: AppSettings,
-    browserSourceServerUrlState: State<String>,
-    outputMergesState: State<Map<String, ResolvedMerge>>,
-) {
-    val appSettingsState = rememberUpdatedState(effectiveAppSettings)
-    val screenAssignmentState = rememberUpdatedState(
-        appSettings.projectionSettings.getBrowserSourceOutput(i)
-    )
-    val effectiveModeState = remember {
-        derivedStateOf {
-            effectiveOutputMode(
-                presenterManager.browserSourceLocks.value,
-                // A merged output shows what its picture's first output shows.
-                mergeHostIndex(outputMergesState.value, Constants.PREVIEW_OUTPUT_BROWSER_SOURCE, i),
-                presenterManager.slideContent.value,
-            )
-        }
-    }
-    val qaDisplayUrlState = rememberUpdatedState(qaDisplayUrl)
-    val bsOutput = appSettings.projectionSettings.getBrowserSourceOutput(i)
-    val renderer = remember(
-        i,
-        bsOutput.browserSourceWidth,
-        bsOutput.browserSourceHeight,
-        bsOutput.browserSourceFps
-    ) {
-        BrowserSourceVideoRenderer(
-            OffscreenOutputContext(
-                presenterManager, appSettingsState, screenAssignmentState, effectiveModeState,
-                outputIndex = i,
-                sttManager = sttManager,
-                mediaViewModel = mediaViewModel,
-                qaDisplayUrlState = qaDisplayUrlState,
-                serverUrlState = browserSourceServerUrlState,
-            ),
-            width = bsOutput.browserSourceWidth,
-            height = bsOutput.browserSourceHeight,
-            fps = bsOutput.browserSourceFps,
-        )
-    }
-    LaunchedEffect(renderer) {
-        renderer.start(this)
-        companionServer.registerBrowserSourceFrames(i, renderer.frames)
-    }
-    DisposableEffect(renderer) {
-        onDispose { renderer.stop() }
     }
 }
 

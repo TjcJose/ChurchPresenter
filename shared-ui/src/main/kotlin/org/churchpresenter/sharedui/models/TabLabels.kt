@@ -17,7 +17,6 @@ import org.churchpresenter.strings.generated.resources.tab_qa
 import org.churchpresenter.strings.generated.resources.tab_recording
 import org.churchpresenter.strings.generated.resources.tab_signage
 import org.churchpresenter.strings.generated.resources.tab_stt
-import org.churchpresenter.strings.generated.resources.tab_web
 import org.jetbrains.compose.resources.StringResource
 
 /** The name this tab is shown under in the tab row. */
@@ -32,7 +31,6 @@ val Tabs.labelRes: StringResource
         Tabs.RECORDING -> Res.string.tab_recording
         Tabs.LOWER_THIRD -> Res.string.display_lower_third
         Tabs.ANNOUNCEMENTS -> Res.string.announcements
-        Tabs.WEB -> Res.string.tab_web
         Tabs.CANVAS -> Res.string.tab_canvas
         Tabs.QA -> Res.string.tab_qa
         Tabs.STT -> Res.string.tab_stt

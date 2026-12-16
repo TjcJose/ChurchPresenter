@@ -18,7 +18,6 @@ dependencies {
     implementation(projects.songlibrary)
     implementation(projects.canvasEngine)
     implementation(projects.mediaEngine)
-    implementation(projects.webEngine)
     implementation(projects.liveOutput)
     implementation(projects.ndi)
     implementation(projects.omt)

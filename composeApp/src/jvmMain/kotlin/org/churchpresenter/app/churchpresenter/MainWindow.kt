@@ -1,10 +1,5 @@
 package org.churchpresenter.app.churchpresenter
 
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.DisposableEffect
-import org.churchpresenter.web.offscreen.OffscreenPage
-import org.churchpresenter.app.churchpresenter.utils.WebEngineUse
-import org.churchpresenter.web.presenter.CefManager
 import org.churchpresenter.server.clearPresentationState
 import org.churchpresenter.server.preloadData
 import org.churchpresenter.server.updateApiKey
@@ -45,7 +40,6 @@ import org.churchpresenter.strings.generated.resources.app_name
 import org.churchpresenter.icons.generated.resources.ic_app_icon
 import org.jetbrains.compose.resources.painterResource
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.settings.withWindowGeometry
@@ -60,8 +54,6 @@ import org.churchpresenter.appsettings.SetupWizardDialog
 import org.churchpresenter.sharedui.language.LanguageProvider
 import org.churchpresenter.theme.ThemeCustomization
 import org.churchpresenter.media.viewmodel.LocalMediaViewModel
-import org.churchpresenter.app.churchpresenter.composables.isJavaFxAvailable
-import org.churchpresenter.app.churchpresenter.composables.preWarmJavaFX
 import org.churchpresenter.server.CalendarSyncService
 import org.churchpresenter.sharedui.utils.AppWindowRoot
 import org.churchpresenter.calendar.CalendarStore
@@ -94,14 +86,8 @@ internal fun AppRootState.StartupEffect() {
     LaunchedEffect(Unit) {
         beginStartupPrompts()
         // The window comes first. Nothing below is needed to draw it: the server and its preloaded
-        // data serve phones, and the JavaFX toolkit drives nothing the window shows.
+        // data serve phones.
         appReady = true
-        // Off the path to the window, and off the main thread: it costs ~200ms and its only
-        // consumer is the crash tag. An absent tag on a very early report reads as "not yet known".
-        launch(Dispatchers.IO) {
-            preWarmJavaFX()
-            CrashReporter.setTag("javafx.available", isJavaFxAvailable().toString())
-        }
         withContext(Dispatchers.IO) {
             companionServer.preloadData(
                 songStorageDir = appSettings.songSettings.storageDirectory,
@@ -220,14 +206,7 @@ private fun AppRootState.MainWindow(
         if (qaManager.sessionActive) qaManager.toggleSession()
         companionServer.clearPresentationState()
         companionServer.tunnelManager.shutdown()
-        OffscreenPage.reportOpenSessions()
         exitApplication()
-    }
-    // Cmd+Q reaches the web engine before the window; it quits the same way the window's close does.
-    val latestCloseApp = rememberUpdatedState(closeApp)
-    DisposableEffect(Unit) {
-        CefManager.onQuitRequested = { latestCloseApp.value() }
-        onDispose { CefManager.onQuitRequested = null }
     }
     Window(
         onCloseRequest = closeApp,
@@ -266,10 +245,6 @@ private fun AppRootState.MainWindow(
             // Then the classes behind the settings pages, profiles, outputs and server, loaded off
             // it at the lowest priority so their first opening does not read the jar.
             startClassWarmUp()
-            // Web has been used here before: bring its engine up now, while nothing is on air, rather
-            // than when a web cue goes live and holds the window for the seconds it takes.
-            val webInUse = withContext(Dispatchers.IO) { WebEngineUse.wasUsed(AppDataDir.resolve()) }
-            if (webInUse && presenterManager.liveContent.value.isEmpty()) CefManager.startEarly()
         }
         MacMenuBarActivationFix()
         LanguageProvider(language = currentLanguage) {
