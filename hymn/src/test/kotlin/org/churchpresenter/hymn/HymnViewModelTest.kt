@@ -216,17 +216,19 @@ class HymnViewModelTest {
     }
 
     @Test
-    fun aPlayModeFiltersTheListToFavoritesAndTogglesOff() {
+    fun aPlayModeDoesNotFilterTheListButFavoritesOnlyDoes() {
         val viewModel = HymnViewModel(library = { listOf(hymn("001"), hymn("129")) })
         viewModel.configure(HymnSettings(imagesDirectory = "x"))
         viewModel.replaceFavorites(setOf("001"))
 
+        // A play mode plays the list as it is; only the favorites-only filter narrows it.
         viewModel.togglePlayMode(HymnPlayMode.REPEAT_LIST)
-        assertEquals(HymnPlayMode.REPEAT_LIST, viewModel.playMode)
+        assertEquals(2, viewModel.hymns.size)
+
+        viewModel.showFavoritesOnly = true
         assertEquals(listOf("001"), viewModel.hymns.map { it.number })
 
-        viewModel.togglePlayMode(HymnPlayMode.REPEAT_LIST)
-        assertEquals(HymnPlayMode.NONE, viewModel.playMode)
+        viewModel.showFavoritesOnly = false
         assertEquals(2, viewModel.hymns.size)
     }
 
@@ -238,7 +240,6 @@ class HymnViewModelTest {
             library = { listOf(hymn("001", piano = "001 p.mp3"), hymn("129", piano = "129 p.mp3")) },
         )
         viewModel.configure(HymnSettings(imagesDirectory = "x"))
-        viewModel.replaceFavorites(setOf("001", "129"))
         viewModel.togglePlayMode(HymnPlayMode.REPEAT_ONE)
         viewModel.playPiano(viewModel.hymns.first { it.number == "001" })
 
@@ -248,14 +249,29 @@ class HymnViewModelTest {
     }
 
     @Test
-    fun repeatListAdvancesThroughTheFavoritesInOrderAndWraps() {
+    fun repeatOneLoopsEvenWhenTheHymnIsUnfavorited() {
+        val fake = FakePlayer()
+        val viewModel = HymnViewModel(
+            audio = HymnAudioPlayer { fake },
+            library = { listOf(hymn("001", piano = "001 p.mp3")) },
+        )
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.togglePlayMode(HymnPlayMode.REPEAT_ONE)
+        viewModel.playPiano(viewModel.hymns.single())
+
+        fake.fireFinished()
+        waitForSwing()
+        assertEquals(listOf("001 p.mp3", "001 p.mp3"), fake.played)
+    }
+
+    @Test
+    fun repeatListAdvancesThroughTheListInOrderAndWraps() {
         val fake = FakePlayer()
         val viewModel = HymnViewModel(
             audio = HymnAudioPlayer { fake },
             library = { listOf(hymn("001", piano = "001 p.mp3"), hymn("129", piano = "129 p.mp3")) },
         )
         viewModel.configure(HymnSettings(imagesDirectory = "x"))
-        viewModel.replaceFavorites(setOf("001", "129"))
         viewModel.togglePlayMode(HymnPlayMode.REPEAT_LIST)
         viewModel.playPiano(viewModel.hymns.first { it.number == "001" })
 
@@ -269,32 +285,51 @@ class HymnViewModelTest {
     }
 
     @Test
-    fun repeatListSkipsFavoritesWithoutTheTrackKind() {
+    fun repeatListSkipsHymnsWithoutTheTrackKind() {
         val fake = FakePlayer()
         val viewModel = HymnViewModel(
             audio = HymnAudioPlayer { fake },
             library = { listOf(hymn("001", piano = "001 p.mp3"), hymn("129"), hymn("050", piano = "050 p.mp3")) },
         )
         viewModel.configure(HymnSettings(imagesDirectory = "x"))
-        viewModel.replaceFavorites(setOf("001", "129", "050"))
         viewModel.togglePlayMode(HymnPlayMode.REPEAT_LIST)
         viewModel.playPiano(viewModel.hymns.first { it.number == "001" })
 
-        // "129" has no piano track, so the next playable favorite is "050".
+        // "129" has no piano track, so the next playable hymn is "050".
         fake.fireFinished()
         waitForSwing()
         assertEquals(listOf("001 p.mp3", "050 p.mp3"), fake.played)
     }
 
     @Test
-    fun shufflePlaysARandomFavoriteAndAvoidsAnImmediateRepeat() {
+    fun repeatListFollowsTheFavoritesOnlyFilter() {
+        val fake = FakePlayer()
+        val viewModel = HymnViewModel(
+            audio = HymnAudioPlayer { fake },
+            library = {
+                listOf(hymn("001", piano = "001 p.mp3"), hymn("129", piano = "129 p.mp3"), hymn("050", piano = "050 p.mp3"))
+            },
+        )
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.replaceFavorites(setOf("001", "050"))
+        viewModel.showFavoritesOnly = true
+        viewModel.togglePlayMode(HymnPlayMode.REPEAT_LIST)
+        viewModel.playPiano(viewModel.hymns.first { it.number == "001" })
+
+        // The favorites-only filter narrows what the player advances through.
+        fake.fireFinished()
+        waitForSwing()
+        assertEquals(listOf("001 p.mp3", "050 p.mp3"), fake.played)
+    }
+
+    @Test
+    fun shufflePlaysARandomHymnAndAvoidsAnImmediateRepeat() {
         val fake = FakePlayer()
         val viewModel = HymnViewModel(
             audio = HymnAudioPlayer { fake },
             library = { listOf(hymn("001", piano = "001 p.mp3"), hymn("129", piano = "129 p.mp3")) },
         )
         viewModel.configure(HymnSettings(imagesDirectory = "x"))
-        viewModel.replaceFavorites(setOf("001", "129"))
         viewModel.togglePlayMode(HymnPlayMode.SHUFFLE)
         viewModel.playPiano(viewModel.hymns.first { it.number == "001" })
 
@@ -302,25 +337,6 @@ class HymnViewModelTest {
         waitForSwing()
         // With two candidates and the first just played, only the other can follow.
         assertEquals(listOf("001 p.mp3", "129 p.mp3"), fake.played)
-    }
-
-    @Test
-    fun repeatOneStopsWhenTheHymnIsNoLongerFavorited() {
-        val fake = FakePlayer()
-        val viewModel = HymnViewModel(
-            audio = HymnAudioPlayer { fake },
-            library = { listOf(hymn("001", piano = "001 p.mp3")) },
-        )
-        viewModel.configure(HymnSettings(imagesDirectory = "x"))
-        viewModel.replaceFavorites(setOf("001"))
-        viewModel.togglePlayMode(HymnPlayMode.REPEAT_ONE)
-        viewModel.playPiano(viewModel.hymns.first())
-        viewModel.replaceFavorites(emptySet())
-
-        fake.fireFinished()
-        waitForSwing()
-        assertEquals(listOf("001 p.mp3"), fake.played)
-        assertNull(viewModel.audioState)
     }
 
     @Test

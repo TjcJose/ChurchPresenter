@@ -94,11 +94,11 @@ class HymnViewModel(
     }
 
     /** The hymns matching [searchQuery] under [filterType] — over number and title, case-insensitively.
-     *  Favorites filter first when [showFavoritesOnly] is on or a [playMode] is active. */
+     *  The favorites-only filter narrows the list first when [showFavoritesOnly] is on. A play mode
+     *  plays whatever this list shows, so it never filters on its own. */
     val hymns: List<HymnItem>
         get() {
-            val favoritesActive = showFavoritesOnly || playMode != HymnPlayMode.NONE
-            val base = if (favoritesActive) all.filter { it.number in favorites } else all
+            val base = if (showFavoritesOnly) all.filter { it.number in favorites } else all
             val query = searchQuery.trim()
             if (query.isEmpty()) return base
             return base.filter { hymn -> hymn.matches(query, filterType) }
@@ -303,19 +303,19 @@ class HymnViewModel(
     private fun advanceAfter(finished: HymnAudioPlayer.Current) {
         when (playMode) {
             HymnPlayMode.NONE -> Unit
+            // Loops the one track that just ended, as long as its kind is still available.
             HymnPlayMode.REPEAT_ONE ->
-                playableFavorites(finished.kind)
-                    .firstOrNull { it.number == finished.hymnNumber }
+                all.firstOrNull { it.number == finished.hymnNumber && it.audioFileFor(finished.kind) != null }
                     ?.let { play(finished.kind, it) }
             HymnPlayMode.REPEAT_LIST -> {
-                val candidates = playableFavorites(finished.kind)
+                val candidates = playableHymns(finished.kind)
                 if (candidates.isEmpty()) return
                 val currentIndex = candidates.indexOfFirst { it.number == finished.hymnNumber }
                 val nextIndex = if (currentIndex < 0) 0 else (currentIndex + 1) % candidates.size
                 play(finished.kind, candidates[nextIndex])
             }
             HymnPlayMode.SHUFFLE -> {
-                val candidates = playableFavorites(finished.kind)
+                val candidates = playableHymns(finished.kind)
                 if (candidates.isEmpty()) return
                 // Avoid an immediate repeat when there is more than one candidate to choose from.
                 val pool = if (candidates.size > 1) candidates.filter { it.number != finished.hymnNumber } else candidates
@@ -324,9 +324,9 @@ class HymnViewModel(
         }
     }
 
-    /** The favorited hymns that can actually play [kind]'s track, in library order. */
-    private fun playableFavorites(kind: HymnAudioKind): List<HymnItem> =
-        all.filter { it.number in favorites && it.audioFileFor(kind) != null }
+    /** The hymns the player advances through — the visible list, narrowed to those that can play [kind]. */
+    private fun playableHymns(kind: HymnAudioKind): List<HymnItem> =
+        hymns.filter { it.audioFileFor(kind) != null }
 
     fun dispose() {
         audio.onFinished = null

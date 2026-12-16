@@ -132,7 +132,7 @@ internal fun HymnListPane(
                     message = when {
                         !viewModel.searchQuery.isBlank() ->
                             stringResource(Res.string.no_results_found, viewModel.searchQuery)
-                        viewModel.showFavoritesOnly || viewModel.playMode != HymnPlayMode.NONE ->
+                        viewModel.showFavoritesOnly ->
                             stringResource(Res.string.hymn_no_favorites)
                         else -> stringResource(Res.string.no_files_detected)
                     },
