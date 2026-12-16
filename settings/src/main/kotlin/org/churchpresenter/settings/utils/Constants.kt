@@ -104,6 +104,12 @@ object Constants {
      */
     const val DEFAULT_BIBLES_FOLDER = "Bibles"
 
+    /**
+     * The HymnTitle.txt folder, relative to the app data directory [AppDataDir] resolves. Seeded
+     * with the bundled hymn title file on first run.
+     */
+    const val DEFAULT_HYMNS_FOLDER = "Hymns"
+
     // How many translations the parallel Bible stack may hold. Full screen gives each one an equal
     // band of the output height, and auto-fit shrinks the text until it fits its band -- with no
     // floor, so a deeper stack does not overflow, it just goes on getting smaller. Six bands is

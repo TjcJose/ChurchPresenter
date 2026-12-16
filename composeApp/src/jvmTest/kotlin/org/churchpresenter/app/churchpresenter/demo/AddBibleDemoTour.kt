@@ -36,7 +36,7 @@ class AddBibleDemoTour {
     @Test
     fun addBible() {
         library()
-        File(LIBRARY, "Bibles").listFiles { f -> f.name != "kjv1769.spb" }?.forEach { it.delete() }
+        File(LIBRARY, "Bibles").listFiles { f -> f.name != "CMN_CU89S.spb" }?.forEach { it.delete() }
         recordTour(
             "add-bible",
             tab = "Bible",
@@ -95,7 +95,7 @@ class AddBibleDemoTour {
         say("browse")
         panelNote("Browse", "Choose a different folder", panelItems(hasText("Browse", substring = true)).first())
         say("detected")
-        panelNote("Bibles found", "Every Bible file in that folder", panelItem(hasText("kjv1769.spb")))
+        panelNote("Bibles found", "Every Bible file in that folder", panelItem(hasText("CMN_CU89S.spb")))
         say("download-button")
         panelNote(
             "Download Bibles",

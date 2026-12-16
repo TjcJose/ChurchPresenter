@@ -130,7 +130,7 @@ data class AppSettings(
     val uiScale: Float = 1f,
     /** How much room list rows leave around their text. Output windows ignore it. */
     val uiRowSpacing: ListRowSpacing = ListRowSpacing.NORMAL,
-    val language: String = "en",
+    val language: String = "zh",
     val eulaAcceptedVersion: Int = 0,
     val webBookmarks: List<WebBookmark> = emptyList(),
     val windowPlacement: String = "maximized",

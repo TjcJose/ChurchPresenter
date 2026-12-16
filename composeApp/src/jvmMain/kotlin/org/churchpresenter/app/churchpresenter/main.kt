@@ -120,10 +120,10 @@ private const val UNIX_DOMAIN_TMPDIR_PROPERTY = "jdk.net.unixdomain.tmpdir"
 private const val UNUSABLE_SOCKET_DIR = "?"
 
 /** The Bible shipped in the app's resources and installed on a first run. */
-private const val BUNDLED_BIBLE_FILE = "kjv1769.spb"
+private const val BUNDLED_BIBLE_FILE = "CMN_CU89S.spb"
 
 /**
- * Writes the bundled KJV into the app's Bibles folder and points [settings] at it.
+ * Writes the bundled default Bible into the app's Bibles folder and points [settings] at it.
  *
  * A folder that cannot be written to is not on its own a reason to skip: the copy may already be
  * there from an earlier launch, and a read-only Bibles folder is a perfectly usable one — a managed
@@ -137,7 +137,7 @@ private fun bundleDefaultBible(settings: AppSettings) {
         val problem = bundledBibleSkipReason(defaultBibleDir, BUNDLED_BIBLE_FILE)
         if (problem != null) {
             CrashReporter.reportWarning(
-                "Bundled KJV skipped: Bibles folder $problem",
+                "Bundled default Bible skipped: Bibles folder $problem",
                 tags = mapOf("subsystem" to "bible_bundle", "reason" to problem)
             )
             return
@@ -151,10 +151,41 @@ private fun bundleDefaultBible(settings: AppSettings) {
         )
     } catch (e: IOException) {
         // Writing the Bible or the settings.
-        CrashReporter.reportException(e, "Bundling default KJV Bible")
+        CrashReporter.reportException(e, "Bundling default Bible")
     } catch (e: MissingResourceException) {
         // A build without the bundled module.
-        CrashReporter.reportException(e, "Bundling default KJV Bible")
+        CrashReporter.reportException(e, "Bundling default Bible")
+    }
+}
+
+/** The bundled HymnTitle.txt, installed on a first run when no title folder is set. */
+private const val BUNDLED_HYMN_TITLE_FILE = "HymnTitle.txt"
+
+/**
+ * Writes the bundled HymnTitle.txt into a default Hymns folder and points [settings] at it, so the
+ * Hymn tab has the number -> title map even before the operator picks their own folders.
+ *
+ * Only runs when [HymnSettings.hymnTitleDirectory] is blank, so a folder the operator already chose
+ * is never replaced. A folder that cannot be written to skips the bundle silently: the Hymn tab
+ * already handles a missing title file, so unlike the Bible there is nothing to break.
+ */
+private fun bundleDefaultHymnTitle(settings: AppSettings) {
+    if (settings.hymnSettings.hymnTitleDirectory.isNotBlank()) return
+    try {
+        val dir = File(AppDataDir.resolve(), Constants.DEFAULT_HYMNS_FOLDER)
+        if (!dir.isDirectory && !dir.mkdirs()) return
+        val target = File(dir, BUNDLED_HYMN_TITLE_FILE)
+        if (!target.exists()) {
+            target.writeBytes(runBlocking { Res.readBytes("files/hymn_samples/$BUNDLED_HYMN_TITLE_FILE") })
+        }
+        SettingsManager().saveSettings(
+            settings.copy(hymnSettings = settings.hymnSettings.copy(hymnTitleDirectory = dir.absolutePath))
+        )
+    } catch (e: IOException) {
+        CrashReporter.reportException(e, "Bundling default hymn title")
+    } catch (e: MissingResourceException) {
+        // A build without the bundled module.
+        CrashReporter.reportException(e, "Bundling default hymn title")
     }
 }
 
@@ -253,6 +284,7 @@ fun main(args: Array<String>) {
     CrashReporter.setConfigTags(GpuInfo.crashTags())
 
     if (shouldBundleDefaultBible(startupSettings.bibleSettings)) bundleDefaultBible(startupSettings)
+    bundleDefaultHymnTitle(startupSettings)
 
     val unreportedEvents = UsageEvents.unreported()
     val pendingUsageEvents = LiveMapReporter.eventsToReport(startupSettings, unreportedEvents)

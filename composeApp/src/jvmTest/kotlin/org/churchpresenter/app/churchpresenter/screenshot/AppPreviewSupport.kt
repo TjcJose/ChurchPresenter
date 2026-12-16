@@ -99,7 +99,7 @@ private val SUNRISE_SOURCE =
 
 private val LOWER_THIRD_SOURCE = File("src/jvmTest/resources/app-preview/lower-thirds")
 
-private val KJV_SOURCE = File("src/jvmMain/composeResources/files/bible_samples/kjv1769.spb")
+private val BUNDLED_BIBLE_SOURCE = File("src/jvmMain/composeResources/files/bible_samples/CMN_CU89S.spb")
 
 /**
  * The pixel density every app-preview render is captured at. `1f` unless overridden.
@@ -569,7 +569,7 @@ internal fun library(): AppSettings {
     val decks = File(LIBRARY, "Decks")
     listOf(songs, bibles, pictures, decks).forEach { it.mkdirs() }
     writeSongs(songs)
-    KJV_SOURCE.copyTo(File(bibles, "kjv1769.spb"), overwrite = true)
+    BUNDLED_BIBLE_SOURCE.copyTo(File(bibles, "CMN_CU89S.spb"), overwrite = true)
     writePictures(pictures)
     writeDeck(File(decks, "Sermon.pdf"))
     File(LIBRARY, "Media").mkdirs()
@@ -594,7 +594,7 @@ internal fun library(): AppSettings {
         songSettings = SongSettings(storageDirectory = songs.absolutePath),
         bibleSettings = BibleSettings(
             storageDirectory = bibles.absolutePath,
-            primaryBible = "kjv1769.spb",
+            primaryBible = "CMN_CU89S.spb",
             verticalAlignment = Constants.CENTER,
             primaryBibleHorizontalAlignment = Constants.CENTER,
             primaryReferenceHorizontalAlignment = Constants.CENTER,
