@@ -14,6 +14,7 @@ class HymnViewModelTest {
         val played = mutableListOf<String>()
         var stopped = 0
         var released = 0
+        private var finishedListener: (() -> Unit)? = null
         override fun play(file: File) {
             played += file.name
         }
@@ -40,7 +41,14 @@ class HymnViewModelTest {
 
         override fun setAudioOutputDevice(id: String) = Unit
 
-        override fun setOnFinished(listener: () -> Unit) = Unit
+        override fun setOnFinished(listener: () -> Unit) {
+            finishedListener = listener
+        }
+
+        /** Fires the finished event the way VLC does, on the Swing event thread. */
+        fun fireFinished() {
+            javax.swing.SwingUtilities.invokeLater(finishedListener ?: return)
+        }
 
         override fun release() {
             released++
@@ -142,5 +150,214 @@ class HymnViewModelTest {
 
         viewModel.dispose()
         assertEquals(1, fake.released)
+    }
+
+    // ── Favorites ──────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun togglingAFavoriteAddsAndRemovesItAndNotifiesTheOwner() {
+        val viewModel = HymnViewModel(library = { listOf(hymn("001"), hymn("129")) })
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        val reported = mutableListOf<List<String>>()
+        viewModel.onFavoritesChange = { reported += it }
+
+        viewModel.toggleFavorite(viewModel.hymns.first())
+        assertEquals(setOf("001"), viewModel.favorites)
+        assertEquals(listOf(listOf("001")), reported)
+
+        viewModel.toggleFavorite(viewModel.hymns.first())
+        assertEquals(emptySet(), viewModel.favorites)
+        assertEquals(listOf(listOf("001"), emptyList()), reported)
+    }
+
+    @Test
+    fun favoriteAllFavoritesTheCurrentListAndTogglesBack() {
+        val viewModel = HymnViewModel(library = { listOf(hymn("001"), hymn("129"), hymn("050")) })
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.searchQuery = "1"
+        // The search narrows the list; 全选收藏 only favorites what is visible.
+        viewModel.toggleFavoriteAllVisible()
+        assertEquals(setOf("001", "129"), viewModel.favorites)
+        assertTrue(viewModel.allVisibleAreFavorites)
+
+        viewModel.toggleFavoriteAllVisible()
+        assertEquals(emptySet(), viewModel.favorites)
+    }
+
+    @Test
+    fun favoritesOnlyFilterCombinesWithTheSearch() {
+        val viewModel = HymnViewModel(
+            library = { listOf(hymn("001", "Alpha"), hymn("129", "Bravo"), hymn("050", "Charlie")) },
+        )
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.replaceFavorites(setOf("001", "129"))
+        viewModel.showFavoritesOnly = true
+
+        assertEquals(listOf("001", "129"), viewModel.hymns.map { it.number })
+        viewModel.searchQuery = "bravo"
+        assertEquals(listOf("129"), viewModel.hymns.map { it.number })
+    }
+
+    // ── Play modes ────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun cyclePlayModeAdvancesThroughTheModesAndBackToOff() {
+        val viewModel = HymnViewModel(library = { listOf(hymn("001")) })
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        assertEquals(HymnPlayMode.NONE, viewModel.playMode)
+        viewModel.cyclePlayMode()
+        assertEquals(HymnPlayMode.REPEAT_ONE, viewModel.playMode)
+        viewModel.cyclePlayMode()
+        assertEquals(HymnPlayMode.REPEAT_LIST, viewModel.playMode)
+        viewModel.cyclePlayMode()
+        assertEquals(HymnPlayMode.SHUFFLE, viewModel.playMode)
+        viewModel.cyclePlayMode()
+        assertEquals(HymnPlayMode.NONE, viewModel.playMode)
+    }
+
+    @Test
+    fun aPlayModeFiltersTheListToFavoritesAndTogglesOff() {
+        val viewModel = HymnViewModel(library = { listOf(hymn("001"), hymn("129")) })
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.replaceFavorites(setOf("001"))
+
+        viewModel.togglePlayMode(HymnPlayMode.REPEAT_LIST)
+        assertEquals(HymnPlayMode.REPEAT_LIST, viewModel.playMode)
+        assertEquals(listOf("001"), viewModel.hymns.map { it.number })
+
+        viewModel.togglePlayMode(HymnPlayMode.REPEAT_LIST)
+        assertEquals(HymnPlayMode.NONE, viewModel.playMode)
+        assertEquals(2, viewModel.hymns.size)
+    }
+
+    @Test
+    fun repeatOneReplaysTheSameTrackOnFinish() {
+        val fake = FakePlayer()
+        val viewModel = HymnViewModel(
+            audio = HymnAudioPlayer { fake },
+            library = { listOf(hymn("001", piano = "001 p.mp3"), hymn("129", piano = "129 p.mp3")) },
+        )
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.replaceFavorites(setOf("001", "129"))
+        viewModel.togglePlayMode(HymnPlayMode.REPEAT_ONE)
+        viewModel.playPiano(viewModel.hymns.first { it.number == "001" })
+
+        fake.fireFinished()
+        waitForSwing()
+        assertEquals(listOf("001 p.mp3", "001 p.mp3"), fake.played)
+    }
+
+    @Test
+    fun repeatListAdvancesThroughTheFavoritesInOrderAndWraps() {
+        val fake = FakePlayer()
+        val viewModel = HymnViewModel(
+            audio = HymnAudioPlayer { fake },
+            library = { listOf(hymn("001", piano = "001 p.mp3"), hymn("129", piano = "129 p.mp3")) },
+        )
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.replaceFavorites(setOf("001", "129"))
+        viewModel.togglePlayMode(HymnPlayMode.REPEAT_LIST)
+        viewModel.playPiano(viewModel.hymns.first { it.number == "001" })
+
+        fake.fireFinished()
+        waitForSwing()
+        assertEquals(listOf("001 p.mp3", "129 p.mp3"), fake.played)
+
+        fake.fireFinished()
+        waitForSwing()
+        assertEquals(listOf("001 p.mp3", "129 p.mp3", "001 p.mp3"), fake.played)
+    }
+
+    @Test
+    fun repeatListSkipsFavoritesWithoutTheTrackKind() {
+        val fake = FakePlayer()
+        val viewModel = HymnViewModel(
+            audio = HymnAudioPlayer { fake },
+            library = { listOf(hymn("001", piano = "001 p.mp3"), hymn("129"), hymn("050", piano = "050 p.mp3")) },
+        )
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.replaceFavorites(setOf("001", "129", "050"))
+        viewModel.togglePlayMode(HymnPlayMode.REPEAT_LIST)
+        viewModel.playPiano(viewModel.hymns.first { it.number == "001" })
+
+        // "129" has no piano track, so the next playable favorite is "050".
+        fake.fireFinished()
+        waitForSwing()
+        assertEquals(listOf("001 p.mp3", "050 p.mp3"), fake.played)
+    }
+
+    @Test
+    fun shufflePlaysARandomFavoriteAndAvoidsAnImmediateRepeat() {
+        val fake = FakePlayer()
+        val viewModel = HymnViewModel(
+            audio = HymnAudioPlayer { fake },
+            library = { listOf(hymn("001", piano = "001 p.mp3"), hymn("129", piano = "129 p.mp3")) },
+        )
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.replaceFavorites(setOf("001", "129"))
+        viewModel.togglePlayMode(HymnPlayMode.SHUFFLE)
+        viewModel.playPiano(viewModel.hymns.first { it.number == "001" })
+
+        fake.fireFinished()
+        waitForSwing()
+        // With two candidates and the first just played, only the other can follow.
+        assertEquals(listOf("001 p.mp3", "129 p.mp3"), fake.played)
+    }
+
+    @Test
+    fun repeatOneStopsWhenTheHymnIsNoLongerFavorited() {
+        val fake = FakePlayer()
+        val viewModel = HymnViewModel(
+            audio = HymnAudioPlayer { fake },
+            library = { listOf(hymn("001", piano = "001 p.mp3")) },
+        )
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.replaceFavorites(setOf("001"))
+        viewModel.togglePlayMode(HymnPlayMode.REPEAT_ONE)
+        viewModel.playPiano(viewModel.hymns.first())
+        viewModel.replaceFavorites(emptySet())
+
+        fake.fireFinished()
+        waitForSwing()
+        assertEquals(listOf("001 p.mp3"), fake.played)
+        assertNull(viewModel.audioState)
+    }
+
+    @Test
+    fun stoppingClearsThePlayMode() {
+        val fake = FakePlayer()
+        val viewModel = HymnViewModel(
+            audio = HymnAudioPlayer { fake },
+            library = { listOf(hymn("001", piano = "001 p.mp3")) },
+        )
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.replaceFavorites(setOf("001"))
+        viewModel.togglePlayMode(HymnPlayMode.REPEAT_LIST)
+        assertEquals(HymnPlayMode.REPEAT_LIST, viewModel.playMode)
+
+        viewModel.stopAudio()
+        assertEquals(HymnPlayMode.NONE, viewModel.playMode)
+    }
+
+    @Test
+    fun withNoPlayModeATrackStopsOnFinish() {
+        val fake = FakePlayer()
+        val viewModel = HymnViewModel(
+            audio = HymnAudioPlayer { fake },
+            library = { listOf(hymn("001", piano = "001 p.mp3")) },
+        )
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.playPiano(viewModel.hymns.single())
+
+        fake.fireFinished()
+        waitForSwing()
+        assertEquals(listOf("001 p.mp3"), fake.played)
+        assertNull(viewModel.audioState)
+    }
+
+    /** Drains the Swing event queue the finished callback hops twice: VLC's thread, then the state write. */
+    private fun waitForSwing() {
+        javax.swing.SwingUtilities.invokeAndWait { }
+        javax.swing.SwingUtilities.invokeAndWait { }
     }
 }

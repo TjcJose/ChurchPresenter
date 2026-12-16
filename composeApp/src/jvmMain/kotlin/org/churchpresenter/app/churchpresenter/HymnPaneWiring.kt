@@ -22,6 +22,7 @@ internal fun MainDesktopScope.HymnTabPane() {
         onAddToSchedule = { filePath, fileName, slideCount, fileType, hymnNumber ->
             currentScheduleActions.addPresentation(filePath, fileName, slideCount, fileType, hymnNumber)
         },
+        onSettingsChange = onSettingsChange,
         vlcAvailable = isVlcAvailable,
         selectedHymnItem = state.selectedHymnItem,
         selectedHymnItemVersion = state.selectedHymnItemVersion,

@@ -6,21 +6,30 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.churchpresenter.settings.HymnSettings
 import org.churchpresenter.settings.utils.Constants
+import kotlin.random.Random
 
 /** The volume the bar starts at, matching the Media tab. */
 private const val DEFAULT_AUDIO_VOLUME = 1f
 
 /**
+ * The Hymn tab's auto-advance play modes: off, repeat the one that just played, loop the favorites
+ * in list order, or shuffle the favorites. [NONE] plays one track and stops, as it always did.
+ */
+enum class HymnPlayMode { NONE, REPEAT_ONE, REPEAT_LIST, SHUFFLE }
+
+/**
  * The Hymn tab's state: the scanned library, the search over number and title, the selected hymn,
- * and the audio transport the player bar drives.
+ * the favorites (persisted by the owner through [onFavoritesChange]), and the audio transport the
+ * player bar drives.
  *
  * The scan is a function parameter so a test feeds it a fabricated library without touching the
  * disk ([HymnLibrary.scan] is the production one); the audio player is injected the same way.
  */
-@Suppress("TooManyFunctions") // The tab's one state holder: library, search, selection and the audio transport.
+@Suppress("TooManyFunctions") // The tab's one state holder: library, search, selection, favorites, play modes and audio.
 class HymnViewModel(
     private val audio: HymnAudioPlayer = HymnAudioPlayer(),
     private val library: (HymnSettings) -> List<HymnItem> = HymnLibrary::scan,
+    private val random: Random = Random.Default,
 ) {
     private val all = mutableStateListOf<HymnItem>()
 
@@ -38,6 +47,19 @@ class HymnViewModel(
     /** Incremented when the scanned library changes, so observers can push catalog updates. */
     var catalogVersion by mutableStateOf(0)
         private set
+
+    /** The hymn numbers the operator has favorited, by number. */
+    var favorites by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    /** Whether the list shows favorites only; a play mode also filters the list to favorites. */
+    var showFavoritesOnly by mutableStateOf(false)
+
+    /** The auto-advance mode; [HymnPlayMode.NONE] plays one track and stops. */
+    var playMode by mutableStateOf(HymnPlayMode.NONE)
+
+    /** Called whenever [favorites] changes, so the owner can persist the new set. */
+    var onFavoritesChange: ((List<String>) -> Unit)? = null
 
     /** The folder a Schedule row asked for, kept until the library has scanned it in. */
     private var pendingFolderPath: String? = null
@@ -71,12 +93,15 @@ class HymnViewModel(
         audio.onFinished = { onAudioFinished() }
     }
 
-    /** The hymns matching [searchQuery] under [filterType] — over number and title, case-insensitively. */
+    /** The hymns matching [searchQuery] under [filterType] — over number and title, case-insensitively.
+     *  Favorites filter first when [showFavoritesOnly] is on or a [playMode] is active. */
     val hymns: List<HymnItem>
         get() {
+            val favoritesActive = showFavoritesOnly || playMode != HymnPlayMode.NONE
+            val base = if (favoritesActive) all.filter { it.number in favorites } else all
             val query = searchQuery.trim()
-            if (query.isEmpty()) return all
-            return all.filter { hymn -> hymn.matches(query, filterType) }
+            if (query.isEmpty()) return base
+            return base.filter { hymn -> hymn.matches(query, filterType) }
         }
 
     /** The selected hymn, from the full library so searching never hides the selection. */
@@ -88,10 +113,19 @@ class HymnViewModel(
     /** Whether the images folder is set at all — the tab's "set the folders" empty state. */
     val hasFolder: Boolean get() = settings.imagesDirectory.isNotBlank()
 
+    /** Whether every hymn in the current list is already favorited. */
+    val allVisibleAreFavorites: Boolean
+        get() = hymns.isNotEmpty() && hymns.all { it.number in favorites }
+
     fun configure(newSettings: HymnSettings) {
         if (newSettings == settings) return
         settings = newSettings
         rescan()
+    }
+
+    /** Replaces the favorites set from persisted settings, without persisting back. */
+    fun replaceFavorites(newFavorites: Set<String>) {
+        favorites = newFavorites
     }
 
     fun rescan() {
@@ -108,6 +142,27 @@ class HymnViewModel(
 
     fun select(hymn: HymnItem) {
         selectedNumber = hymn.number
+    }
+
+    /** Adds [hymn] to the favorites, or removes it when it is one — the row heart's toggle. */
+    fun toggleFavorite(hymn: HymnItem) {
+        favorites = if (hymn.number in favorites) favorites - hymn.number else favorites + hymn.number
+        persistFavorites()
+    }
+
+    /** Favorites every hymn in the current list, or removes them when they all are — 全选收藏's toggle. */
+    fun toggleFavoriteAllVisible() {
+        val visible = hymns.map { it.number }.toSet()
+        favorites = if (visible.isNotEmpty() && visible.all { it in favorites }) {
+            favorites - visible
+        } else {
+            favorites + visible
+        }
+        persistFavorites()
+    }
+
+    private fun persistFavorites() {
+        onFavoritesChange?.invoke(favorites.sorted())
     }
 
     /**
@@ -140,6 +195,25 @@ class HymnViewModel(
 
     /** Starts [kind]'s track of [hymn], the way a client's play request names it. */
     fun playAudio(hymn: HymnItem, kind: HymnAudioKind) = play(kind, hymn)
+
+    /** Sets the auto-advance [mode]; pressing the mode that is already on turns it off. */
+    fun togglePlayMode(mode: HymnPlayMode) {
+        playMode = if (playMode == mode) HymnPlayMode.NONE else mode
+    }
+
+    /**
+     * The player bar's single mode key: one press advances the mode through the sequence
+     * 关 → 单曲循环 → 列表循环 → 随机播放 → 关, so the operator picks a mode with repeated presses
+     * and the last press, past 随机播放, turns it back off.
+     */
+    fun cyclePlayMode() {
+        playMode = when (playMode) {
+            HymnPlayMode.NONE -> HymnPlayMode.REPEAT_ONE
+            HymnPlayMode.REPEAT_ONE -> HymnPlayMode.REPEAT_LIST
+            HymnPlayMode.REPEAT_LIST -> HymnPlayMode.SHUFFLE
+            HymnPlayMode.SHUFFLE -> HymnPlayMode.NONE
+        }
+    }
 
     private fun play(kind: HymnAudioKind, hymn: HymnItem) {
         select(hymn)
@@ -179,6 +253,8 @@ class HymnViewModel(
         audioPlaying = false
         audioPosition = 0
         audioDuration = 0
+        // Stopping ends the auto-advance session too: the next play starts a fresh one.
+        playMode = HymnPlayMode.NONE
     }
 
     fun seekAudioTo(millis: Long) {
@@ -214,12 +290,43 @@ class HymnViewModel(
     // VLC raises this on one of its own threads; the state write is posted to the event thread.
     private fun onAudioFinished() {
         javax.swing.SwingUtilities.invokeLater {
+            val finished = audioState
             audioState = null
             audioPlaying = false
             audioPosition = 0
             audioDuration = 0
+            if (finished != null) advanceAfter(finished)
         }
     }
+
+    /** Picks and starts the next track under the current [playMode], or stops when there is none. */
+    private fun advanceAfter(finished: HymnAudioPlayer.Current) {
+        when (playMode) {
+            HymnPlayMode.NONE -> Unit
+            HymnPlayMode.REPEAT_ONE ->
+                playableFavorites(finished.kind)
+                    .firstOrNull { it.number == finished.hymnNumber }
+                    ?.let { play(finished.kind, it) }
+            HymnPlayMode.REPEAT_LIST -> {
+                val candidates = playableFavorites(finished.kind)
+                if (candidates.isEmpty()) return
+                val currentIndex = candidates.indexOfFirst { it.number == finished.hymnNumber }
+                val nextIndex = if (currentIndex < 0) 0 else (currentIndex + 1) % candidates.size
+                play(finished.kind, candidates[nextIndex])
+            }
+            HymnPlayMode.SHUFFLE -> {
+                val candidates = playableFavorites(finished.kind)
+                if (candidates.isEmpty()) return
+                // Avoid an immediate repeat when there is more than one candidate to choose from.
+                val pool = if (candidates.size > 1) candidates.filter { it.number != finished.hymnNumber } else candidates
+                play(finished.kind, pool[random.nextInt(pool.size)])
+            }
+        }
+    }
+
+    /** The favorited hymns that can actually play [kind]'s track, in library order. */
+    private fun playableFavorites(kind: HymnAudioKind): List<HymnItem> =
+        all.filter { it.number in favorites && it.audioFileFor(kind) != null }
 
     fun dispose() {
         audio.onFinished = null

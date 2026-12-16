@@ -52,6 +52,7 @@ fun HymnTab(
     onAddToSchedule: (
         (filePath: String, fileName: String, slideCount: Int, fileType: String, hymnNumber: String) -> Unit
     )? = null,
+    onSettingsChange: ((AppSettings) -> AppSettings) -> Unit = {},
     vlcAvailable: Boolean = true,
     selectedHymnItem: ScheduleItem? = null,
     selectedHymnItemVersion: Int = 0,
@@ -59,6 +60,15 @@ fun HymnTab(
 ) {
     LaunchedEffect(appSettings.hymnSettings) {
         viewModel.configure(appSettings.hymnSettings)
+    }
+    // Favorites come from the persisted set; the owner hands any change straight back out.
+    LaunchedEffect(appSettings.hymnFavorites) {
+        viewModel.replaceFavorites(appSettings.hymnFavorites.toSet())
+    }
+    LaunchedEffect(Unit) {
+        viewModel.onFavoritesChange = { favorites ->
+            onSettingsChange { it.copy(hymnFavorites = favorites) }
+        }
     }
     // A Schedule row the Hymn tab put there: bring the hymn it names back on screen, whatever tab
     // the operator had open. Held by the ViewModel until the library has scanned it in.

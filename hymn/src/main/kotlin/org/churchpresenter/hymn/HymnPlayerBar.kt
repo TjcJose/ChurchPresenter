@@ -1,5 +1,8 @@
 package org.churchpresenter.hymn
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.TooltipArea
+import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,31 +13,43 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import org.churchpresenter.icons.generated.resources.Res as IconRes
 import org.churchpresenter.icons.generated.resources.ic_microphone
 import org.churchpresenter.icons.generated.resources.ic_music_note
 import org.churchpresenter.icons.generated.resources.ic_pause
 import org.churchpresenter.icons.generated.resources.ic_play
+import org.churchpresenter.icons.generated.resources.ic_repeat
+import org.churchpresenter.icons.generated.resources.ic_repeat_one
+import org.churchpresenter.icons.generated.resources.ic_shuffle
 import org.churchpresenter.icons.generated.resources.ic_stop
 import org.churchpresenter.icons.generated.resources.ic_volume_off
 import org.churchpresenter.icons.generated.resources.ic_volume_up
 import org.churchpresenter.sharedui.composables.SlimSlider
 import org.churchpresenter.strings.generated.resources.Res
 import org.churchpresenter.strings.generated.resources.hymn_piano
+import org.churchpresenter.strings.generated.resources.hymn_play_mode_off
+import org.churchpresenter.strings.generated.resources.hymn_repeat_list
+import org.churchpresenter.strings.generated.resources.hymn_repeat_one
+import org.churchpresenter.strings.generated.resources.hymn_shuffle
 import org.churchpresenter.strings.generated.resources.hymn_vocal
 import org.churchpresenter.strings.generated.resources.media_mute
 import org.churchpresenter.strings.generated.resources.media_unmute
 import org.churchpresenter.strings.generated.resources.pause
 import org.churchpresenter.strings.generated.resources.play
 import org.churchpresenter.strings.generated.resources.stop
+import org.churchpresenter.theme.components.ControlTooltip
 import org.churchpresenter.theme.components.KeyIconButton
+import org.churchpresenter.theme.elevationPalette
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -92,6 +107,7 @@ private fun HymnTransportRow(viewModel: HymnViewModel, kind: HymnAudioKind) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 6.dp),
         )
+        HymnPlayModeButton(viewModel)
         KeyIconButton(onClick = { viewModel.playAudio() }, enabled = !viewModel.audioPlaying) {
             Icon(painterResource(IconRes.drawable.ic_play), contentDescription = stringResource(Res.string.play))
         }
@@ -112,6 +128,51 @@ private fun HymnTransportRow(viewModel: HymnViewModel, kind: HymnAudioKind) {
             )
         }
         HymnVolumeSlider(viewModel)
+    }
+}
+
+/**
+ * The player bar's single auto-advance key: one press cycles 关 → 单曲循环 → 列表循环 → 随机播放 → 关,
+ * its icon and tooltip following the mode, and a raised accent key while a mode is on. Sits beside
+ * the transport, just before Play.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HymnPlayModeButton(viewModel: HymnViewModel) {
+    val mode = viewModel.playMode
+    val icon = when (mode) {
+        HymnPlayMode.REPEAT_ONE -> IconRes.drawable.ic_repeat_one
+        HymnPlayMode.SHUFFLE -> IconRes.drawable.ic_shuffle
+        // NONE and REPEAT_LIST both read as the repeat glyph; the accent key separates them.
+        else -> IconRes.drawable.ic_repeat
+    }
+    val tooltip = when (mode) {
+        HymnPlayMode.NONE -> stringResource(Res.string.hymn_play_mode_off)
+        HymnPlayMode.REPEAT_ONE -> stringResource(Res.string.hymn_repeat_one)
+        HymnPlayMode.REPEAT_LIST -> stringResource(Res.string.hymn_repeat_list)
+        HymnPlayMode.SHUFFLE -> stringResource(Res.string.hymn_shuffle)
+    }
+    val palette = elevationPalette()
+    val colors = if (mode != HymnPlayMode.NONE) {
+        IconButtonDefaults.iconButtonColors(
+            containerColor = palette.accent.bottom,
+            contentColor = palette.accent.ink,
+        )
+    } else {
+        IconButtonDefaults.iconButtonColors()
+    }
+    TooltipArea(
+        tooltip = { ControlTooltip(tooltip) },
+        tooltipPlacement = TooltipPlacement.CursorPoint(DpOffset(0.dp, 8.dp)),
+    ) {
+        KeyIconButton(onClick = { viewModel.cyclePlayMode() }, colors = colors) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = tooltip,
+                // The key provides the ink: the accent while a mode is on, the neutral content colour off.
+                tint = LocalContentColor.current,
+            )
+        }
     }
 }
 

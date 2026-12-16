@@ -148,6 +148,8 @@ data class AppSettings(
     val planningCenterSettings: PlanningCenterSettings = PlanningCenterSettings(),
     /** Hymn tab folders -- see [HymnSettings]. */
     val hymnSettings: HymnSettings = HymnSettings(),
+    /** The hymn numbers the operator has favorited -- see [org.churchpresenter.hymn.HymnViewModel]. */
+    val hymnFavorites: List<String> = emptyList(),
     val calendarSync: CalendarSyncSettings = CalendarSyncSettings(),
     val companionSatelliteConnections: List<CompanionSatelliteSettings> = listOf(CompanionSatelliteSettings()),
     val instanceLink: InstanceLinkSettings = InstanceLinkSettings(),

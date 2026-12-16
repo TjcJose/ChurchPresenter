@@ -1,5 +1,8 @@
 package org.churchpresenter.hymn
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.TooltipArea
+import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,8 +38,13 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import org.churchpresenter.icons.generated.resources.Res as IconRes
+import org.churchpresenter.icons.generated.resources.ic_heart
+import org.churchpresenter.icons.generated.resources.ic_heart_filled
+import org.churchpresenter.icons.generated.resources.ic_heart_plus
+import org.churchpresenter.icons.generated.resources.ic_heart_plus_filled
 import org.churchpresenter.icons.generated.resources.ic_microphone
 import org.churchpresenter.icons.generated.resources.ic_music_note
 import org.churchpresenter.icons.generated.resources.ic_playlist_add
@@ -49,9 +57,15 @@ import org.churchpresenter.strings.generated.resources.Res
 import org.churchpresenter.strings.generated.resources.contains
 import org.churchpresenter.strings.generated.resources.exact_match
 import org.churchpresenter.strings.generated.resources.filter
+import org.churchpresenter.strings.generated.resources.hymn_add_to_favorites
+import org.churchpresenter.strings.generated.resources.hymn_favorite_all
+import org.churchpresenter.strings.generated.resources.hymn_favorites_only
 import org.churchpresenter.strings.generated.resources.hymn_no_folder
+import org.churchpresenter.strings.generated.resources.hymn_no_favorites
 import org.churchpresenter.strings.generated.resources.hymn_number
 import org.churchpresenter.strings.generated.resources.hymn_piano
+import org.churchpresenter.strings.generated.resources.hymn_remove_from_favorites
+import org.churchpresenter.strings.generated.resources.hymn_unfavorite_all
 import org.churchpresenter.strings.generated.resources.hymn_vocal
 import org.churchpresenter.strings.generated.resources.media_vlc_install
 import org.churchpresenter.strings.generated.resources.no_files_detected
@@ -61,6 +75,8 @@ import org.churchpresenter.strings.generated.resources.search_hymns
 import org.churchpresenter.strings.generated.resources.starts_with
 import org.churchpresenter.strings.generated.resources.title
 import org.churchpresenter.theme.AppShape
+import org.churchpresenter.theme.AppTheme
+import org.churchpresenter.theme.components.ControlTooltip
 import org.churchpresenter.theme.components.DropdownSelector
 import org.churchpresenter.theme.components.KeyIconButton
 import org.churchpresenter.theme.elevationPalette
@@ -72,6 +88,9 @@ import org.jetbrains.compose.resources.stringResource
 
 private val NUMBER_WIDTH = 76.dp
 private val ACTIONS_WIDTH = 124.dp
+private val HEART_WIDTH = 36.dp
+/** One action key of a row — the Piano slot the header's favorites-only filter lines up with. */
+private val ACTION_BUTTON_WIDTH = 40.dp
 
 /**
  * The tab's left pane: the search bar (input, filter, query button), the VLC-missing warning, the
@@ -104,16 +123,18 @@ internal fun HymnListPane(
                 .padding(start = 4.dp, end = 4.dp, bottom = 4.dp)
                 .bibleListCard(),
         ) {
-            HymnTableHeader(Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+            HymnTableHeader(viewModel, Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
             HorizontalDivider(Modifier.padding(horizontal = 14.dp))
             when {
                 !viewModel.hasFolder ->
                     HymnEmptyState(stringResource(Res.string.hymn_no_folder), Modifier.weight(1f))
                 viewModel.hymns.isEmpty() -> HymnEmptyState(
-                    message = if (viewModel.searchQuery.isBlank()) {
-                        stringResource(Res.string.no_files_detected)
-                    } else {
-                        stringResource(Res.string.no_results_found, viewModel.searchQuery)
+                    message = when {
+                        !viewModel.searchQuery.isBlank() ->
+                            stringResource(Res.string.no_results_found, viewModel.searchQuery)
+                        viewModel.showFavoritesOnly || viewModel.playMode != HymnPlayMode.NONE ->
+                            stringResource(Res.string.hymn_no_favorites)
+                        else -> stringResource(Res.string.no_files_detected)
                     },
                     modifier = Modifier.weight(1f),
                 )
@@ -240,8 +261,11 @@ private fun HymnSearchButton(onClick: () -> Unit, modifier: Modifier = Modifier)
     }
 }
 
+/** The Number/Title header, with the favorite-all action above the per-row hearts and the
+ *  favorites-only filter above the piano column. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HymnTableHeader(modifier: Modifier = Modifier) {
+private fun HymnTableHeader(viewModel: HymnViewModel, modifier: Modifier = Modifier) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = stringResource(Res.string.hymn_number),
@@ -256,7 +280,83 @@ private fun HymnTableHeader(modifier: Modifier = Modifier) {
             modifier = Modifier.weight(1f),
             maxLines = 1,
         )
-        Spacer(Modifier.width(ACTIONS_WIDTH))
+        HymnFavoriteAllButton(
+            allFavorited = viewModel.allVisibleAreFavorites,
+            onClick = { viewModel.toggleFavoriteAllVisible() },
+            modifier = Modifier.width(HEART_WIDTH),
+        )
+        // The row's Piano button sits under the middle of the three action buttons; the header
+        // mirrors that slot so the favorites-only filter lines up above the piano key.
+        Row(
+            modifier = Modifier.width(ACTIONS_WIDTH),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            Spacer(Modifier.width(ACTION_BUTTON_WIDTH))
+            HymnFavoritesOnlyButton(
+                active = viewModel.showFavoritesOnly,
+                onClick = { viewModel.showFavoritesOnly = !viewModel.showFavoritesOnly },
+            )
+            Spacer(Modifier.width(ACTION_BUTTON_WIDTH))
+        }
+    }
+}
+
+/** The header's favorites-only filter: a heart that narrows the list to the favorites, filled and
+ *  gold while it is on. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HymnFavoritesOnlyButton(
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(Res.string.hymn_favorites_only)
+    TooltipArea(
+        tooltip = { ControlTooltip(label) },
+        tooltipPlacement = TooltipPlacement.CursorPoint(DpOffset(0.dp, 8.dp)),
+    ) {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            KeyIconButton(onClick = onClick) {
+                Icon(
+                    painter = painterResource(
+                        if (active) IconRes.drawable.ic_heart_filled else IconRes.drawable.ic_heart
+                    ),
+                    contentDescription = label,
+                    tint = if (active) AppTheme.colors.star else LocalContentColor.current,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+/** The header's heart-plus: favorites every hymn in the current list, or removes them when they all are. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HymnFavoriteAllButton(
+    allFavorited: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(
+        if (allFavorited) Res.string.hymn_unfavorite_all else Res.string.hymn_favorite_all
+    )
+    TooltipArea(
+        tooltip = { ControlTooltip(label) },
+        tooltipPlacement = TooltipPlacement.CursorPoint(DpOffset(0.dp, 8.dp)),
+    ) {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            KeyIconButton(onClick = onClick) {
+                Icon(
+                    painter = painterResource(
+                        if (allFavorited) IconRes.drawable.ic_heart_plus_filled else IconRes.drawable.ic_heart_plus
+                    ),
+                    contentDescription = label,
+                    tint = if (allFavorited) AppTheme.colors.star else LocalContentColor.current,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
     }
 }
 
@@ -305,6 +405,11 @@ private fun HymnRow(
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.width(2.dp))
+        HymnFavoriteButton(
+            favorite = hymn.number in viewModel.favorites,
+            onClick = { viewModel.toggleFavorite(hymn) },
+            modifier = Modifier.width(HEART_WIDTH),
+        )
         Row(modifier = Modifier.width(ACTIONS_WIDTH), horizontalArrangement = Arrangement.End) {
             KeyIconButton(onClick = onAddToSchedule, enabled = hymn.hasSlides) {
                 Icon(
@@ -326,6 +431,30 @@ private fun HymnRow(
                 label = stringResource(Res.string.hymn_vocal),
                 kind = HymnAudioKind.VOCAL,
                 onClick = { viewModel.playVocal(hymn) },
+            )
+        }
+    }
+}
+
+/** The heart that toggles a hymn in and out of the favorites: filled and gold while it is one. */
+@Composable
+private fun HymnFavoriteButton(
+    favorite: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(
+        if (favorite) Res.string.hymn_remove_from_favorites else Res.string.hymn_add_to_favorites
+    )
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        KeyIconButton(onClick = onClick) {
+            Icon(
+                painter = painterResource(
+                    if (favorite) IconRes.drawable.ic_heart_filled else IconRes.drawable.ic_heart
+                ),
+                contentDescription = label,
+                tint = if (favorite) AppTheme.colors.star else LocalContentColor.current,
+                modifier = Modifier.size(16.dp),
             )
         }
     }

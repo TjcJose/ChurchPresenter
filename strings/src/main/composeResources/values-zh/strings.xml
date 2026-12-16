@@ -3848,6 +3848,16 @@
     <string name="hymn_slide_count">%1$d / %2$d</string>
     <string name="hymn_playing">正在播放 %1$s</string>
     <string name="hymn_ppt_loading_failed">无法加载这首赞美诗的幻灯片。</string>
+    <string name="hymn_favorite_all">全选收藏</string>
+    <string name="hymn_unfavorite_all">取消全选收藏</string>
+    <string name="hymn_favorites_only">只显示收藏</string>
+    <string name="hymn_repeat_one">单曲循环</string>
+    <string name="hymn_repeat_list">列表循环</string>
+    <string name="hymn_shuffle">随机播放</string>
+    <string name="hymn_play_mode_off">播放模式：关</string>
+    <string name="hymn_add_to_favorites">添加到收藏</string>
+    <string name="hymn_remove_from_favorites">从收藏中移除</string>
+    <string name="hymn_no_favorites">还没有收藏的赞美诗</string>
     <string name="message_purpose">在正在直播的内容上方显示一行文字。</string>
     <string name="message_preview_empty">您的消息将显示在这里</string>
     <string name="message_stays_up">显示时长</string>
