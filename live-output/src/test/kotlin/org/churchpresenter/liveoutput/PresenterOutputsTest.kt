@@ -1,7 +1,6 @@
 package org.churchpresenter.liveoutput
 
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.graphics.ImageBitmap
 import org.churchpresenter.core.models.bible.SelectedVerse
 import org.churchpresenter.core.models.qa.Question
 import org.churchpresenter.core.models.songs.LyricSection
@@ -13,7 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class PresenterOutputsTest {
@@ -46,26 +44,6 @@ class PresenterOutputsTest {
 
         media.requestClearDisplay()
         assertTrue(manager.clearDisplayRequested.value)
-    }
-
-    // ── Web ─────────────────────────────────────────────────────────────────────
-
-    @Test
-    fun `the web output reaches the manager`() {
-        val web = manager.webOutput
-        val snapshot = ImageBitmap(2, 2)
-        web.setWebsiteUrl("https://example.org")
-        web.setWebPageTitle("Example")
-        web.setWebSnapshot(snapshot)
-        web.setPresentingMode(Presenting.WEBSITE)
-
-        assertEquals("https://example.org", web.websiteUrl.value)
-        assertEquals("Example", web.webPageTitle.value)
-        assertEquals("Example", manager.webPageTitle.value)
-        assertSame(snapshot, web.webSnapshot.value)
-        assertNull(web.liveBrowser.value)
-        assertNull(manager.liveBrowser.value)
-        assertTrue(web.isLive(Presenting.WEBSITE))
     }
 
     // ── Q&A ─────────────────────────────────────────────────────────────────────
@@ -176,7 +154,6 @@ class PresenterOutputsTest {
         manager.setSelectedVerses(listOf(verse()))
         manager.setLyricSection(section)
         manager.setSelectedImagePath("/pictures/a.png")
-        manager.setWebsiteUrl("https://example.org")
         manager.setScreenLock(0, Presenting.BIBLE)
         manager.setDisplayedQuestion(null)
 
@@ -184,7 +161,6 @@ class PresenterOutputsTest {
         assertEquals(section, manager.songs.lyricSection.value)
         assertEquals("/pictures/a.png", manager.pictures.selectedImagePath.value)
         assertEquals(mapOf(0 to Presenting.BIBLE), manager.locks.screenLocks.value)
-        assertEquals("https://example.org", manager.web.websiteUrl.value)
         assertNull(manager.screens.displayedQuestion.value)
         assertNull(manager.slides.liveSlide.value)
         assertEquals(0, manager.lowerThird.lottieCurrentFrameIndex.value)
@@ -205,8 +181,7 @@ class PresenterOutputsTest {
         val heard = mutableListOf<Presenting>()
         manager.onLiveStateChanged = { _, source -> heard += source }
         manager.setSelectedVerses(listOf(verse()))
-        manager.setWebsiteUrl("https://example.org")
-        assertEquals(listOf(Presenting.BIBLE, Presenting.WEBSITE), heard)
+        assertEquals(listOf(Presenting.BIBLE), heard)
     }
 
     @Test

@@ -44,24 +44,6 @@ class PresenterManagerContentTest {
         assertTrue(reported.isEmpty(), "the fade state is local to the output window")
     }
 
-    // ── Website ─────────────────────────────────────────────────────────────────
-
-    @Test
-    fun `the website url is broadcast as a website change`() {
-        val pm = manager()
-        pm.setWebsiteUrl("https://example.org/notices")
-        assertEquals("https://example.org/notices", pm.websiteUrl.value)
-        assertEquals(listOf(Presenting.WEBSITE), reported)
-    }
-
-    @Test
-    fun `an empty url is still a website change`() {
-        // Clearing the address is a real state change a follower needs to mirror.
-        val pm = manager()
-        pm.setWebsiteUrl("")
-        assertEquals(listOf(Presenting.WEBSITE), reported)
-    }
-
     // ── Lower third ─────────────────────────────────────────────────────────────
 
     @Test

@@ -117,10 +117,6 @@ class PresenterManagerTest {
         assertEquals(listOf(Presenting.PICTURES), reported)
 
         reported.clear()
-        pm.setWebsiteUrl("https://example.org")
-        assertEquals(listOf(Presenting.WEBSITE), reported)
-
-        reported.clear()
         pm.setLyricSection(LyricSection(lines = listOf("a line")))
         assertEquals(listOf(Presenting.LYRICS), reported)
     }

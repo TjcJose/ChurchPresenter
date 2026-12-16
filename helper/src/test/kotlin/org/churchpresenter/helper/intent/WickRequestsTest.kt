@@ -93,7 +93,6 @@ class WickRequestsTest {
         assertTrue(GuideTargets.SONG_FAVORITES in tourTargets("how do I favorite a song"))
         assertTrue(GuideTargets.SONG_BACKGROUND in tourTargets("give this song its own background"))
         assertTrue(GuideTargets.PLANNING_CENTER_IMPORT in tourTargets("import from planning center"))
-        assertTrue(GuideTargets.WEB_URL in tourTargets("show a website"))
         assertTrue(GuideTargets.BIBLE_HISTORY in tourTargets("what did we just show"))
         assertTrue(GuideTargets.BIBLE_CROSS_REFS in tourTargets("related verses"))
         assertTrue(GuideTargets.SERVER_QR in tourTargets("control it from my phone"))

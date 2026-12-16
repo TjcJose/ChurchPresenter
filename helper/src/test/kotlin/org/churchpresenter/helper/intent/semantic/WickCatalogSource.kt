@@ -324,7 +324,7 @@ internal class WickCatalogSource(private val root: File) {
         private val AREA_TABS = mapOf(
             "songs" to Tabs.SONGS, "bible" to Tabs.BIBLE, "pictures" to Tabs.PICTURES,
             "presentation" to Tabs.PRESENTATION, "media" to Tabs.MEDIA, "lowerThird" to Tabs.LOWER_THIRD,
-            "announcements" to Tabs.ANNOUNCEMENTS, "web" to Tabs.WEB, "qa" to Tabs.QA, "canvas" to Tabs.CANVAS,
+            "announcements" to Tabs.ANNOUNCEMENTS, "qa" to Tabs.QA, "canvas" to Tabs.CANVAS,
         )
 
         /** Placeholders, markup and escapes taken out, so the model reads the words. */

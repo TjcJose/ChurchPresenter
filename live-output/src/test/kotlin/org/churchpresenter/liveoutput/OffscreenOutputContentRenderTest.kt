@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -364,16 +362,6 @@ class OffscreenOutputContentRenderTest {
     ) {
         onNodeWithContentDescription("QR Code").assertExists()
         onNodeWithText("Is this question shown?").assertDoesNotExist()
-    }
-
-    @Test
-    fun `a website is drawn from the live browser's snapshot, and nothing before there is one`() {
-        render(mode = Presenting.WEBSITE) {
-            onAllNodes(hasTestTag(WEB_SNAPSHOT_TAG)).assertCountEquals(0)
-        }
-        render(mode = Presenting.WEBSITE, seed = { setWebSnapshot(ImageBitmap(4, 4)) }) {
-            onAllNodes(hasTestTag(WEB_SNAPSHOT_TAG)).assertCountEquals(1)
-        }
     }
 
     @Test

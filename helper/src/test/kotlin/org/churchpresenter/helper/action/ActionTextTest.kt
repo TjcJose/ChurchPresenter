@@ -48,7 +48,7 @@ class ActionTextTest {
         HelperAction.IdentifyScreens,
         HelperAction.ToggleOutputWindows,
         HelperAction.SelectTab(Tabs.SONGS),
-        HelperAction.ShowTab(Tabs.WEB),
+        HelperAction.ShowTab(Tabs.QA),
         HelperAction.Highlight(tour),
         HelperAction.ShowShortcut(ShortcutAction.CLEAR_OUTPUT),
         HelperAction.OpenConverter(),

@@ -113,10 +113,10 @@ class RuleTableTest {
         assertIs<HelperAction.ShowShortcut>(act("previous", Tabs.BIBLE))
         assertIs<HelperAction.ShowShortcut>(act("next", Tabs.BIBLE))
         assertIs<HelperAction.ShowShortcut>(act("previous", Tabs.SONGS))
-        val hidden = resolve("open the web tab", visible = Tabs.entries.toSet() - Tabs.WEB)
-        assertEquals(HelperAction.ShowTab(Tabs.WEB), (hidden as Resolution.Act).action)
-        val hiddenTour = resolve("where is the web tab", visible = Tabs.entries.toSet() - Tabs.WEB)
-        assertEquals(HelperAction.ShowTab(Tabs.WEB), (hiddenTour as Resolution.Act).action)
+        val hidden = resolve("open the dictionary tab", visible = Tabs.entries.toSet() - Tabs.DICTIONARY)
+        assertEquals(HelperAction.ShowTab(Tabs.DICTIONARY), (hidden as Resolution.Act).action)
+        val hiddenTour = resolve("where is the dictionary tab", visible = Tabs.entries.toSet() - Tabs.DICTIONARY)
+        assertEquals(HelperAction.ShowTab(Tabs.DICTIONARY), (hiddenTour as Resolution.Act).action)
     }
 
     @Test

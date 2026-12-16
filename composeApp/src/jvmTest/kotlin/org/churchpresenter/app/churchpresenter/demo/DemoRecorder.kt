@@ -66,7 +66,6 @@ import org.churchpresenter.app.churchpresenter.ScheduleActions
 import org.churchpresenter.app.churchpresenter.TestSingletons
 import org.churchpresenter.app.churchpresenter.WebAccessState
 import org.churchpresenter.app.churchpresenter.ui.theme.themeCustomizationFrom
-import org.churchpresenter.app.churchpresenter.tabs.LocalWebEngineAvailable
 import org.churchpresenter.companionsurface.CompanionSatelliteViewModel
 import org.churchpresenter.core.models.schedule.ScheduleItem
 import org.churchpresenter.liveoutput.PresenterManager
@@ -217,10 +216,9 @@ internal fun recordTour(
                 val windowTheme = theme?.value ?: THEME
                 val palette = if (theme != null) themeCustomizationFrom(current) else LocalThemeCustomization.current
                 ChurchPresenterTheme(themeMode = windowTheme, customization = palette) {
-                    // No browser engine starts here; the Web tab is told it has one, and is shown a page.
+                    // No browser engine starts here; the recorder drives the outputs directly.
                     CompositionLocalProvider(
                         LocalMediaViewModel provides media,
-                        LocalWebEngineAvailable provides { true },
                     ) {
                         Row(Modifier.fillMaxSize().background(Color.Black)) {
                             Box(Modifier.size(APP_W.dp, APP_H.dp)) {
@@ -494,14 +492,6 @@ internal class DemoTour(
         ui.mainClock.advanceTimeBy(holdMs)
         ui.waitForIdle()
         refresh(0.2)
-    }
-
-    /** What a live web page puts on the outputs, without a browser: [title] and a picture of it. */
-    fun showWebPage(title: String, page: BufferedImage) {
-        presenter.setPresentingMode(Presenting.WEBSITE)
-        presenter.setWebPageTitle(title)
-        presenter.setWebSnapshot(page.toComposeImageBitmap())
-        ui.waitForIdle()
     }
 
     /** Takes the last tooltip down, before what it pointed at changes under it. */

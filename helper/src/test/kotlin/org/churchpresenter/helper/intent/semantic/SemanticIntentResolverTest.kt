@@ -128,13 +128,16 @@ class SemanticIntentResolverTest {
 
     @Test
     fun `a tab the operator has hidden is neither acted on nor offered`() {
-        val withoutWeb = context.copy(visibleTabs = Tabs.entries.toSet() - Tabs.WEB)
+        val without = context.copy(visibleTabs = Tabs.entries.toSet() - Tabs.DICTIONARY)
         val ranked = listOf(
-            scored(CatalogTarget.Tab(Tabs.WEB), 0.9f),
-            scored(CatalogTarget.Control("web.url", "web_url", CatalogTarget.Before.OnTab(Tabs.WEB)), 0.85f),
+            scored(CatalogTarget.Tab(Tabs.DICTIONARY), 0.9f),
+            scored(
+                CatalogTarget.Control("dictionary.word", "dictionary_word", CatalogTarget.Before.OnTab(Tabs.DICTIONARY)),
+                0.85f,
+            ),
         )
 
-        assertEquals(Resolution.Unknown, resolver.decide(ranked, withoutWeb, "open a website"))
+        assertEquals(Resolution.Unknown, resolver.decide(ranked, without, "open a dictionary"))
     }
 
     @Test

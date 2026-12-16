@@ -5,11 +5,6 @@ import org.churchpresenter.settings.MediaLook
 import org.churchpresenter.settings.OutputLook
 import org.churchpresenter.settings.SlideLook
 import androidx.compose.runtime.Composable
-import org.churchpresenter.presenter.LocalInMergedTile
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
@@ -160,39 +155,6 @@ class PresenterModeBackgroundOverrideTest {
                     )
                 }
             }
-        }
-    }
-
-    @Test
-    fun `inside a merged tile a website is drawn from its snapshot, once there is one`() {
-        runComposeUiTest {
-            setContent {
-                CompositionLocalProvider(LocalInMergedTile provides true) {
-                    content(Presenting.WEBSITE, PresenterManager(), override = null)()
-                }
-            }
-            onAllNodes(hasTestTag(WEB_SNAPSHOT_TAG)).assertCountEquals(0)
-        }
-        val withSnapshot = PresenterManager().apply { setWebSnapshot(ImageBitmap(4, 4)) }
-        runComposeUiTest {
-            setContent {
-                CompositionLocalProvider(LocalInMergedTile provides true) {
-                    content(Presenting.WEBSITE, withSnapshot, override = null)()
-                }
-            }
-            onAllNodes(hasTestTag(WEB_SNAPSHOT_TAG)).assertCountEquals(1)
-        }
-    }
-
-    @Test
-    fun `outside a merged tile a website is drawn live, never from its snapshot`() {
-        val withSnapshot = PresenterManager().apply {
-            setWebSnapshot(ImageBitmap(4, 4))
-            setWebsiteUrl("https://example.org")
-        }
-        runComposeUiTest {
-            setContent { content(Presenting.WEBSITE, withSnapshot, override = null)() }
-            onAllNodes(hasTestTag(WEB_SNAPSHOT_TAG)).assertCountEquals(0)
         }
     }
 

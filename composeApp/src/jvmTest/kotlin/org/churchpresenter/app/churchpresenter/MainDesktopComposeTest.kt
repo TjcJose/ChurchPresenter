@@ -328,7 +328,7 @@ class MainDesktopComposeTest : MainDesktopComposeHarness() {
             listOf(
                 base.copy(schedulePanelWidthDp = 320),
                 base.copy(schedulePanelWidthDp = 320, previewPanelWidthDp = 320),
-                base.copy(hiddenTabs = setOf(Tabs.WEB.name)),
+                base.copy(hiddenTabs = setOf(Tabs.STT.name)),
                 base.copy(theme = "dark"),
                 base.copy(scheduleItemZoomPercent = 120),
                 base,
@@ -857,7 +857,7 @@ class MainDesktopComposeTest : MainDesktopComposeHarness() {
     @Test
     fun `Show all in the tab visibility menu brings back every hidden tab`() {
         val wiring = Wiring()
-        val base = withOneSong().copy(hiddenTabs = setOf(Tabs.WEB.name, Tabs.QA.name))
+        val base = withOneSong().copy(hiddenTabs = setOf(Tabs.STT.name, Tabs.QA.name))
         // The menu offers every tab but the hidden Crossword.
         val total = Tabs.entries.size - 1
         root(base, wiring = wiring) { _ ->

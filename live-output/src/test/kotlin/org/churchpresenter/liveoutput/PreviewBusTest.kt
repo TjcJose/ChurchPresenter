@@ -154,8 +154,6 @@ class PreviewBusTest {
         on()
         bus.present(Presenting.MEDIA)
         assertEquals(Presenting.MEDIA, program.slideContent.value)
-        bus.present(Presenting.WEBSITE)
-        assertEquals(Presenting.WEBSITE, program.slideContent.value)
         assertFalse(bus.anythingCued)
     }
 

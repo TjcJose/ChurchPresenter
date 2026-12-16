@@ -260,7 +260,7 @@ class PresenterOutputContentTest {
 
     @Test
     fun `an output with canvas and website switched off draws neither`() = runComposeUiTest {
-        val manager = PresenterManager().apply { setWebsiteUrl("https://example.org") }
+        val manager = PresenterManager()
         val off = OutputProfile(
             look = OutputLook(media = MediaLook(video = false), slide = SlideLook(canvas = false, web = false)),
         )

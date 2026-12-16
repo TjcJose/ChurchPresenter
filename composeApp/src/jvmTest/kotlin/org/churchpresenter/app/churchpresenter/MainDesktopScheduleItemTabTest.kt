@@ -99,9 +99,9 @@ class MainDesktopScheduleItemTabTest {
     }
 
     @Test
-    fun `a website routes to the Web tab`() {
+    fun `a website opens nowhere now that the Web tab is gone`() {
         val item = ScheduleItem.WebsiteItem(id = "1", url = "https://example.org")
-        assertEquals(Tabs.WEB, tabForScheduleItem(item))
+        assertNull(tabForScheduleItem(item))
     }
 
     @Test

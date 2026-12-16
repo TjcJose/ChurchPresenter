@@ -102,7 +102,6 @@ class MainDesktopPaneCallbacksTest : MainDesktopComposeHarness() {
             actions.addPresentation(File(dir, "deck.pptx").absolutePath, "deck", 0, "pptx", "")
             actions.addMedia(File(dir, "clip.mp4").toURI().toString(), "Clip", "local", "")
             actions.addLowerThird("pastor", "Pastor", false, 0)
-            actions.addWebsite("http://example.invalid", "A Site")
             waitForIdle()
             val visible = computeVisibleTabs(withOneSong().hiddenTabs, false, false)
             listOf(
@@ -112,7 +111,6 @@ class MainDesktopPaneCallbacksTest : MainDesktopComposeHarness() {
                 "deck" to Tabs.PRESENTATION,
                 "Clip" to Tabs.MEDIA,
                 "Pastor" to Tabs.LOWER_THIRD,
-                "A Site" to Tabs.WEB,
             ).forEach { (label, tab) ->
                 clickRow(label)
                 clickRow(label)

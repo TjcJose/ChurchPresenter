@@ -6,7 +6,6 @@ import org.churchpresenter.settings.SlideLook
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -259,7 +258,8 @@ class LivePreviewPanelTest {
     @Test
     fun `each presenting mode shows Live when its show flag is on, the default`() = runComposeUiTest {
         // Messages and props are no slide content; they go up whole, through their own calls.
-        val whole = setOf(Presenting.NONE, Presenting.MESSAGE, Presenting.PROPS)
+        // The Web capability is removed; WEBSITE is an inert mode that never shows content.
+        val whole = setOf(Presenting.NONE, Presenting.WEBSITE, Presenting.MESSAGE, Presenting.PROPS)
         for (mode in Presenting.entries.filter { it !in whole }) {
             setContent {
                 MaterialTheme {
@@ -718,71 +718,6 @@ class LivePreviewPanelTest {
         onNodeWithContentDescription(HIDE).performClick()
 
         assertEquals(Presenting.BIBLE, manager.screenLocks.value[0])
-    }
-
-    // ── Website: snapshot vs URL placeholder vs nothing ──────────────────────────────────────
-
-    @Test
-    fun `Website mode with no snapshot and no URL shows a generic placeholder`() = runComposeUiTest {
-        val pm = PresenterManager()
-        pm.setPresentingMode(Presenting.WEBSITE)
-        setContent {
-            MaterialTheme {
-                LivePreviewPanel(presenterManager = pm, appSettings = AppSettings())
-            }
-        }
-        onNodeWithText("Nothing is live", substring = true).assertExists()
-    }
-
-    @Test
-    fun `Website mode with a URL but no snapshot yet shows the URL as a placeholder`() = runComposeUiTest {
-        val pm = PresenterManager()
-        pm.setPresentingMode(Presenting.WEBSITE)
-        pm.setWebsiteUrl("https://example.com")
-        setContent {
-            MaterialTheme {
-                LivePreviewPanel(presenterManager = pm, appSettings = AppSettings())
-            }
-        }
-        onNodeWithText("https://example.com").assertExists()
-    }
-
-    @Test
-    fun `Website mode with a snapshot shows the snapshot image instead of any placeholder`() = runComposeUiTest {
-        val pm = PresenterManager()
-        pm.setPresentingMode(Presenting.WEBSITE)
-        pm.setWebsiteUrl("https://example.com")
-        pm.setWebSnapshot(ImageBitmap(4, 4))
-        setContent {
-            MaterialTheme {
-                LivePreviewPanel(presenterManager = pm, appSettings = AppSettings())
-            }
-        }
-        onNodeWithText("https://example.com").assertDoesNotExist()
-        onNodeWithText("Nothing is live", substring = true).assertDoesNotExist()
-    }
-
-    @Test
-    fun `an overlay up over a web page shows over its snapshot`() = runComposeUiTest {
-        val pm = PresenterManager()
-        pm.setWebSnapshot(ImageBitmap(4, 4))
-        pm.setPresentingMode(Presenting.WEBSITE)
-        pm.setDisplayedAnnouncementText("Coffee after the service")
-        pm.setPresentingMode(Presenting.ANNOUNCEMENTS)
-        val overPage = AppSettings(
-            announcementsSettings = AnnouncementsSettings(animationType = Constants.ANIMATION_NONE),
-            projectionSettings = ProjectionSettings(
-                outputProfiles = listOf(OutputProfile(id = "over", announcementsOverContent = true)),
-                screenAssignments = listOf(ScreenAssignment(activeProfileId = "over")),
-            ),
-        )
-        setContent {
-            MaterialTheme {
-                LivePreviewPanel(presenterManager = pm, appSettings = overPage)
-            }
-        }
-        onNodeWithText("Coffee after the service").assertExists("the announcement, over the page")
-        onNodeWithText("Nothing is live", substring = true).assertDoesNotExist()
     }
 
     // ── Media controls (no MediaViewModel loaded) ────────────────────────────────────────────

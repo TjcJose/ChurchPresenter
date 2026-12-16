@@ -119,7 +119,7 @@ class FocusRingVisibleTest : MainDesktopComposeHarness() {
     @Test
     fun `every tab has a test of its own`() {
         val covered = this::class.java.declaredMethods.map { it.name }.toSet()
-        val missing = (Tabs.entries - Tabs.WEB - Tabs.SIGNAGE)
+        val missing = (Tabs.entries - Tabs.SIGNAGE)
             .filter { tab -> covered.none { it.startsWith("the ${tab.name} tab") } }
         assertTrue(missing.isEmpty(), "no focus-ring test for: $missing")
     }

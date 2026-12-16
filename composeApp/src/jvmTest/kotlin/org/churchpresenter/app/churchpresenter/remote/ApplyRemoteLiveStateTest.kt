@@ -188,29 +188,6 @@ class ApplyRemoteLiveStateTest {
         assertEquals(Presenting.ANNOUNCEMENTS, presenter.lastLive.value)
     }
 
-    // ── Website ─────────────────────────────────────────────────────────────────
-
-    @Test
-    fun `a website's url and title both reach the follower`() {
-        val presenter = apply(
-            LiveStateDto(contentType = "WEBSITE", websiteUrl = "https://example.org/notices", websiteTitle = "Notices")
-        )
-
-        assertEquals("https://example.org/notices", presenter.websiteUrl.value)
-        assertEquals("Notices", presenter.webPageTitle.value)
-        assertEquals(Presenting.WEBSITE, presenter.slideContent.value)
-    }
-
-    @Test
-    fun `a website with no url leaves the previous one alone`() {
-        val presenter = PresenterManager()
-        presenter.setWebsiteUrl("https://example.org/previous")
-
-        apply(LiveStateDto(contentType = "WEBSITE"), presenter)
-
-        assertEquals("https://example.org/previous", presenter.websiteUrl.value)
-    }
-
     // ── Canvas, which mirrors by id only ────────────────────────────────────────
 
     @Test

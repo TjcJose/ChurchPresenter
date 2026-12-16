@@ -63,7 +63,6 @@ class StageMonitorContentTest {
             Presenting.PICTURES to StageMonitorContentType.PICTURES,
             Presenting.MEDIA to StageMonitorContentType.MEDIA,
             Presenting.LOWER_THIRD to StageMonitorContentType.LOWER_THIRD,
-            Presenting.WEBSITE to StageMonitorContentType.WEB,
             Presenting.STT to StageMonitorContentType.STT,
             Presenting.CANVAS to StageMonitorContentType.CANVAS,
             Presenting.QA to StageMonitorContentType.QA,

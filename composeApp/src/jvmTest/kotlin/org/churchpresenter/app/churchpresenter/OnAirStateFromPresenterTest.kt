@@ -40,7 +40,6 @@ class OnAirStateFromPresenterTest {
         pm.setActiveScene(Scene(id = "scene-1", name = "Welcome"))
         pm.setDisplayedDictionaryEntry(StrongsEntry("G26", "agape", "agape", "ag-ah'-pay", "love"))
         pm.setSelectedImagePath("/pictures/one.jpg")
-        pm.setWebsiteUrl("https://example.org")
 
         val state = pm.onAirState()
 
@@ -55,14 +54,13 @@ class OnAirStateFromPresenterTest {
         assertEquals("scene-1", state.sceneId)
         assertEquals("agape", state.dictionaryWord)
         assertEquals("/pictures/one.jpg", state.imagePath)
-        assertEquals("https://example.org", state.websiteUrl)
         assertTrue(scheduleRowOnAir(ScheduleItem.SongItem("s", 42, "Amazing Grace", "Hymnal"), state))
     }
 
     @Test
     fun `a row whose kind of content is not up is never on air, whatever else matches`() {
         val nothing = OnAirState(
-            content = emptySet(), imagePath = "/pictures/one.jpg", websiteUrl = "https://example.org",
+            content = emptySet(), imagePath = "/pictures/one.jpg",
             sceneId = "scene-1", lowerThirdName = "Pastor", dictionaryWord = "agape",
         )
         assertFalse(scheduleRowOnAir(ScheduleItem.PictureItem("p", "/pictures", "pictures", 1), nothing))

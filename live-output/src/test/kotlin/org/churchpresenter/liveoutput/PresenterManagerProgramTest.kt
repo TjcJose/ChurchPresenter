@@ -133,14 +133,6 @@ class PresenterManagerProgramTest {
     }
 
     @Test
-    fun `a web page goes on the slide layer`() {
-        assertEquals(
-            mapOf(Layer.SLIDE to Cue.Web("https://example.org")),
-            live(Presenting.WEBSITE) { setWebsiteUrl("https://example.org") },
-        )
-    }
-
-    @Test
     fun `a canvas scene goes on the slide layer`() {
         val scene = Scene(id = "s1", name = "Welcome")
         assertEquals(mapOf(Layer.SLIDE to Cue.SceneCue(scene)), live(Presenting.CANVAS) { setActiveScene(scene) })
@@ -179,12 +171,11 @@ class PresenterManagerProgramTest {
     @Test
     fun `program follows the mode as it changes`() {
         val pm = PresenterManager(showPresenterWindowInitially = false)
-        pm.setWebsiteUrl("https://example.org")
-        pm.setPresentingMode(Presenting.WEBSITE)
-        assertEquals(mapOf(Layer.SLIDE to Cue.Web("https://example.org")), pm.program.value)
+        pm.setPresentingMode(Presenting.CANVAS)
+        assertEquals(mapOf(Layer.SLIDE to Cue.SceneCue(null)), pm.program.value)
         pm.setPresentingMode(Presenting.STT)
         assertEquals(
-            mapOf(Layer.SLIDE to Cue.Web("https://example.org"), Layer.CAPTIONS to Cue.Captions),
+            mapOf(Layer.SLIDE to Cue.SceneCue(null), Layer.CAPTIONS to Cue.Captions),
             pm.program.value,
             "captions go up over the slide",
         )
@@ -197,7 +188,7 @@ class PresenterManagerProgramTest {
         // Messages and props are no slide content; they go up whole, through their own calls.
         Presenting.entries.filter { it != Presenting.MESSAGE && it != Presenting.PROPS }.forEach { mode ->
             val expected = when (mode) {
-                Presenting.NONE -> 0
+                Presenting.NONE, Presenting.WEBSITE -> 0
                 Presenting.BIBLE, Presenting.LYRICS -> 2
                 else -> 1
             }

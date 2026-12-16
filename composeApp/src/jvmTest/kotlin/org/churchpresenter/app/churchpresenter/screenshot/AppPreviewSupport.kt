@@ -350,11 +350,9 @@ private fun tabLabel(tab: Tabs) = when (tab) {
     Tabs.RECORDING -> "Recording"
     Tabs.LOWER_THIRD -> "Lower Third"
     Tabs.ANNOUNCEMENTS -> "Announcements"
-    Tabs.WEB -> "Web"
     Tabs.CANVAS -> "Canvas"
     Tabs.QA -> "Q&A"
-    // "STT", not "Captions": `tab_stt` in strings.xml is the three letters. The map said Captions
-    // and nothing noticed, because no preview used this tab until one was added for the website.
+    // "STT", not "Captions": `tab_stt` in strings.xml is the three letters.
     Tabs.STT -> "STT"
     Tabs.DICTIONARY -> "Dictionary"
     Tabs.SIGNAGE -> "Signage"

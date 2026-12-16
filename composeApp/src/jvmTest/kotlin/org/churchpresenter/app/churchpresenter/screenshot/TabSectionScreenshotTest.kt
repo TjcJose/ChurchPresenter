@@ -71,7 +71,7 @@ class TabSectionScreenshotTest {
         shoot("icons_spacing_large", TabLabelStyle.ICONS, SPACING_TABS, TabLabelMargin.LARGE)
 
     private companion object {
-        val SPACING_TABS = listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.PICTURES, Tabs.MEDIA, Tabs.WEB)
+        val SPACING_TABS = listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.PICTURES, Tabs.MEDIA)
         const val SECTION = "tabSection"
         val WIDTH = 1100.dp
     }

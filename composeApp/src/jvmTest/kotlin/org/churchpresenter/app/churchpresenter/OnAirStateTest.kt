@@ -73,9 +73,9 @@ class OnAirStateTest {
         assertTrue(scheduleRowOnAir(clip, on(Presenting.MEDIA).copy(mediaUrl = "/media/loop.mp4")))
         assertFalse(scheduleRowOnAir(clip, on(Presenting.MEDIA).copy(mediaUrl = "/media/other.mp4")))
 
+        // The Web capability is removed; a website row is never on air.
         val page = ScheduleItem.WebsiteItem("w", "https://example.org")
-        assertTrue(scheduleRowOnAir(page, on(Presenting.WEBSITE).copy(websiteUrl = "https://example.org")))
-        assertFalse(scheduleRowOnAir(page, on(Presenting.WEBSITE).copy(websiteUrl = "https://example.com")))
+        assertFalse(scheduleRowOnAir(page, on(Presenting.WEBSITE)))
 
         val scene = ScheduleItem.SceneItem("c", "scene-1", "Welcome")
         assertTrue(scheduleRowOnAir(scene, on(Presenting.CANVAS).copy(sceneId = "scene-1")))
@@ -131,7 +131,7 @@ class OnAirStateTest {
     @Test
     fun `every other kind of row is off air once its kind of content is`() {
         val cleared = on().copy(
-            imagePath = "/pictures/one.jpg", websiteUrl = "https://example.org", sceneId = "scene-1",
+            imagePath = "/pictures/one.jpg", sceneId = "scene-1",
             lowerThirdName = "Pastor", dictionaryWord = "agape",
         )
         assertFalse(scheduleRowOnAir(ScheduleItem.PictureItem("p", "/pictures", "pictures", 1), cleared))
