@@ -256,7 +256,6 @@ class ScheduleViewModelEditingTest {
             onPresentMedia = { d.items.add(it) },
             onPresentAnnouncement = { d.items.add(it) },
             onPresentLowerThird = { d.items.add(it) },
-            onPresentWebsite = { d.items.add(it) },
             onPresentScene = { d.items.add(it) },
             onPresentDictionary = { d.items.add(it) }
         )
@@ -290,7 +289,6 @@ class ScheduleViewModelEditingTest {
             pauseDurationMs = 2000L,
         ),
         ScheduleItem.AnnouncementItem(id = "announcement", text = "Welcome"),
-        ScheduleItem.WebsiteItem(id = "website", url = "https://example.org"),
         ScheduleItem.SceneItem(id = "scene", sceneId = "s1", sceneName = "Scene"),
         ScheduleItem.DictionaryItem(
             id = "dict",
@@ -321,7 +319,6 @@ class ScheduleViewModelEditingTest {
             "deck" to Presenting.PRESENTATION,
             "media" to Presenting.MEDIA,
             "announcement" to Presenting.ANNOUNCEMENTS,
-            "website" to Presenting.WEBSITE,
             "scene" to Presenting.CANVAS,
             "dict" to Presenting.ANNOUNCEMENTS
         )

@@ -610,7 +610,6 @@ class ScheduleViewModelTest {
         ScheduleItem.MediaItem("m", "/clip.mp4", "Clip", "local"),
         ScheduleItem.LowerThirdItem("l", "preset", "Name", false, 0L),
         ScheduleItem.AnnouncementItem(id = "a", text = "Welcome"),
-        ScheduleItem.WebsiteItem("w", "https://church.example"),
         ScheduleItem.SceneItem("sc", "scene-1", "Scene"),
         ScheduleItem.DictionaryItem("x", "G26", "agape", "agapē", "love"),
         ScheduleItem.CueItem(id = "c", action = "blank"),
@@ -625,7 +624,7 @@ class ScheduleViewModelTest {
         assertEquals(
             listOf(
                 Presenting.LYRICS, Presenting.BIBLE, Presenting.PICTURES, Presenting.PRESENTATION,
-                Presenting.MEDIA, Presenting.ANNOUNCEMENTS, Presenting.WEBSITE, Presenting.CANVAS,
+                Presenting.MEDIA, Presenting.ANNOUNCEMENTS, Presenting.CANVAS,
                 Presenting.ANNOUNCEMENTS,
             ),
             modes,
@@ -649,7 +648,6 @@ class ScheduleViewModelTest {
                 onPresentMedia = { handled += it.id },
                 onPresentAnnouncement = { handled += it.id },
                 onPresentLowerThird = { handled += it.id },
-                onPresentWebsite = { handled += it.id },
                 onPresentScene = { handled += it.id },
                 onPresentDictionary = { handled += it.id },
                 onPresentCue = { handled += it.id },

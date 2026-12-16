@@ -222,14 +222,14 @@ class ScheduleTabActionsTest {
     @Test
     fun `each row goes live through its own kind of handler`() =
         scheduleTab(seed = { seedService() }) { _, reports ->
-            buttonAt(ScheduleLabel.GO_LIVE, 1).performClick()   // the verse
+            buttonAt(ScheduleLabel.GO_LIVE, 0).performClick()   // the song
             waitForIdle()
-            buttonAt(ScheduleLabel.GO_LIVE, 2).performClick()   // the website
+            buttonAt(ScheduleLabel.GO_LIVE, 1).performClick()   // the verse
             waitForIdle()
 
             assertTrue(
-                reports.presented[0] is ScheduleItem.BibleVerseItem &&
-                    reports.presented[1] is ScheduleItem.WebsiteItem,
+                reports.presented[0] is ScheduleItem.SongItem &&
+                    reports.presented[1] is ScheduleItem.BibleVerseItem,
                 "each item reached the handler for its own type: ${reports.presented}",
             )
         }

@@ -154,7 +154,6 @@ internal fun scheduleTab(
                             onAddLabel = { reports.addLabelRequests++ },
                             onPresentSong = { reports.presented += it },
                             onPresentBible = { reports.presented += it },
-                            onPresentWebsite = { reports.presented += it },
                             onPresentAnnouncement = { reports.presented += it },
                             onPresentMedia = { reports.presented += it },
                             onPresentLowerThird = { reports.presented += it },
