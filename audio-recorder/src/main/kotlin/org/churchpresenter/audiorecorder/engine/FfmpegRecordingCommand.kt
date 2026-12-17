@@ -32,6 +32,11 @@ object FfmpegRecordingCommand {
         // green bar up, which is the feedback the operator is adjusting against.
         val filters = mutableListOf<String>()
         if (request.gainDb != 0) filters.add("volume=${request.gainDb}dB")
+        // Fold the sample-rate and channel conversion in before the meter, so the green level reads
+        // exactly what the encoder will get. Left as output -ar/-ac, the conversion happens after the
+        // meter: a multichannel mixer downmixed to stereo could show a level while the channel
+        // carrying the signal was dropped from the recording.
+        filters.add("aformat=sample_rates=${request.sampleRate}:channel_layouts=${channelLayout(request.channels)}")
         // Three pass-through filters drive the green level meter in the tab:
         //  - asetnsamples re-chunks the input into 1024-sample (~21ms) frames. Without this, ffmpeg's
         //    dshow capture delivers ~500ms buffers, so astats only reports twice a second. Measured
@@ -44,7 +49,7 @@ object FfmpegRecordingCommand {
         filters.add("astats=metadata=1:reset=1")
         filters.add("ametadata=mode=print")
         cmd.addAll(listOf("-af", filters.joinToString(",")))
-        // audio encoding
+        // audio encoding (the filter chain already fixed the sample rate and channel count)
         cmd.addAll(encodingArgs(request))
         // output
         cmd.add(request.outputFile)
@@ -73,9 +78,9 @@ object FfmpegRecordingCommand {
     }
 
     internal fun encodingArgs(request: AudioRecordingRequest): List<String> {
-        val ar = request.sampleRate.coerceIn(8000, 192000)
-        val ac = request.channels.coerceIn(1, 2)
-        val base = mutableListOf("-ar", ar.toString(), "-ac", ac.toString())
+        // No -ar/-ac here: the filter chain's aformat has already fixed the sample rate and channel
+        // count before the meter, so the encoder sees exactly what the meter measured.
+        val base = mutableListOf<String>()
         when (request.format) {
             AudioFormat.MP3 -> {
                 val br = request.bitrateKbps.coerceIn(64, 320)
@@ -94,6 +99,10 @@ object FfmpegRecordingCommand {
         }
         return base
     }
+
+    /** The channel-layout name the [aformat] filter converts to, matching the request's channels. */
+    internal fun channelLayout(channels: Int): String =
+        if (channels.coerceIn(1, 2) == 1) "mono" else "stereo"
 
     /** Command to concat segments into [output] (same codec, stream copy). */
     fun buildConcat(

@@ -105,7 +105,33 @@ class FfmpegRecordingCommandTest {
         val cmd = FfmpegRecordingCommand.build("ffmpeg", req, osName = "Windows 10")
         val filter = cmd[cmd.indexOf("-af") + 1]
         assertFalse(filter.contains("volume="), "no volume filter expected, got: $filter")
-        assertTrue(filter.startsWith("asetnsamples=n=1024:p=1,"), "meter chain expected, got: $filter")
+        // The conversion is folded in before the meter, so the green level reads the recorded signal.
+        assertTrue(
+            filter.startsWith("aformat=sample_rates=48000:channel_layouts=stereo,"),
+            "expected the conversion before the meter, got: $filter",
+        )
+        assertTrue(filter.contains("asetnsamples=n=1024:p=1,"), "meter chain expected, got: $filter")
+    }
+
+    @Test
+    fun `the meter reads the converted signal that the encoder will get`() {
+        val req = AudioRecordingRequest(
+            deviceId = "Digital Audio Interface (Qu-16)",
+            format = AudioFormat.WAV,
+            outputFile = "C:/rec/out.wav",
+            sampleRate = 44100,
+            channels = 1,
+        )
+        val cmd = FfmpegRecordingCommand.build("ffmpeg", req, osName = "Windows 10")
+        val filter = cmd[cmd.indexOf("-af") + 1]
+        // aformat comes before astats, so the level meter measures the mono/44.1k signal the encoder
+        // receives -- not the device's original channels, which a stereo downmix may have dropped.
+        val conversion = filter.indexOf("aformat=sample_rates=44100:channel_layouts=mono")
+        val meter = filter.indexOf("astats=metadata=1")
+        assertTrue(conversion in 0 until meter, "conversion must precede the meter, got: $filter")
+        // The encoder relies on the chain's conversion; no separate -ar/-ac on the output.
+        assertFalse(cmd.contains("-ar"), "no -ar on output, got: $cmd")
+        assertFalse(cmd.contains("-ac"), "no -ac on output, got: $cmd")
     }
 
     @Test
