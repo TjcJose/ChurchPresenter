@@ -101,8 +101,17 @@ internal class KernedParagraph(paragraph: TextParagraph<*, *, *>) : DrawTextPara
         // The break character itself is drawn on neither line.
         if (end < text.length && text[end] == '\n') measurer.position = end + 1
         val align = paragraph.textAlign
-        val justified = align == TextAlign.JUSTIFY || align == TextAlign.JUSTIFY_LOW
-        return Line(if (justified) layout.getJustifiedLayout(width) else layout, end)
+        // PowerPoint's two full-justification styles. JUSTIFY stretches every line but the last;
+        // DIST (distributed) spreads the last line to the edge too, which is why it reads "分散对齐".
+        // Java's justified layout widens only the word spaces, so a line holding a single word
+        // cannot be spread either way — PowerPoint's distributed alignment is per-character, which
+        // Java does not do.
+        val stretch = when (align) {
+            TextAlign.JUSTIFY, TextAlign.JUSTIFY_LOW -> end < text.length
+            TextAlign.DIST, TextAlign.THAI_DIST -> true
+            else -> false
+        }
+        return Line(if (stretch) layout.getJustifiedLayout(width) else layout, end)
     }
 
     private fun attributedRuns(graphics: Graphics2D, text: StringBuilder): List<RangeAttribute> {

@@ -178,6 +178,15 @@ class PptxLineBreakingTest {
             (0 until image.height).any { y -> image.getRGB(x, y) ushr 24 != 0 }
         } ?: -1
 
+    /** The rightmost column holding ink in the [row]-th line band, each [lineHeight] tall. */
+    private fun rightmostInkOfRow(image: BufferedImage, row: Int): Int {
+        val top = (row * lineHeight).toInt()
+        val bottom = ((row + 1) * lineHeight).toInt().coerceAtMost(image.height)
+        return (image.width - 1 downTo 0).firstOrNull { x ->
+            (top until bottom).any { y -> image.getRGB(x, y) ushr 24 != 0 }
+        } ?: -1
+    }
+
     @Test
     fun `a justified line reaches the right edge of its box`() {
         val text = "mmm mmm mmm mmm mmm mmm"
@@ -188,6 +197,25 @@ class PptxLineBreakingTest {
         )
         assertTrue(justified > ragged, "justified text stretches its first line (ragged $ragged, justified $justified)")
         assertTrue(justified >= width - 4, "its last glyph reaches the box edge (got $justified of $width)")
+    }
+
+    @Test
+    fun `a justified paragraph leaves its last line ragged`() {
+        // Two lines by construction: "aaa bbb" fits, adding "ccc" does not.
+        val text = "aaa bbb ccc d"
+        val width = ceil(visibleWidth("aaa bbb")) + 2
+        val image = render(width, text) { run -> run.paragraph.textAlign = TextParagraph.TextAlign.JUSTIFY }
+        assertTrue(rightmostInkOfRow(image, 0) >= width - 4, "the first line reaches the right edge")
+        assertTrue(rightmostInkOfRow(image, 1) < width - 4, "the last line stays ragged (it was stretched)")
+    }
+
+    @Test
+    fun `a distributed paragraph spreads its last line to the edge too`() {
+        val text = "aaa bbb ccc d"
+        val width = ceil(visibleWidth("aaa bbb")) + 2
+        val image = render(width, text) { run -> run.paragraph.textAlign = TextParagraph.TextAlign.DIST }
+        assertTrue(rightmostInkOfRow(image, 0) >= width - 4, "the first line reaches the right edge")
+        assertTrue(rightmostInkOfRow(image, 1) >= width - 4, "the last line is spread to the edge too")
     }
 
     @Test
