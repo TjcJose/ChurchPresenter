@@ -23,7 +23,6 @@ import org.churchpresenter.media.viewmodel.LocalMediaViewModel
 import org.churchpresenter.liveoutput.PresenterManager
 import org.churchpresenter.qa.QAManager
 import org.churchpresenter.stt.STTManager
-import org.churchpresenter.diagnostics.CrashReporter
 import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.settings.QuickBackground
 import org.churchpresenter.theme.ThemeMode
@@ -86,9 +85,7 @@ fun MainDesktop(
     /** Whether a client currently drives the playback controller -- the sidebar's cast toggle reads it. */
     clientPlaybackControlling: State<Boolean> = remember { mutableStateOf(false) },
 ) {
-    val state = rememberMainDesktopState {
-        CrashReporter.didCrashLastRun && appSettings.analyticsReportingEnabled
-    }
+    val state = rememberMainDesktopState()
     val vms = rememberMainDesktopViewModels(appSettings, publish, link, live.devMode)
     val hasCompanionTabConnections = appSettings.companionSatelliteConnections
         .any { it.showInTab && it.host.isNotBlank() }

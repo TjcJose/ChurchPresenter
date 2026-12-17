@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 class MainDesktopStateTest {
 
-    private fun state(crashFeedback: Boolean = false) = MainDesktopState(mutableStateOf(0), crashFeedback)
+    private fun state() = MainDesktopState(mutableStateOf(0))
 
     @Test
     fun `no dialog is open at launch`() {
@@ -19,12 +19,6 @@ class MainDesktopStateTest {
         assertFalse(state.showAddLabelDialog)
         assertNull(state.editingLabelItem)
         assertFalse(state.showKonamiEasterEgg)
-        assertFalse(state.showCrashFeedback)
-    }
-
-    @Test
-    fun `the crash feedback prompt opens at launch only when asked for`() {
-        assertTrue(state(crashFeedback = true).showCrashFeedback)
     }
 
     @Test

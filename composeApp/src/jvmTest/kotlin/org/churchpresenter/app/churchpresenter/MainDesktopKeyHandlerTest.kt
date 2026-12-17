@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
  */
 class MainDesktopKeyHandlerTest {
 
-    private fun newState() = MainDesktopState(mutableIntStateOf(0), showCrashFeedbackInitially = false)
+    private fun newState() = MainDesktopState(mutableIntStateOf(0))
 
     private fun context(
         actions: MainDesktopKeyActions = MainDesktopKeyActions(),

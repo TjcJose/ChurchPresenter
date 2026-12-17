@@ -2,18 +2,13 @@ package org.churchpresenter.app.churchpresenter
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import org.churchpresenter.dialogs.AddLabelDialog
-import org.churchpresenter.dialogs.CrashFeedbackDialog
 import org.churchpresenter.dialogs.KonamiEasterEggDialog
 import org.churchpresenter.dialogs.SavePresetDialog
 import org.churchpresenter.calendar.PresetStore
-import org.churchpresenter.diagnostics.CrashReporter
 import org.churchpresenter.settings.calendarFolder
 
-/** The dialogs the main screen opens itself: presets, labels, and the two it offers unasked. */
+/** The dialogs the main screen opens itself: presets, labels, and the one it offers unasked. */
 @Composable
 internal fun MainDesktopScope.MainDesktopDialogs() {
     val presetStore = remember(appSettings.calendarStorageDirectory) { PresetStore(appSettings.calendarFolder()) }
@@ -61,16 +56,4 @@ internal fun MainDesktopScope.MainDesktopDialogs() {
         isVisible = state.showKonamiEasterEgg,
         onDismiss = { state.showKonamiEasterEgg = false },
     )
-
-    val feedbackScope = rememberCoroutineScope()
-    if (state.showCrashFeedback) {
-        CrashFeedbackDialog(
-            onDismiss = { state.showCrashFeedback = false },
-            onSend = { comment, email ->
-                // Sending waits for the network (Sentry's flush), so it never runs on this thread.
-                feedbackScope.launch(Dispatchers.IO) { CrashReporter.sendUserFeedback(comment, email = email) }
-                state.showCrashFeedback = false
-            }
-        )
-    }
 }

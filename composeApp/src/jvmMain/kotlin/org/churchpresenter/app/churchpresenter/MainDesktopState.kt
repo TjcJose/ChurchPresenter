@@ -23,7 +23,6 @@ import org.churchpresenter.core.models.schedule.ScheduleItem
 @Stable
 internal class MainDesktopState(
     selectedTabIndexState: MutableState<Int>,
-    showCrashFeedbackInitially: Boolean,
 ) {
     /** The Schedule tab's own actions, handed up once it has composed. */
     var scheduleActions by mutableStateOf(ScheduleTabActions())
@@ -66,9 +65,6 @@ internal class MainDesktopState(
     var pendingBackground by mutableStateOf<PendingBackground?>(null)
     var editingLabelItem by mutableStateOf<ScheduleItem.LabelItem?>(null)
     var showKonamiEasterEgg by mutableStateOf(false)
-
-    /** Invites feedback on the launch after an unexpected shutdown (opt-in analytics only). */
-    var showCrashFeedback by mutableStateOf(showCrashFeedbackInitially)
 
     var konamiProgress by mutableStateOf(0)
     var crosswordProgress by mutableStateOf(0)
@@ -119,7 +115,7 @@ internal class MainDesktopState(
 }
 
 @Composable
-internal fun rememberMainDesktopState(showCrashFeedbackInitially: () -> Boolean): MainDesktopState {
+internal fun rememberMainDesktopState(): MainDesktopState {
     val selectedTabIndexState = rememberSaveable { mutableStateOf(0) }
-    return remember { MainDesktopState(selectedTabIndexState, showCrashFeedbackInitially()) }
+    return remember { MainDesktopState(selectedTabIndexState) }
 }

@@ -140,7 +140,7 @@ class BackgroundTargetsTest {
         )
     }
 
-    private fun state() = MainDesktopState(mutableStateOf(0), showCrashFeedbackInitially = false)
+    private fun state() = MainDesktopState(mutableStateOf(0))
 
     @Test
     fun `asking to set a background opens the question, naming the menu's target`() {
