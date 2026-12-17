@@ -1,5 +1,8 @@
 package org.churchpresenter.sharedui.composables
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.TooltipArea
+import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -31,10 +34,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.churchpresenter.icons.generated.resources.Res
 import org.churchpresenter.icons.generated.resources.ic_arrow_down
+import org.churchpresenter.theme.components.ControlTooltip
 import org.jetbrains.compose.resources.painterResource
 import org.churchpresenter.theme.dropdownField
 import org.churchpresenter.theme.keyboardFocusRing
@@ -71,6 +76,7 @@ fun rememberDropdownWidthFor(options: List<String>, min: Dp = 160.dp, max: Dp = 
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DropdownSettingsField(
     value: String,
@@ -86,8 +92,15 @@ fun DropdownSettingsField(
      * field, and an over-long value ellipsizes instead of being cut off by the edge.
      */
     width: Dp? = null,
+    /**
+     * The full value to show on hover when the field ellipsizes [value] — a long name would
+     * otherwise be unreadable inside the fixed-width block. No tooltip when null or when the whole
+     * value already fits.
+     */
+    tooltip: String? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var valueTruncated by remember { mutableStateOf(false) }
     val shape = AppShape(8.dp)
 
     Box(
@@ -127,15 +140,33 @@ fun DropdownSettingsField(
                     )
                     Spacer(Modifier.height(1.dp))
                 }
-                Text(
-                    text = value,
-                    style = dropdownValueStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    // Clip rather than grow: an over-long value used to widen the whole field and
-                    // shove anything sharing its row toward the edge of the panel.
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                val valueText: @Composable () -> Unit = {
+                    Text(
+                        text = value,
+                        style = dropdownValueStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // Clip rather than grow: an over-long value used to widen the whole field and
+                        // shove anything sharing its row toward the edge of the panel.
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { valueTruncated = it.hasVisualOverflow },
+                    )
+                }
+                if (tooltip != null) {
+                    // The full name only when the field actually cut it off: a tooltip that repeats a
+                    // fully visible value would be noise. Anchored below the text's own start.
+                    TooltipArea(
+                        tooltip = {
+                            if (valueTruncated) ControlTooltip(tooltip)
+                        },
+                        tooltipPlacement = TooltipPlacement.ComponentRect(
+                            anchor = Alignment.BottomStart,
+                            offset = DpOffset(0.dp, 4.dp),
+                        ),
+                    ) { valueText() }
+                } else {
+                    valueText()
+                }
             }
             Spacer(Modifier.width(4.dp))
             Icon(

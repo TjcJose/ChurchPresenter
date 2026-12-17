@@ -257,6 +257,8 @@ private fun TranslationRow(
             width = pickerWidth,
             label = stringResource(Res.string.bible_translation, index + 1),
             value = bibleFileDisplayNames[translation.fileName] ?: translation.fileName,
+            // The picker's fixed width ellipsizes a long name; hover shows it in full.
+            tooltip = bibleFileDisplayNames[translation.fileName] ?: translation.fileName,
             options = slotOptions,
             onValueChange = { displayName ->
                 val fileName = if (displayName == noneStr) "" else

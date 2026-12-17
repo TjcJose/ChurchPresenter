@@ -59,7 +59,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private val CONTROL_HEIGHT = 30.dp
 private val FIELD_HEIGHT = 34.dp
-private const val SEGMENT_CHAR_WIDTH = 7f
 private const val SEGMENT_PADDING = 22f
 private const val SEGMENT_MIN_WIDTH = 40f
 
@@ -83,20 +82,23 @@ internal fun <T> RowSegmented(
     val allowance = if (compact) COMPACT_TRACK_ALLOWANCE else SEGMENT_TRACK_ALLOWANCE
     val type = MaterialTheme.typography
     val fontSize = if (compact) type.labelSmall.fontSize else type.labelMedium.fontSize
-    // The compact row measures its labels rather than estimating them from a letter count, since
-    // it is sized to fit and a wide word ("Number") would otherwise be cut short. Measured in the
-    // style the segment draws them in -- labelLarge, bold -- so a label is never narrower here than
-    // on screen: one that does not fit is ellipsized, and Skia on Linux can hang ellipsizing a label
-    // into a width that almost holds it.
+    // Both rows measure their labels rather than estimating them from a letter count, since a row
+    // sized to fit and a wide word ("Number", or any CJK one) would otherwise be cut short. Measured
+    // in the style the segment draws them in -- labelLarge, bold -- so a label is never narrower
+    // here than on screen: one that does not fit is ellipsized, and Skia on Linux can hang
+    // ellipsizing a label into a width that almost holds it.
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val labelStyle = type.labelLarge.copy(fontSize = fontSize, fontWeight = FontWeight.Bold)
     val width: (String) -> Dp = { label ->
+        val measured = with(density) { measurer.measure(label, labelStyle).size.width.toDp() }
         if (compact) {
-            val measured = with(density) { measurer.measure(label, labelStyle).size.width.toDp() }
             maxOf(measured + COMPACT_PADDING, COMPACT_MIN_WIDTH)
         } else {
-            segmentWidth(label)
+            // Measured rather than guessed: the letter-count estimate priced every character as one
+            // narrow glyph, and a CJK label ("经节之后") is twice that wide -- so the segment
+            // ellipsized its text. Same padding the estimate left, so the ASCII case keeps its size.
+            maxOf(measured + SEGMENT_PADDING.dp, SEGMENT_MIN_WIDTH.dp)
         }
     }
     BoxWithConstraints(modifier = modifier) {
@@ -147,10 +149,6 @@ internal fun segmentLines(widths: List<Dp>, available: Dp): List<Int> {
     if (count > 0) lines += count
     return lines
 }
-
-/** The width a segment needs for [label] at the row's type size. */
-internal fun segmentWidth(label: String): Dp =
-    (label.length * SEGMENT_CHAR_WIDTH + SEGMENT_PADDING).coerceAtLeast(SEGMENT_MIN_WIDTH).dp
 
 /**
  * Room around a compact segment's measured label -- the segment's own 4dp padding each side and a

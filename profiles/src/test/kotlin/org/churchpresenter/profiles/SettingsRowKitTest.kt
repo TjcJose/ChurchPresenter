@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SettingsRowKitTest {
 
@@ -173,4 +175,34 @@ class SettingsRowKitTest {
         assertEquals("c", picked)
         onNodeWithTag("empty").assertDoesNotExist()
     }
+
+    @Test
+    fun `a non-compact segment sizes a CJK label by its glyphs rather than its letter count`() =
+        runComposeUiTest {
+            var cjkPx = 0
+            var asciiPx = 0
+            setContent {
+                MaterialTheme {
+                    Column {
+                        RowSegmented(
+                            options = listOf(RowOption("a", "经节之后")),
+                            selected = "a",
+                            onSelect = {},
+                            modifier = Modifier.onSizeChanged { cjkPx = it.width },
+                        )
+                        RowSegmented(
+                            options = listOf(RowOption("b", "abcd")),
+                            selected = "b",
+                            onSelect = {},
+                            modifier = Modifier.onSizeChanged { asciiPx = it.width },
+                        )
+                    }
+                }
+            }
+            waitForIdle()
+            // Four CJK glyphs are wider than four narrow Latin ones. A segment that priced every
+            // character the same -- the old letter-count estimate -- made the two equal and
+            // ellipsized the CJK label; measuring the glyphs keeps it whole.
+            assertTrue(cjkPx > asciiPx, "a CJK segment must be wider than an ASCII one of the same length")
+        }
 }
