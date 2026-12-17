@@ -56,7 +56,8 @@ class SystemSettingsActionsTest {
 
         override suspend fun chooseOpenPath(title: String): Path? = openPath
 
-        override fun showMessage(message: String, title: String, kind: SettingsMessageKind) {
+        /** Reports an action's outcome, the way the card now does inline. */
+        fun result(message: String, kind: SettingsMessageKind) {
             messages += message to kind
         }
 
@@ -147,7 +148,7 @@ class SystemSettingsActionsTest {
     fun `an export the operator cancels writes nothing and says nothing`() = runBlocking<Unit> {
         val ui = FakeUi(savePath = null)
 
-        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui)
+        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui, onResult = ui::result)
 
         assertEquals(listOf("churchpresenter-settings.json"), ui.suggestedNames)
         assertTrue(ui.messages.isEmpty())
@@ -159,7 +160,7 @@ class SystemSettingsActionsTest {
         save(withSecrets)
         val ui = FakeUi(savePath = File(dir, "backup.txt").toPath())
 
-        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui)
+        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui, onResult = ui::result)
 
         val written = File(dir, "backup.json").toPath()
         assertFalse(File(dir, "backup.txt").exists(), "the file is written as .json, not as named")
@@ -179,7 +180,7 @@ class SystemSettingsActionsTest {
             exportSelection = ExportSelection(SettingsExportModule.entries.toSet(), withoutSecrets = true),
         )
 
-        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui)
+        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui, onResult = ui::result)
 
         assertEquals(listOf("churchpresenter-settings-no-passwords.json"), ui.suggestedNames)
         val settings = exported(target)
@@ -192,7 +193,7 @@ class SystemSettingsActionsTest {
     fun `an export that cannot be written says it failed`() = runBlocking<Unit> {
         val ui = FakeUi(savePath = File(dir, "no-such-folder/out.json").toPath())
 
-        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui)
+        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui, onResult = ui::result)
 
         assertEquals(listOf("Failed" to SettingsMessageKind.ERROR), ui.messages)
     }
@@ -201,7 +202,7 @@ class SystemSettingsActionsTest {
     fun `cancelling the module dialog writes nothing and never reaches the save picker`() = runBlocking<Unit> {
         val ui = FakeUi(savePath = File(dir, "x.json").toPath(), exportSelection = null)
 
-        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui)
+        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui, onResult = ui::result)
 
         assertTrue(ui.suggestedNames.isEmpty(), "the save picker is never reached")
         assertTrue(ui.messages.isEmpty())
@@ -215,7 +216,7 @@ class SystemSettingsActionsTest {
         val chosen = setOf(SettingsExportModule.APPEARANCE, SettingsExportModule.PROJECTION)
         val ui = FakeUi(savePath = target, exportSelection = ExportSelection(chosen, withoutSecrets = false))
 
-        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui)
+        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui, onResult = ui::result)
 
         assertEquals(listOf(dialogTexts), ui.exportDialogues, "the module dialog is offered before saving")
         val raw = target.toFile().readText()
@@ -269,7 +270,10 @@ class SystemSettingsActionsTest {
     // ── Import ──────────────────────────────────────────────────────────────────
 
     private suspend fun import(ui: FakeUi) =
-        importSettings("Import", "Replace everything?", "Failed", companionServer = null, secrets = secrets, ui = ui)
+        importSettings(
+            "Import", "Replace everything?", "Failed", companionServer = null, secrets = secrets,
+            ui = ui, onResult = ui::result,
+        )
 
     @Test
     fun `nothing this window saves after an import replaces the imported file`() = runBlocking<Unit> {
@@ -450,7 +454,7 @@ class SystemSettingsActionsTest {
         val trees = uploads()
         val ui = FakeUi(confirms = listOf(false))
 
-        clearRemoteUploads("Clear", "Delete uploads?", "Cleared", ui = ui)
+        clearRemoteUploads("Clear", "Delete uploads?", "Cleared", ui = ui, onResult = ui::result)
         ui.runPending()
 
         assertTrue(trees.all { it.exists() })
@@ -463,7 +467,7 @@ class SystemSettingsActionsTest {
         val other = File(appDir, "lottie_presets/keep.json").apply { parentFile.mkdirs(); writeText("{}") }
         val ui = FakeUi(confirms = listOf(true))
 
-        clearRemoteUploads("Clear", "Delete uploads?", "Cleared", ui = ui)
+        clearRemoteUploads("Clear", "Delete uploads?", "Cleared", ui = ui, onResult = ui::result)
         assertTrue(trees.all { it.exists() }, "nothing is deleted until the UI thread runs it")
         ui.runPending()
 

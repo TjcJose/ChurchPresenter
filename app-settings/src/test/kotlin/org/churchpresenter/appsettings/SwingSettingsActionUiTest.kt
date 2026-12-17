@@ -23,16 +23,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The Swing answers behind the System page's questions -- each kind of message and question put
- * the way the operator expects -- with `JOptionPane` itself stood in for, since a real dialog
- * cannot open headless. And the wizard's rail and mock panel given what the app gives them.
+ * The Swing answers behind the System page's questions -- each kind of question put the way the
+ * operator expects -- with `JOptionPane` itself stood in for, since a real dialog cannot open
+ * headless. And the wizard's rail and mock panel given what the app gives them.
  */
 class SwingSettingsActionUiTest {
 
     @BeforeTest
     fun stubDialogs() {
         mockkStatic(JOptionPane::class)
-        every { JOptionPane.showMessageDialog(any(), any(), any(), any()) } answers { }
         every { JOptionPane.showConfirmDialog(any(), any(), any(), any(), any()) } returns JOptionPane.NO_OPTION
         every {
             JOptionPane.showOptionDialog(any(), any(), any(), any(), any(), any(), any(), any())
@@ -45,10 +44,7 @@ class SwingSettingsActionUiTest {
     }
 
     @Test
-    fun `an error is an error message and a question is a question`() {
-        SwingSettingsActionUi.showMessage("Disk full", "Export", SettingsMessageKind.ERROR)
-        verify { JOptionPane.showMessageDialog(any(), "Disk full", "Export", JOptionPane.ERROR_MESSAGE) }
-
+    fun `a question is a question`() {
         assertFalse(SwingSettingsActionUi.confirm("Clear the cache?", "Import", SettingsQuestionKind.QUESTION))
         verify {
             JOptionPane.showConfirmDialog(

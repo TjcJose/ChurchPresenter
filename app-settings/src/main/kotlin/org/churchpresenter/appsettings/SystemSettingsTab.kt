@@ -541,6 +541,12 @@ private fun ManageSettingsCard(companionServer: CompanionServer?) {
     val clearCacheMsg = stringResource(Res.string.clear_lottie_cache_confirm)
     val clearUploadsConfirmMsg = stringResource(Res.string.clear_remote_uploads_confirm)
     val uploadsClearedMsg = stringResource(Res.string.remote_uploads_cleared)
+    // The last action's outcome, told where the buttons are rather than in a dialog: what an export,
+    // import or clear wrote or why it could not. Reset and a successful import restart the app, so
+    // they never set it.
+    var status by remember { mutableStateOf<Pair<String, SettingsMessageKind>?>(null) }
+    // The actions run off the UI thread; report their outcome back on the composition's dispatcher.
+    val report: (String, SettingsMessageKind) -> Unit = { message, kind -> scope.launch { status = message to kind } }
 
     SettingsCard(title = stringResource(Res.string.system_manage_settings)) {
         // Two rows: what saves or loads the file, then what destroys something. A weighted spacer
@@ -556,22 +562,36 @@ private fun ManageSettingsCard(companionServer: CompanionServer?) {
                     // Compose main dispatcher so the modal never blocks the event thread a coroutine
                     // is executing on (which corrupts the coroutine machinery).
                     scope.launch(Dispatchers.IO) {
-                        exportSettings(exportTitle, exportedMsg, exportFailedMsg, exportDialogTexts)
+                        exportSettings(exportTitle, exportedMsg, exportFailedMsg, exportDialogTexts, onResult = report)
                     }
                 }
                 ManageButton(importTitle) {
                     scope.launch(Dispatchers.IO) {
-                        importSettings(importTitle, importConfirmMsg, importFailedMsg, companionServer, secrets)
+                        importSettings(
+                            importTitle, importConfirmMsg, importFailedMsg, companionServer, secrets,
+                            onResult = report,
+                        )
                     }
                 }
             }
             ManageRow {
                 ManageButton(clearUploadsTitle, danger = true) {
-                    clearRemoteUploads(clearUploadsTitle, clearUploadsConfirmMsg, uploadsClearedMsg)
+                    clearRemoteUploads(clearUploadsTitle, clearUploadsConfirmMsg, uploadsClearedMsg, onResult = report)
                 }
                 ManageButton(resetTitle, danger = true) {
                     resetAllSettings(resetTitle, resetConfirmMsg, clearCacheMsg, companionServer)
                 }
+            }
+            status?.let { (message, kind) ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = when (kind) {
+                        SettingsMessageKind.INFO -> MaterialTheme.colorScheme.onSurfaceVariant
+                        SettingsMessageKind.ERROR -> MaterialTheme.colorScheme.error
+                    },
+                    modifier = Modifier.padding(top = 2.dp),
+                )
             }
         }
     }

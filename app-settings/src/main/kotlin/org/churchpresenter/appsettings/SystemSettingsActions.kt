@@ -65,8 +65,6 @@ internal interface SettingsActionUi {
     /** The JSON file to open; null when the operator cancelled. */
     suspend fun chooseOpenPath(title: String): Path?
 
-    fun showMessage(message: String, title: String, kind: SettingsMessageKind)
-
     /** True when the operator answered yes. */
     fun confirm(message: String, title: String, kind: SettingsQuestionKind): Boolean
 
@@ -100,14 +98,6 @@ internal object SwingSettingsActionUi : SettingsActionUi {
             title = title,
             selectDirectory = false
         )
-
-    override fun showMessage(message: String, title: String, kind: SettingsMessageKind) {
-        val type = when (kind) {
-            SettingsMessageKind.INFO -> JOptionPane.INFORMATION_MESSAGE
-            SettingsMessageKind.ERROR -> JOptionPane.ERROR_MESSAGE
-        }
-        JOptionPane.showMessageDialog(activeWindow(), message, title, type)
-    }
 
     override fun confirm(message: String, title: String, kind: SettingsQuestionKind): Boolean {
         val type = when (kind) {
@@ -180,7 +170,8 @@ internal fun stopThenRelaunch(companionServer: CompanionServer?, relaunch: () ->
 /**
  * Asks which modules to export (and whether to leave out passwords), then writes those settings to a
  * file the user picks. [dialogTexts] carries the dialog's labels; [exportedMsg] is what a success
- * says, [failedMsg] what a write that cannot be done says.
+ * says, [failedMsg] what a write that cannot be done says. [onResult] reports whichever happened, so
+ * the caller can say it where the buttons are; a picker the operator cancels says nothing.
  */
 internal suspend fun exportSettings(
     title: String,
@@ -188,6 +179,7 @@ internal suspend fun exportSettings(
     failedMsg: String,
     dialogTexts: ExportDialogTexts,
     ui: SettingsActionUi = SwingSettingsActionUi,
+    onResult: (String, SettingsMessageKind) -> Unit = { _, _ -> },
 ) {
     val choice = ui.chooseExportModules(dialogTexts) ?: return
     var file = ui.chooseSavePath(
@@ -200,9 +192,9 @@ internal suspend fun exportSettings(
             file = file.resolveSibling("${file.nameWithoutExtension}.json")
         }
         file.writeText(json)
-        ui.showMessage(exportedMsg, title, SettingsMessageKind.INFO)
+        onResult(exportedMsg, SettingsMessageKind.INFO)
     } catch (_: Exception) {
-        ui.showMessage(failedMsg, title, SettingsMessageKind.ERROR)
+        onResult(failedMsg, SettingsMessageKind.ERROR)
     }
 }
 
@@ -216,6 +208,7 @@ internal suspend fun importSettings(
     companionServer: CompanionServer?,
     secrets: SecretsChoice,
     ui: SettingsActionUi = SwingSettingsActionUi,
+    onResult: (String, SettingsMessageKind) -> Unit = { _, _ -> },
 ) {
     val file = ui.chooseOpenPath(title) ?: return
     val confirmed = ui.confirm(confirmMsg, title, SettingsQuestionKind.WARNING)
@@ -242,7 +235,7 @@ internal suspend fun importSettings(
         }
         ui.restart(companionServer)
     } catch (_: Exception) {
-        ui.showMessage(failedMsg, title, SettingsMessageKind.ERROR)
+        onResult(failedMsg, SettingsMessageKind.ERROR)
     }
 }
 
@@ -274,6 +267,7 @@ internal fun clearRemoteUploads(
     confirmMsg: String,
     clearedMsg: String,
     ui: SettingsActionUi = SwingSettingsActionUi,
+    onResult: (String, SettingsMessageKind) -> Unit = { _, _ -> },
 ) {
     ui.onUiThread {
         val confirmed = ui.confirm(confirmMsg, title, SettingsQuestionKind.WARNING)
@@ -283,7 +277,7 @@ internal fun clearRemoteUploads(
         // were never cleaned by anything.
         val home = java.io.File(System.getProperty("user.home"))
         REMOTE_UPLOAD_DIRS.forEach { java.io.File(home, ".churchpresenter/$it").deleteRecursively() }
-        ui.showMessage(clearedMsg, title, SettingsMessageKind.INFO)
+        onResult(clearedMsg, SettingsMessageKind.INFO)
     }
 }
 

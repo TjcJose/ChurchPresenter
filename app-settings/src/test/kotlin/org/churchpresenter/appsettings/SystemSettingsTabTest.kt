@@ -995,7 +995,9 @@ class SystemSettingsTabTest {
         }
 
         onAllNodesWithText("Export Settings").onFirst().performScrollTo().performClick()
-        waitUntil(timeoutMillis = 5_000) { told.isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) {
+            onAllNodesWithText("Settings exported successfully.").fetchSemanticsNodes().isNotEmpty()
+        }
 
         val written = File(target.path + ".json")
         assertTrue(written.exists(), "the export lands on a .json file even when the chosen name had none")
@@ -1006,7 +1008,6 @@ class SystemSettingsTabTest {
             "the export carries the marker naming the modules it holds",
         )
         lenientJson.decodeFromString<AppSettings>(json)   // throws if malformed
-        assertEquals("Settings exported successfully.", told.single())
     }
 
     @Test
@@ -1068,7 +1069,9 @@ class SystemSettingsTabTest {
         flushEventQueue()
 
         assertFalse(uploads.exists(), "confirming removes the whole uploads folder")
-        assertEquals("Remote uploads folder cleared successfully.", told.single())
+        waitUntil(timeoutMillis = 5_000) {
+            onAllNodesWithText("Remote uploads folder cleared successfully.").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test
@@ -1105,9 +1108,10 @@ class SystemSettingsTabTest {
         }
 
         onAllNodesWithText("Export Settings").onFirst().performScrollTo().performClick()
-        waitUntil(timeoutMillis = 5_000) { told.isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) {
+            onAllNodesWithText("Failed to export settings.").fetchSemanticsNodes().isNotEmpty()
+        }
 
-        assertEquals("Failed to export settings.", told.single())
         assertFalse(unreachable.exists(), "and nothing is left half-written")
     }
 
@@ -1126,9 +1130,11 @@ class SystemSettingsTabTest {
         }
 
         onAllNodesWithText("Import Settings").onFirst().performScrollTo().performClick()
-        waitUntil(timeoutMillis = 5_000) { told.isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) {
+            onAllNodesWithText("Failed to import settings. The file may be invalid.")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
 
-        assertEquals("Failed to import settings. The file may be invalid.", told.single())
         assertEquals(before, settingsFile().takeIf { it.exists() }?.readText(), "a failed import changes nothing")
     }
 
