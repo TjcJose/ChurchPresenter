@@ -71,6 +71,8 @@ internal class TabBarActions(
     val onTabSelected: (Int) -> Unit,
     /** Shows a hidden tab or hides a shown one; never offered for the last tab showing. */
     val onToggleTabHidden: (Tabs) -> Unit,
+    /** The strip was long-press dragged into [List]; commit the order. */
+    val onReorderTabs: (List<Tabs>) -> Unit,
     val onShowBackgroundSettings: () -> Unit,
     val onShowSettings: () -> Unit,
 )
@@ -121,7 +123,8 @@ private fun TabBar(tabBar: TabBarState, actions: TabBarActions) {
             selectedTabIndex = tabBar.selectedTabIndex,
             labelStyle = tabBar.labelStyle,
             labelMargin = tabBar.labelMargin,
-            onTabSelected = actions.onTabSelected
+            onTabSelected = actions.onTabSelected,
+            onReorderTabs = actions.onReorderTabs,
         )
         TabVisibilityMenu(tabBar.hiddenTabs, actions.onToggleTabHidden)
         ToolbarKey(

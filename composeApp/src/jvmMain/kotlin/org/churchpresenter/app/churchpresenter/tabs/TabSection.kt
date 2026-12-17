@@ -1,6 +1,7 @@
 package org.churchpresenter.app.churchpresenter.tabs
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
@@ -22,10 +23,15 @@ import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.churchpresenter.app.churchpresenter.composables.LabeledTab
@@ -49,8 +55,16 @@ fun TabSection(
     labelStyle: TabLabelStyle = TabLabelStyle.TEXT,
     labelMargin: TabLabelMargin = TabLabelMargin.NORMAL,
     onTabSelected: (Int) -> Unit,
+    onReorderTabs: (List<Tabs>) -> Unit = {},
 ) {
     val scrollState = remember { ScrollState(0) }
+    // The order as the operator drags it, before [onReorderTabs] commits it. Reset when the tabs
+    // change from outside (a tab hidden or shown), so a drag never fights a hidden-tab change.
+    var reorder by remember(visibleTabs) { mutableStateOf(visibleTabs) }
+    var dragDelta by remember { mutableStateOf(0f) }
+    // The selected tab by identity, so its highlight follows it through a drag (the index that
+    // drives the indicator only settles once the new order is committed).
+    val selectedTab = visibleTabs.getOrNull(selectedTabIndex)
 
     Row(
         modifier = modifier,
@@ -69,24 +83,64 @@ fun TabSection(
             indicator = { LabeledTabIndicator(selectedTabIndex) },
             divider = {},
         ) {
-            visibleTabs.forEachIndexed { index, tab ->
-                val selected = selectedTabIndex == index
-                LabeledTab(
-                    name = getStringName(tab),
-                    icon = tabIcon(tab),
-                    selected = selected,
-                    labelStyle = labelStyle,
-                    labelMargin = labelMargin,
-                    onClick = { onTabSelected.invoke(index) },
-                    modifier = Modifier.guideTarget(GuideTargets.mainTab(tab)),
-                    textStyle = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                    ),
-                    color = if (selected)
-                        MaterialTheme.colorScheme.onSurface
-                    else
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f),
-                )
+            reorder.forEachIndexed { index, tab ->
+                val selected = tab == selectedTab
+                // Keyed by identity, not position: a swap must carry the dragged tab's node (and
+                // its running pointerInput) to its new slot, or the gesture restarts and the drag
+                // cancels at the first swap.
+                key(tab) {
+                    LabeledTab(
+                        name = getStringName(tab),
+                        icon = tabIcon(tab),
+                        selected = selected,
+                        labelStyle = labelStyle,
+                        labelMargin = labelMargin,
+                        onClick = { onTabSelected.invoke(index) },
+                        modifier = Modifier
+                            .guideTarget(GuideTargets.mainTab(tab))
+                            // Long-press drag reorders the strip: past half the tab's width the tab
+                            // swaps with its neighbour, and the new order is committed on release.
+                            // Short press still selects; a horizontal flick without the long press
+                            // still scrolls the strip.
+                            .pointerInput(tab) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { dragDelta = 0f },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        dragDelta += amount.x
+                                        val threshold = (size.width * 0.5f).coerceAtLeast(24f)
+                                        var current = reorder.indexOf(tab)
+                                        while (dragDelta > threshold && current < reorder.lastIndex) {
+                                            reorder = reorder.toMutableList().apply {
+                                                add(current + 1, removeAt(current))
+                                            }
+                                            dragDelta -= threshold
+                                            current++
+                                        }
+                                        while (dragDelta < -threshold && current > 0) {
+                                            reorder = reorder.toMutableList().apply {
+                                                add(current - 1, removeAt(current))
+                                            }
+                                            dragDelta += threshold
+                                            current--
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        dragDelta = 0f
+                                        if (reorder != visibleTabs) onReorderTabs(reorder)
+                                    },
+                                    onDragCancel = { dragDelta = 0f },
+                                )
+                            },
+                        textStyle = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                        ),
+                        color = if (selected)
+                            MaterialTheme.colorScheme.onSurface
+                        else
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f),
+                    )
+                }
             }
         }
 

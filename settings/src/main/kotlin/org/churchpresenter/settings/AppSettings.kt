@@ -139,6 +139,13 @@ data class AppSettings(
     val windowX: Int = -1,
     val windowY: Int = -1,
     val hiddenTabs: Set<String> = setOf("QA", "STT", "SIGNAGE"),
+    /**
+     * The top bar's tab order, by Tabs name, first to last. Empty keeps the enum's own order.
+     * Hidden tabs are still listed here, so un-hiding one puts it back where the operator left it;
+     * a name from a newer build (a tab that does not exist here) is ignored, so an upgrade keeps its
+     * own order.
+     */
+    val tabOrder: List<String> = emptyList(),
     val tabLabelStyle: TabLabelStyle = TabLabelStyle.TEXT,
     val tabLabelMargin: TabLabelMargin = TabLabelMargin.NORMAL,
     val crosswordUnlockedLevel: Int = 0,

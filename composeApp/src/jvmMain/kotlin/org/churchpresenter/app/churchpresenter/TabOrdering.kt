@@ -1,0 +1,26 @@
+package org.churchpresenter.app.churchpresenter
+
+import org.churchpresenter.sharedui.models.Tabs
+
+/**
+ * The top bar's tab order: what the operator dragged it to, held apart from the composable that
+ * renders it. Like [MainDesktopLogic], these are pure — no Compose, no view models, no I/O.
+ */
+
+/** [tabs] ordered by [tabOrder] (by name); a name [tabOrder] never names keeps its place after them. */
+internal fun orderTabs(tabs: List<Tabs>, tabOrder: List<String>): List<Tabs> {
+    val rank = tabOrder.withIndex().associate { (index, name) -> name to index }
+    return tabs.sortedBy { rank[it.name] ?: Int.MAX_VALUE }
+}
+
+/**
+ * The full tab order (hidden tabs included) after the visible [reordered] tabs were dragged: the
+ * reordered tabs in their new order, then every other tab in its previous [currentOrder] order
+ * (enum order for one never ordered).
+ */
+internal fun tabOrderFromVisible(reordered: List<Tabs>, currentOrder: List<String>): List<String> {
+    val reorderedNames = reordered.map { it.name }
+    val rest = Tabs.entries.map { it.name }.filter { it !in reorderedNames }
+    val rank = currentOrder.withIndex().associate { (index, name) -> name to index }
+    return reorderedNames + rest.sortedBy { rank[it] ?: Int.MAX_VALUE }
+}

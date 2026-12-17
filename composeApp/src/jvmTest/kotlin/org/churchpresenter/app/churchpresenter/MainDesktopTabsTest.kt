@@ -129,6 +129,92 @@ class MainDesktopTabsTest {
         assertEquals(listOf(Tabs.BIBLE), tabs)
     }
 
+    // ── orderTabs / tabOrderFromVisible / tabOrder ────────────────────────────────
+
+    @Test
+    fun `an empty tab order keeps the enum order`() {
+        assertEquals(Tabs.entries, orderTabs(Tabs.entries, emptyList()))
+    }
+
+    @Test
+    fun `a tab order reorders the strip by name`() {
+        val ordered = listOf(Tabs.MEDIA.name, Tabs.BIBLE.name, Tabs.SONGS.name)
+        assertEquals(
+            listOf(Tabs.MEDIA, Tabs.BIBLE, Tabs.SONGS),
+            orderTabs(listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.MEDIA), ordered),
+        )
+    }
+
+    @Test
+    fun `an order naming only some tabs leaves the rest after them in their own order`() {
+        val ordered = listOf(Tabs.MEDIA.name)
+        val tabs = orderTabs(listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.MEDIA), ordered)
+        assertEquals(Tabs.MEDIA, tabs.first(), "the named tab comes first")
+        assertEquals(listOf(Tabs.BIBLE, Tabs.SONGS), tabs.drop(1), "the rest keep their order behind it")
+    }
+
+    @Test
+    fun `a tab order naming a tab that does not exist is ignored`() {
+        // A tab added by a newer build names itself in its saved order; this build must not crash,
+        // and the unknown name must not displace a real one.
+        assertEquals(
+            listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.MEDIA),
+            orderTabs(listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.MEDIA), listOf("NOT_A_TAB")),
+        )
+    }
+
+    @Test
+    fun `tabOrder is applied before hidden tabs are filtered`() {
+        // A hidden tab is still listed in the order, so un-hiding it returns it to the place the
+        // operator left it rather than to the end of the strip.
+        val tabs = computeVisibleTabs(
+            hiddenTabs = setOf(Tabs.MEDIA.name),
+            showCrosswordTab = false,
+            hasCompanionTabConnections = false,
+            tabOrder = listOf(Tabs.MEDIA.name, Tabs.BIBLE.name, Tabs.SONGS.name),
+        )
+        assertFalse(tabs.contains(Tabs.MEDIA), "the hidden tab must stay hidden")
+        assertEquals(
+            listOf(Tabs.BIBLE, Tabs.SONGS),
+            tabs.take(2),
+            "the named order leads the visible strip",
+        )
+    }
+
+    @Test
+    fun `tabOrderFromVisible puts the dragged tabs first in their new order`() {
+        val result = tabOrderFromVisible(
+            reordered = listOf(Tabs.SONGS, Tabs.BIBLE, Tabs.MEDIA),
+            currentOrder = emptyList(),
+        )
+        assertEquals(listOf(Tabs.SONGS.name, Tabs.BIBLE.name, Tabs.MEDIA.name), result.take(3))
+        assertEquals(
+            Tabs.entries.map { it.name }.filter { it !in setOf(Tabs.SONGS.name, Tabs.BIBLE.name, Tabs.MEDIA.name) },
+            result.drop(3),
+            "the tabs that were not dragged keep their enum order behind them",
+        )
+    }
+
+    @Test
+    fun `tabOrderFromVisible keeps a previous order for tabs that were not dragged`() {
+        // MEDIA had been moved to the front before it was hidden; a drag of the visible strip must
+        // leave the hidden MEDIA in front of the not-yet-ordered tabs, ready to come back where the
+        // operator left it.
+        val result = tabOrderFromVisible(
+            reordered = listOf(Tabs.SONGS, Tabs.BIBLE),
+            currentOrder = listOf(Tabs.MEDIA.name),
+        )
+        assertEquals(listOf(Tabs.SONGS.name, Tabs.BIBLE.name), result.take(2), "the dragged order leads")
+        assertEquals(Tabs.MEDIA.name, result[2], "the hidden MEDIA was ordered before, and stays first of the rest")
+    }
+
+    @Test
+    fun `tabOrderFromVisible with every tab reordered is exactly that order`() {
+        val all = Tabs.entries.toList()
+        val reversed = all.reversed()
+        assertEquals(reversed.map { it.name }, tabOrderFromVisible(reordered = reversed, currentOrder = emptyList()))
+    }
+
     // ── clampedTabIndex ──────────────────────────────────────────────────────────
 
     @Test

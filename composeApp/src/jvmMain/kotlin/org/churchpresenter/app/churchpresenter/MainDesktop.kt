@@ -89,8 +89,18 @@ fun MainDesktop(
     val vms = rememberMainDesktopViewModels(appSettings, publish, link, live.devMode)
     val hasCompanionTabConnections = appSettings.companionSatelliteConnections
         .any { it.showInTab && it.host.isNotBlank() }
-    val visibleTabs = remember(appSettings.hiddenTabs, state.showCrosswordTab, hasCompanionTabConnections) {
-        computeVisibleTabs(appSettings.hiddenTabs, state.showCrosswordTab, hasCompanionTabConnections)
+    val visibleTabs = remember(
+        appSettings.hiddenTabs,
+        appSettings.tabOrder,
+        state.showCrosswordTab,
+        hasCompanionTabConnections,
+    ) {
+        computeVisibleTabs(
+            appSettings.hiddenTabs,
+            state.showCrosswordTab,
+            hasCompanionTabConnections,
+            appSettings.tabOrder,
+        )
     }
     val mediaViewModel = LocalMediaViewModel.current
     val clickerScope = rememberCoroutineScope()

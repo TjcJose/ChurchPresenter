@@ -46,6 +46,13 @@ internal fun MainDesktopScope.panelSlots() = MainDesktopPanelSlots(
                 onToggleTabHidden = { tab ->
                     onSettingsChange { s -> s.copy(hiddenTabs = toggleHiddenTabs(s.hiddenTabs, tab)) }
                 },
+                onReorderTabs = { reordered ->
+                    // Keep the tab that was showing before the drag as the showing one, by identity:
+                    // the index alone would leave a different tab under the cursor after the move.
+                    val showing = currentTab
+                    onSettingsChange { s -> s.copy(tabOrder = tabOrderFromVisible(reordered, s.tabOrder)) }
+                    reordered.indexOf(showing).takeIf { it >= 0 }?.let { state.selectedTabIndex = it }
+                },
                 onShowBackgroundSettings = onShowBackgroundSettings,
                 onShowSettings = onShowSettings,
             ),

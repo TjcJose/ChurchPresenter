@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasText
@@ -58,6 +60,7 @@ class TabSectionTest {
         labelStyle: TabLabelStyle = TabLabelStyle.TEXT,
         labelMargin: TabLabelMargin = TabLabelMargin.NORMAL,
         onTabSelected: (Int) -> Unit = {},
+        onReorderTabs: (List<Tabs>) -> Unit = {},
     ) {
         setContent {
             Box(Modifier.width(width.dp)) {
@@ -67,6 +70,7 @@ class TabSectionTest {
                     labelStyle = labelStyle,
                     labelMargin = labelMargin,
                     onTabSelected = onTabSelected,
+                    onReorderTabs = onReorderTabs,
                 )
             }
         }
@@ -311,6 +315,52 @@ class TabSectionTest {
             onNodeWithText(labels[0]).performClick()
 
             assertEquals(listOf(0), picked, "the first visible tab is index 0 whatever its ordinal")
+        }
+    }
+
+    // ── Reorder ────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `long-press dragging a tab past its neighbour reorders the strip`() {
+        runComposeUiTest {
+            val reordered = mutableListOf<List<Tabs>>()
+            val tabs = listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.MEDIA)
+            tabBar(visibleTabs = tabs, onReorderTabs = { reordered.add(it) })
+
+            val labels = renderedText()
+            val first = onNodeWithText(labels[0])
+            val firstWidth = first.fetchSemanticsNode().boundsInRoot.width
+            // A long press, then a drag past half the tab's width, swaps it with its neighbour.
+            // Half the tab's width is the swap threshold, so 0.6 of one tab width is safely one
+            // swap and no more — a full tab width could land on the tab beyond.
+            first.performTouchInput {
+                down(center)
+                advanceEventTime(1_000) // past the long-press timeout
+                moveBy(Offset(firstWidth * 0.6f, 0f))
+                up()
+            }
+            waitForIdle()
+
+            assertEquals(listOf(listOf(Tabs.SONGS, Tabs.BIBLE, Tabs.MEDIA)), reordered)
+        }
+    }
+
+    @Test
+    fun `a long press without a drag moves no tab`() {
+        runComposeUiTest {
+            val reordered = mutableListOf<List<Tabs>>()
+            val tabs = listOf(Tabs.BIBLE, Tabs.SONGS)
+            tabBar(visibleTabs = tabs, onReorderTabs = { reordered.add(it) })
+
+            val labels = renderedText()
+            onNodeWithText(labels[0]).performTouchInput {
+                down(center)
+                advanceEventTime(1_000)
+                up()
+            }
+            waitForIdle()
+
+            assertEquals(emptyList(), reordered, "a long press alone must not reorder")
         }
     }
 
