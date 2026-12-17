@@ -19,6 +19,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The Swing answers behind the System page's questions -- each kind of message and question put
@@ -65,6 +67,38 @@ class SwingSettingsActionUiTest {
                 null, options, "Keep",
             )
         }
+    }
+
+    private val exportTexts = ExportDialogTexts(
+        title = "Export",
+        chooseModules = "Choose:",
+        export = "Export",
+        exportNoPasswords = "Without passwords",
+        cancel = "Cancel",
+        moduleLabels = SettingsExportModule.entries.associateWith { it.name },
+    )
+
+    @Test
+    fun `cancelling the export dialog exports nothing`() {
+        every { JOptionPane.showOptionDialog(any(), any(), any(), any(), any(), any(), any(), any()) } returns 2
+        assertNull(SwingSettingsActionUi.chooseExportModules(exportTexts))
+        verify { JOptionPane.showOptionDialog(any(), any(), "Export", any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `confirming the export dialog offers every module and returns the default selection`() {
+        every { JOptionPane.showOptionDialog(any(), any(), any(), any(), any(), any(), any(), any()) } returns 0
+        val choice = SwingSettingsActionUi.chooseExportModules(exportTexts)
+        assertEquals(SettingsExportModule.defaultSelection(), choice?.selected)
+        assertFalse(choice!!.withoutSecrets, "the export button keeps the passwords")
+    }
+
+    @Test
+    fun `picking export without passwords leaves out the secrets`() {
+        every { JOptionPane.showOptionDialog(any(), any(), any(), any(), any(), any(), any(), any()) } returns 1
+        val choice = SwingSettingsActionUi.chooseExportModules(exportTexts)
+        assertEquals(SettingsExportModule.defaultSelection(), choice?.selected)
+        assertTrue(choice!!.withoutSecrets, "the no-passwords button clears the secrets")
     }
 
     @Test

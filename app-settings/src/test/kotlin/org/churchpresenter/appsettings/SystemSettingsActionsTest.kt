@@ -37,12 +37,15 @@ class SystemSettingsActionsTest {
         var openPath: Path? = null,
         confirms: List<Boolean> = emptyList(),
         var option: Int = 0,
+        var exportSelection: ExportSelection? =
+            ExportSelection(SettingsExportModule.entries.toSet(), withoutSecrets = false),
     ) : SettingsActionUi {
         private val answers = ArrayDeque(confirms)
         val suggestedNames = mutableListOf<String>()
         val messages = mutableListOf<Pair<String, SettingsMessageKind>>()
         val questions = mutableListOf<Pair<String, SettingsQuestionKind>>()
         val optionsOffered = mutableListOf<List<String>>()
+        val exportDialogues = mutableListOf<ExportDialogTexts>()
         val pending = mutableListOf<() -> Unit>()
         var restarts = 0
 
@@ -67,6 +70,11 @@ class SystemSettingsActionsTest {
             return option
         }
 
+        override fun chooseExportModules(texts: ExportDialogTexts): ExportSelection? {
+            exportDialogues += texts
+            return exportSelection
+        }
+
         override fun onUiThread(block: () -> Unit) {
             pending += block
         }
@@ -84,6 +92,16 @@ class SystemSettingsActionsTest {
 
     private val secrets =
         SecretsChoice(question = "Whose passwords?", keep = "Mine", useFile = "File's", cancel = "Cancel")
+
+    /** The export dialog's labels, all modules offered. */
+    private val dialogTexts = ExportDialogTexts(
+        title = "Export",
+        chooseModules = "Choose:",
+        export = "Export",
+        exportNoPasswords = "Without passwords",
+        cancel = "Cancel",
+        moduleLabels = SettingsExportModule.entries.associateWith { it.name },
+    )
 
     private val json = Json { encodeDefaults = true }
 
@@ -119,13 +137,17 @@ class SystemSettingsActionsTest {
     private fun exportFile(settings: AppSettings, name: String = "in.json"): Path =
         File(dir, name).apply { writeText(json.encodeToString(AppSettings.serializer(), settings)) }.toPath()
 
+    /** A module export (with the marker) of [settings] carrying only [modules], for import tests. */
+    private fun partialExport(settings: AppSettings, modules: Set<SettingsExportModule>): Path =
+        File(dir, "partial.json").apply { writeText(settings.toExportJson(modules, withoutSecrets = false)) }.toPath()
+
     // ── Export ──────────────────────────────────────────────────────────────────
 
     @Test
     fun `an export the operator cancels writes nothing and says nothing`() = runBlocking<Unit> {
         val ui = FakeUi(savePath = null)
 
-        exportSettings("Export", "Exported", "Failed", ui = ui)
+        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui)
 
         assertEquals(listOf("churchpresenter-settings.json"), ui.suggestedNames)
         assertTrue(ui.messages.isEmpty())
@@ -137,7 +159,7 @@ class SystemSettingsActionsTest {
         save(withSecrets)
         val ui = FakeUi(savePath = File(dir, "backup.txt").toPath())
 
-        exportSettings("Export", "Exported", "Failed", ui = ui)
+        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui)
 
         val written = File(dir, "backup.json").toPath()
         assertFalse(File(dir, "backup.txt").exists(), "the file is written as .json, not as named")
@@ -152,9 +174,12 @@ class SystemSettingsActionsTest {
     fun `a safe export suggests its own name and leaves out every password`() = runBlocking<Unit> {
         save(withSecrets)
         val target = File(dir, "share.json").toPath()
-        val ui = FakeUi(savePath = target)
+        val ui = FakeUi(
+            savePath = target,
+            exportSelection = ExportSelection(SettingsExportModule.entries.toSet(), withoutSecrets = true),
+        )
 
-        exportSettings("Export", "Exported", "Failed", withoutSecrets = true, ui = ui)
+        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui)
 
         assertEquals(listOf("churchpresenter-settings-no-passwords.json"), ui.suggestedNames)
         val settings = exported(target)
@@ -167,9 +192,78 @@ class SystemSettingsActionsTest {
     fun `an export that cannot be written says it failed`() = runBlocking<Unit> {
         val ui = FakeUi(savePath = File(dir, "no-such-folder/out.json").toPath())
 
-        exportSettings("Export", "Exported", "Failed", ui = ui)
+        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui)
 
         assertEquals(listOf("Failed" to SettingsMessageKind.ERROR), ui.messages)
+    }
+
+    @Test
+    fun `cancelling the module dialog writes nothing and never reaches the save picker`() = runBlocking<Unit> {
+        val ui = FakeUi(savePath = File(dir, "x.json").toPath(), exportSelection = null)
+
+        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui)
+
+        assertTrue(ui.suggestedNames.isEmpty(), "the save picker is never reached")
+        assertTrue(ui.messages.isEmpty())
+        assertEquals(0, dir.listFiles()!!.size)
+    }
+
+    @Test
+    fun `an export writes only the modules chosen`() = runBlocking<Unit> {
+        save(withSecrets)
+        val target = File(dir, "partial.json").toPath()
+        val chosen = setOf(SettingsExportModule.APPEARANCE, SettingsExportModule.PROJECTION)
+        val ui = FakeUi(savePath = target, exportSelection = ExportSelection(chosen, withoutSecrets = false))
+
+        exportSettings("Export", "Exported", "Failed", dialogTexts, ui = ui)
+
+        assertEquals(listOf(dialogTexts), ui.exportDialogues, "the module dialog is offered before saving")
+        val raw = target.toFile().readText()
+        assertEquals(chosen, exportedModulesIn(raw), "the marker names exactly the modules written")
+        val settings = SettingsManager().migrateAndDecode(raw)
+        // The chosen modules are in the file; the rest are decoded to their defaults, not the
+        // values the machine held.
+        assertEquals(120, settings.songFavoritesPanelHeightDp, "a module not chosen decodes to its default")
+        assertEquals("", settings.obsSettings.password, "the integrations module is not in the file")
+        assertTrue("\"settingsVersion\"" in raw, "the version key is always carried, whatever is chosen")
+    }
+
+    @Test
+    fun `a module import merges only the modules the file exported`() = runBlocking<Unit> {
+        save(AppSettings(songFavoritesPanelHeightDp = 200, obsSettings = OBSSettings(password = "local")))
+        val ui = FakeUi(
+            openPath = partialExport(AppSettings(songFavoritesPanelHeightDp = 444), setOf(SettingsExportModule.SONGS)),
+            confirms = listOf(true),
+        )
+
+        import(ui)
+
+        val settings = saved()
+        assertEquals(444, settings.songFavoritesPanelHeightDp, "the exported module overwrites")
+        assertEquals("local", settings.obsSettings.password, "a module not in the file keeps this computer's")
+        assertEquals(1, ui.restarts)
+    }
+
+    @Test
+    fun `a module import takes the file's secrets when asked to, but never its calendar pairing`() = runBlocking<Unit> {
+        save(
+            AppSettings(
+                obsSettings = OBSSettings(password = "local"),
+                calendarSync = CalendarSyncSettings(enabled = true, desktopToken = "mine"),
+            )
+        )
+        val ui = FakeUi(
+            openPath = partialExport(withSecrets, setOf(SettingsExportModule.INTEGRATIONS)),
+            confirms = listOf(true),
+            option = 1,   // use the file's
+        )
+
+        import(ui)
+
+        val settings = saved()
+        assertEquals("obs-pass", settings.obsSettings.password, "the file's password is taken")
+        assertEquals("mine", settings.calendarSync.desktopToken, "the pairing stays this computer's")
+        assertEquals(1, ui.restarts)
     }
 
     // ── Import ──────────────────────────────────────────────────────────────────

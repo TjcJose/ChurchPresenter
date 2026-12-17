@@ -2,16 +2,20 @@ package org.churchpresenter.appsettings
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import org.churchpresenter.sharedui.filechooser.FileChooser
 import org.churchpresenter.server.CompanionServer
 import org.churchpresenter.server.requestStop
 import org.churchpresenter.settings.AppSettings
-import org.churchpresenter.settings.CalendarSyncSettings
 import org.churchpresenter.settings.SettingsManager
+import java.awt.Component
 import java.awt.Window
 import java.nio.file.Path
+import javax.swing.Box
+import javax.swing.BoxLayout
+import javax.swing.JCheckBox
+import javax.swing.JLabel
 import javax.swing.JOptionPane
+import javax.swing.JPanel
 import javax.swing.SwingUtilities
 import javax.swing.filechooser.FileNameExtensionFilter
 import kotlin.io.path.extension
@@ -20,12 +24,6 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import org.churchpresenter.settings.hasSecrets
 import org.churchpresenter.settings.importedSettings
-import org.churchpresenter.settings.withoutSecrets
-
-private val exportJsonFormat = Json {
-    encodeDefaults = true
-    prettyPrint = true
-}
 
 private const val EXPORT_NAME = "churchpresenter-settings.json"
 private const val SAFE_EXPORT_NAME = "churchpresenter-settings-no-passwords.json"
@@ -37,6 +35,22 @@ internal enum class SettingsMessageKind { INFO, ERROR }
 
 /** How a settings action asks a yes/no question: as a warning, or as a plain question. */
 internal enum class SettingsQuestionKind { WARNING, QUESTION }
+
+/** What the export dialog picked: the modules to write, and whether to leave out passwords. */
+internal data class ExportSelection(
+    val selected: Set<SettingsExportModule>,
+    val withoutSecrets: Boolean,
+)
+
+/** The texts the export dialog shows, resolved by the caller so the Swing dialog stays non-composable. */
+internal class ExportDialogTexts(
+    val title: String,
+    val chooseModules: String,
+    val export: String,
+    val exportNoPasswords: String,
+    val cancel: String,
+    val moduleLabels: Map<SettingsExportModule, String>,
+)
 
 /**
  * The steps of the settings actions that only a person at a real screen can take -- the file
@@ -58,6 +72,9 @@ internal interface SettingsActionUi {
 
     /** The index of the option picked from [options] (the first is the default); anything else when closed. */
     fun pickOption(question: String, title: String, options: Array<String>): Int
+
+    /** The modules and the "no passwords" choice the operator picked; null when they cancelled. */
+    fun chooseExportModules(texts: ExportDialogTexts): ExportSelection?
 
     /** Runs [block] on the UI thread, later. */
     fun onUiThread(block: () -> Unit)
@@ -108,6 +125,31 @@ internal object SwingSettingsActionUi : SettingsActionUi {
             JOptionPane.QUESTION_MESSAGE, null, options, options[0],
         )
 
+    override fun chooseExportModules(texts: ExportDialogTexts): ExportSelection? {
+        val checks = SettingsExportModule.entries.associateWith { module ->
+            JCheckBox(texts.moduleLabels.getValue(module), module.defaultSelected)
+        }
+        val panel = JPanel().apply {
+            layout = BoxLayout(this, BoxLayout.Y_AXIS)
+            alignmentX = Component.LEFT_ALIGNMENT
+            add(JLabel(texts.chooseModules))
+            SettingsExportModule.entries.forEach { add(checks.getValue(it)) }
+            add(Box.createVerticalStrut(6))
+        }
+        // Two ways out: the export with the passwords, and one that leaves them out.
+        val options = arrayOf(texts.export, texts.exportNoPasswords, texts.cancel)
+        val picked = JOptionPane.showOptionDialog(
+            activeWindow(), panel, texts.title, JOptionPane.DEFAULT_OPTION,
+            JOptionPane.PLAIN_MESSAGE, null, options, options[0],
+        )
+        val selected = checks.filterValues { it.isSelected }.keys
+        return when (picked) {
+            0 -> ExportSelection(selected, withoutSecrets = false)
+            1 -> ExportSelection(selected, withoutSecrets = true)
+            else -> null
+        }
+    }
+
     override fun onUiThread(block: () -> Unit) = SwingUtilities.invokeLater(block)
 
     /**
@@ -136,30 +178,24 @@ internal fun stopThenRelaunch(companionServer: CompanionServer?, relaunch: () ->
 }
 
 /**
- * Saves the settings to a file the user picks. [withoutSecrets] leaves out every password, sign-in
- * and API key ([withoutSecrets]), for a file that is safe to share -- with support, on an issue.
+ * Asks which modules to export (and whether to leave out passwords), then writes those settings to a
+ * file the user picks. [dialogTexts] carries the dialog's labels; [exportedMsg] is what a success
+ * says, [failedMsg] what a write that cannot be done says.
  */
 internal suspend fun exportSettings(
     title: String,
     exportedMsg: String,
     failedMsg: String,
-    withoutSecrets: Boolean = false,
+    dialogTexts: ExportDialogTexts,
     ui: SettingsActionUi = SwingSettingsActionUi,
 ) {
+    val choice = ui.chooseExportModules(dialogTexts) ?: return
     var file = ui.chooseSavePath(
-        suggestedName = if (withoutSecrets) SAFE_EXPORT_NAME else EXPORT_NAME,
+        suggestedName = if (choice.withoutSecrets) SAFE_EXPORT_NAME else EXPORT_NAME,
         title = title,
     ) ?: return
     try {
-        // The calendar relay's key and tokens are this church's credentials, not preferences: an export
-        // gets emailed and shared, so they never go into one.
-        val loaded = SettingsManager().loadSettings()
-        val currentSettings = if (withoutSecrets) {
-            loaded.withoutSecrets()
-        } else {
-            loaded.copy(calendarSync = CalendarSyncSettings())
-        }
-        val json = exportJsonFormat.encodeToString(AppSettings.serializer(), currentSettings)
+        val json = SettingsManager().loadSettings().toExportJson(choice.selected, choice.withoutSecrets)
         if (file.extension != "json") {
             file = file.resolveSibling("${file.nameWithoutExtension}.json")
         }
@@ -190,14 +226,18 @@ internal suspend fun importSettings(
         // older schema, and decoding it directly would drop every field a migration converts.
         // Keep this machine's own relay pairing: an older export may still carry another machine's key
         // and tokens, and adopting them would make two desktops answer as one.
-        val imported = withContext(Dispatchers.IO) { settingsManager.migrateAndDecode(file.readText()) }
+        val raw = file.readText()
+        val imported = withContext(Dispatchers.IO) { settingsManager.migrateAndDecode(raw) }
         // A file with passwords of its own asks whose to keep; one without keeps this computer's
         val useFileSecrets = if (imported.hasSecrets) askUseFileSecrets(title, secrets, ui) ?: return else false
+        // A module export is merged: only the modules the file marked overwrite this computer's,
+        // everything else stays. A file with no module marker is a full export and replaces the set.
         // On disk before the restart, and nothing of this window's after it: a write that fails says so
         // here, rather than the app coming back on the settings it had.
         withContext(Dispatchers.IO) {
+            val current = settingsManager.loadSettings()
             settingsManager.saveSettingsAndHold(
-                importedSettings(imported, settingsManager.loadSettings(), useFileSecrets),
+                importedSettings(current.mergeImported(imported, raw), current, useFileSecrets),
             )
         }
         ui.restart(companionServer)

@@ -167,6 +167,11 @@ class SystemSettingsTabTest {
         every { JOptionPane.showMessageDialog(any(), any(), any(), any()) } answers {
             told += secondArg<Any?>().toString()
         }
+        // The export dialog is its own option dialog; the first option is its OK button.
+        every { JOptionPane.showOptionDialog(any(), any(), any(), any(), any(), any(), any(), any()) } answers {
+            asked += secondArg<Any?>().toString()
+            confirmAnswer
+        }
     }
 
     /**
@@ -996,6 +1001,10 @@ class SystemSettingsTabTest {
         assertTrue(written.exists(), "the export lands on a .json file even when the chosen name had none")
         val json = written.readText()
         assertTrue("\n" in json, "the export is pretty-printed for humans")
+        assertTrue(
+            "__exportedModules" in json,
+            "the export carries the marker naming the modules it holds",
+        )
         lenientJson.decodeFromString<AppSettings>(json)   // throws if malformed
         assertEquals("Settings exported successfully.", told.single())
     }

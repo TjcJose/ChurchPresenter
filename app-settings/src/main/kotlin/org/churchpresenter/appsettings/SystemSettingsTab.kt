@@ -71,6 +71,8 @@ import org.churchpresenter.strings.generated.resources.clear_lottie_cache_confir
 import org.churchpresenter.strings.generated.resources.clear_remote_uploads
 import org.churchpresenter.strings.generated.resources.clear_remote_uploads_confirm
 import org.churchpresenter.strings.generated.resources.export_settings
+import org.churchpresenter.strings.generated.resources.export_settings_choose_modules
+import org.churchpresenter.strings.generated.resources.export_settings_export
 import org.churchpresenter.strings.generated.resources.general
 import org.churchpresenter.strings.generated.resources.import_settings
 import org.churchpresenter.strings.generated.resources.import_settings_confirm
@@ -513,8 +515,17 @@ private fun TestEventRow(scope: CoroutineScope, enabled: Boolean) {
 private fun ManageSettingsCard(companionServer: CompanionServer?) {
     val scope = rememberCoroutineScope()
     val exportTitle = stringResource(Res.string.export_settings)
-    val exportSafeTitle = stringResource(Res.string.export_settings_no_passwords)
-    val exportedSafeMsg = stringResource(Res.string.settings_exported_no_passwords)
+    val exportedMsg = stringResource(Res.string.settings_exported)
+    val exportFailedMsg = stringResource(Res.string.settings_export_failed)
+    // One button opens a dialog: which modules to export, and whether to leave out passwords.
+    val exportDialogTexts = ExportDialogTexts(
+        title = exportTitle,
+        chooseModules = stringResource(Res.string.export_settings_choose_modules),
+        export = stringResource(Res.string.export_settings_export),
+        exportNoPasswords = stringResource(Res.string.export_settings_no_passwords),
+        cancel = stringResource(Res.string.cancel),
+        moduleLabels = SettingsExportModule.entries.associate { it to stringResource(it.labelKey) },
+    )
     val secrets = SecretsChoice(
         question = stringResource(Res.string.import_settings_secrets),
         keep = stringResource(Res.string.import_settings_keep_secrets),
@@ -524,8 +535,6 @@ private fun ManageSettingsCard(companionServer: CompanionServer?) {
     val importTitle = stringResource(Res.string.import_settings)
     val resetTitle = stringResource(Res.string.reset_settings)
     val clearUploadsTitle = stringResource(Res.string.clear_remote_uploads)
-    val exportedMsg = stringResource(Res.string.settings_exported)
-    val exportFailedMsg = stringResource(Res.string.settings_export_failed)
     val importConfirmMsg = stringResource(Res.string.import_settings_confirm)
     val importFailedMsg = stringResource(Res.string.settings_import_failed)
     val resetConfirmMsg = stringResource(Res.string.reset_settings_confirm)
@@ -543,15 +552,15 @@ private fun ManageSettingsCard(companionServer: CompanionServer?) {
         ) {
             ManageRow {
                 ManageButton(exportTitle) {
-                    scope.launch { exportSettings(exportTitle, exportedMsg, exportFailedMsg) }
-                }
-                ManageButton(exportSafeTitle) {
-                    scope.launch {
-                        exportSettings(exportSafeTitle, exportedSafeMsg, exportFailedMsg, withoutSecrets = true)
+                    // The export's module dialog is a blocking Swing dialog; run the flow off the
+                    // Compose main dispatcher so the modal never blocks the event thread a coroutine
+                    // is executing on (which corrupts the coroutine machinery).
+                    scope.launch(Dispatchers.IO) {
+                        exportSettings(exportTitle, exportedMsg, exportFailedMsg, exportDialogTexts)
                     }
                 }
                 ManageButton(importTitle) {
-                    scope.launch {
+                    scope.launch(Dispatchers.IO) {
                         importSettings(importTitle, importConfirmMsg, importFailedMsg, companionServer, secrets)
                     }
                 }
