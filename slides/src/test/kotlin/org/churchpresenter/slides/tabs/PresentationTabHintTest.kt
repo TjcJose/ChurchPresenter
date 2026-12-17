@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -84,10 +85,16 @@ class PresentationTabHintTest {
 
     @Test
     fun `with only play-pause bound the hint is still drawn`() = withSlides(
-        unbound(
-            ShortcutAction.PRESENTATION_PREVIOUS,
-            ShortcutAction.PRESENTATION_NEXT,
-            ShortcutAction.PRESENTATION_BLANK,
+        ShortcutMap.from(
+            KeyboardShortcutSettings(
+                overrides = mapOf(
+                    ShortcutAction.PRESENTATION_PREVIOUS.name to emptyList(),
+                    ShortcutAction.PRESENTATION_NEXT.name to emptyList(),
+                    ShortcutAction.PRESENTATION_BLANK.name to emptyList(),
+                    // No longer a shipped default, but a user can still bind it.
+                    ShortcutAction.PRESENTATION_PLAY_PAUSE.name to listOf(KeyChord.of(Key.Spacebar)),
+                )
+            )
         ),
         width = 1600.dp,
     ) {

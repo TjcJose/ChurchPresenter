@@ -111,17 +111,17 @@ class PresentationTabControlsTest {
         assertEquals(0, vm.selectedSlideIndex)
     }
 
-    // ── Keyboard: play/pause ─────────────────────────────────────────────────────
+    // ── Keyboard: Space goes to the next slide, as in PowerPoint ───────────────
 
     @Test
-    fun `spacebar starts and stops auto-advance`() = withFakeSlides(3) { vm, _ ->
+    fun `spacebar advances to the next slide instead of toggling auto-play`() = withFakeSlides(3) { vm, _ ->
+        assertEquals(0, vm.selectedSlideIndex)
         assertFalse(vm.isPlaying)
 
         press(Key.Spacebar)
-        assertTrue(vm.isPlaying)
 
-        press(Key.Spacebar)
-        assertFalse(vm.isPlaying)
+        assertEquals(1, vm.selectedSlideIndex, "Space advances, as in PowerPoint")
+        assertFalse(vm.isPlaying, "Space must not toggle auto-play")
     }
 
     // ── Keyboard: clicker blank-screen key ───────────────────────────────────────

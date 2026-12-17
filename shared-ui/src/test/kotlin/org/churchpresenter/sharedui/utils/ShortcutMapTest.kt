@@ -55,6 +55,7 @@ class ShortcutMapTest {
 
         assertTrue(map.matches(ShortcutAction.PRESENTATION_NEXT, keyDown(Key.DirectionRight)))
         assertTrue(map.matches(ShortcutAction.PRESENTATION_NEXT, keyDown(Key.DirectionDown)))
+        assertTrue(map.matches(ShortcutAction.PRESENTATION_NEXT, keyDown(Key.Spacebar)))
         assertTrue(map.matches(ShortcutAction.CANVAS_DELETE_SOURCE, keyDown(Key.Delete)))
         assertTrue(map.matches(ShortcutAction.CANVAS_DELETE_SOURCE, keyDown(Key.Backspace)))
     }

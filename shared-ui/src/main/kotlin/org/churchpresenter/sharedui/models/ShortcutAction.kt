@@ -278,10 +278,12 @@ enum class ShortcutAction(
     // ── Presentation tab ─────────────────────────────────────────────────────
     PRESENTATION_PREVIOUS(ShortcutScope.PRESENTATION, Res.string.shortcut_description_prev_slide,
         listOf(KeyChord.of(Key.DirectionLeft), KeyChord.of(Key.DirectionUp))),
+    // Space goes to the next slide, as in PowerPoint — it does not belong to auto-play.
     PRESENTATION_NEXT(ShortcutScope.PRESENTATION, Res.string.shortcut_description_next_slide,
-        listOf(KeyChord.of(Key.DirectionRight), KeyChord.of(Key.DirectionDown))),
+        listOf(KeyChord.of(Key.DirectionRight), KeyChord.of(Key.DirectionDown), KeyChord.of(Key.Spacebar))),
+    // The auto-play button keeps no key of its own; the toolbar button and the mouse remain.
     PRESENTATION_PLAY_PAUSE(ShortcutScope.PRESENTATION, Res.string.shortcut_description_play_pause,
-        listOf(KeyChord.of(Key.Spacebar))),
+        emptyList()),
     PRESENTATION_BLANK(ShortcutScope.PRESENTATION, Res.string.shortcut_description_blank_output,
         listOf(KeyChord.of(Key.B), KeyChord.of(Key.Period))),
 

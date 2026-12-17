@@ -32,10 +32,12 @@ class ShortcutActionDefaultsTest {
     }
 
     @Test
-    fun `only Save As, Take, the screen holds, the tenth background and the macro and group slots ship unbound`() {
+    fun `only Save As, Take, the screen holds, the tenth background, presentation auto-play and the macro and group slots ship unbound`() {
         // Deliberately unbound actions. Save As has no accelerator in the app today and exists
         // here so it can be given one; Take and the two screen holds are left for each operator to bind, on
-        // the controller or key they use. The tenth quick-background slot has no key left to take:
+        // the controller or key they use. Presentation auto-play keeps no key of its own -- Space
+        // belongs to Next, as in PowerPoint -- so only the toolbar button and the mouse start it.
+        // The tenth quick-background slot has no key left to take:
         // one to nine are spent on the first nine slots and Ctrl+0 on the reset, so it ships
         // unbound rather than claiming a two-handed chord nobody asked for. The macro and clear-group slots
         // are an operator's own: which macro sits in slot 1 is theirs to decide, and so is its key.
@@ -47,6 +49,7 @@ class ShortcutActionDefaultsTest {
                 ShortcutAction.TAKE,
                 ShortcutAction.HOLD_ALL_SCREENS,
                 ShortcutAction.RELEASE_ALL_SCREENS,
+                ShortcutAction.PRESENTATION_PLAY_PAUSE,
                 ShortcutAction.QUICK_BACKGROUND_10,
             ) + MACRO_ACTIONS + CLEAR_GROUP_ACTIONS,
             unbound,
@@ -99,9 +102,15 @@ class ShortcutActionDefaultsTest {
         assertEquals(listOf(KeyChord.of(Key.Spacebar)), ShortcutAction.MEDIA_PLAY_PAUSE.defaults)
         assertEquals(listOf(KeyChord.of(Key.M)), ShortcutAction.MEDIA_MUTE.defaults)
         assertEquals(
-            listOf(KeyChord.of(Key.DirectionRight), KeyChord.of(Key.DirectionDown)),
+            listOf(
+                KeyChord.of(Key.DirectionRight),
+                KeyChord.of(Key.DirectionDown),
+                KeyChord.of(Key.Spacebar),
+            ),
             ShortcutAction.PRESENTATION_NEXT.defaults
         )
+        // Auto-play has no key of its own: Space belongs to Next, as in PowerPoint.
+        assertEquals(emptyList(), ShortcutAction.PRESENTATION_PLAY_PAUSE.defaults)
         assertEquals(
             listOf(KeyChord.of(Key.B), KeyChord.of(Key.Period)),
             ShortcutAction.PRESENTATION_BLANK.defaults

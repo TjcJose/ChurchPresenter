@@ -79,7 +79,8 @@ class PresentationTabInstanceLinkTest {
             onInstanceLinkSendPreviousSlide = { calls++ },
         ) { vm, _ ->
             establishFocus()
-            press(Key.Spacebar)
+            // Space is Next (as in PowerPoint), so a letter is the clean non-navigation key here.
+            press(Key.A)
 
             assertEquals(0, calls)
             assertEquals(false, vm.isPlaying)
