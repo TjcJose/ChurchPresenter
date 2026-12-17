@@ -583,11 +583,17 @@ private fun VerseRow(
                     shape = AppShape(4.dp),
                 )
                 // Enter goes live (上屏) rather than toggling the box: Space stays the toggle key.
+                // Both the press and the release are taken -- the toggleable activates on the
+                // release, so a KeyDown-only consume still lets the same Enter uncheck the box
+                // behind the go-live. NumPadEnter is the GO_LIVE key too, and without it a numpad
+                // Enter bypasses this handler and toggles the box.
                 .onPreviewKeyEvent { e ->
-                    if (e.type == KeyEventType.KeyDown && e.key == Key.Enter) {
-                        onEnter()
-                        true
-                    } else false
+                    val isEnter = e.key == Key.Enter || e.key == Key.NumPadEnter
+                    when {
+                        e.type == KeyEventType.KeyDown && isEnter -> { onEnter(); true }
+                        e.type == KeyEventType.KeyUp && isEnter -> true
+                        else -> false
+                    }
                 }
                 .toggleable(
                     value = isChecked,

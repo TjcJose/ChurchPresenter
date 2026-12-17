@@ -121,6 +121,34 @@ class BibleTabVerseClickTest {
     }
 
     @Test
+    fun `enter on an unchecked verse checkbox goes live without checking it`() = bibleTab { vm, reports ->
+        val box = firstVerseCheckbox()
+        box.requestFocus()
+        waitForIdle()
+
+        box.performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+
+        assertTrue(Presenting.BIBLE in reports.presenting, "Enter goes live from the checkbox")
+        assertFalse(vm.selectedVerseIndices.contains(0), "Enter must not toggle the box")
+    }
+
+    @Test
+    fun `numpad enter on a checked verse checkbox goes live instead of unchecking it`() = bibleTab { _, reports ->
+        val box = firstVerseCheckbox()
+        box.performClick()   // check verse 1
+        waitForIdle()
+        box.requestFocus()
+        waitForIdle()
+
+        box.performKeyInput { pressKey(Key.NumPadEnter) }
+        waitForIdle()
+
+        assertTrue(Presenting.BIBLE in reports.presenting, "NumPadEnter goes live from the checkbox")
+        assertEquals("Genesis", reports.live?.firstOrNull()?.bookName)
+    }
+
+    @Test
     fun `space on a focused verse checkbox toggles it instead of going live`() = bibleTab { vm, reports ->
         val box = firstVerseCheckbox()
         box.requestFocus()
