@@ -37,6 +37,10 @@ val BIBLE_GLOBAL_KEYS = setOf(
     "bibleColWidthBook", "bibleColWidthChapter", "captionLanguage",
     "splitBrowseMode", "splitLivePanelWidth", "crossReferencesEnabled", "crossReferencesPanel",
     "verseAutoScroll", "hiddenRowWarnings", "showLeftOffNote", "leftOffNote",
+    // The auto-scroll behavior is one decision for the whole install, not a look: the Bible tab
+    // edits it once, and every output scrolls the same way. Without these here the output window
+    // resolved its copy from the profile's (default) values and never saw the operator's change.
+    "autoScrollBibleRange", "bibleScrollDelaySeconds", "bibleScrollSpeedSecondsPerScreen",
 )
 
 /**

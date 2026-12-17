@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Reads settings the way the app does, ignoring keys this build does not know. */
 private val lenientJson = Json { ignoreUnknownKeys = true }
@@ -32,6 +33,37 @@ class OutputSettingsResolutionTest {
         assertEquals(false, "storageDirectory" in tree, "one per install, dropped")
         assertEquals(false, "colWidthTitle" in tree, "one per install, dropped")
         assertEquals(true, "lyricsColor" in tree, "style, kept")
+    }
+
+    @Test
+    fun `the bible auto-scroll settings are one per install, never the profile's`() {
+        assertTrue("autoScrollBibleRange" in BIBLE_GLOBAL_KEYS)
+        assertTrue("bibleScrollDelaySeconds" in BIBLE_GLOBAL_KEYS)
+        assertTrue("bibleScrollSpeedSecondsPerScreen" in BIBLE_GLOBAL_KEYS)
+
+        val global = AppSettings(
+            bibleSettings = BibleSettings(
+                autoScrollBibleRange = false,
+                bibleScrollDelaySeconds = 7,
+                bibleScrollSpeedSecondsPerScreen = 9,
+            ),
+        )
+        val profile = OutputProfile(
+            bibleSettings = BibleSettings(
+                autoScrollBibleRange = true,
+                bibleScrollDelaySeconds = 15,
+                bibleScrollSpeedSecondsPerScreen = 25,
+            ),
+        )
+        val resolved = global.resolvedFor(profile).bibleSettings
+
+        assertEquals(false, resolved.autoScrollBibleRange, "the document decides whether to auto-scroll")
+        assertEquals(7, resolved.bibleScrollDelaySeconds, "the document's delay applies to every output")
+        assertEquals(
+            9,
+            resolved.bibleScrollSpeedSecondsPerScreen,
+            "the document's speed applies to every output, not the profile's default",
+        )
     }
 
     // ── Bible/Song: content from global, style from the profile ────────────────────────────────
