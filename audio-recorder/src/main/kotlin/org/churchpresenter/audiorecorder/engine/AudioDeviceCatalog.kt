@@ -112,6 +112,21 @@ object AudioDeviceCatalog {
         return listOf(AudioInputDevice(id = "default", label = "Default"))
     }
 
+    /**
+     * The device that records what the computer itself is playing -- a loopback capture device such
+     * as Windows' "Stereo Mix" (立体声混音) or "What U Hear", or a PulseAudio monitor source. Null
+     * when none is enabled or installed; system sound then cannot be captured.
+     */
+    fun findSystemSoundDevice(devices: List<AudioInputDevice>): AudioInputDevice? =
+        devices.firstOrNull { d ->
+            val n = d.label.lowercase()
+            SYSTEM_SOUND_MARKERS.any { n.contains(it) }
+        }
+
+    private val SYSTEM_SOUND_MARKERS = listOf(
+        "stereo mix", "立体声混音", "what u hear", "wave out mix", "loopback", "monitor", "混合",
+    )
+
     internal fun parsePactlSources(output: String): List<AudioInputDevice> {
         // lines: <index>\t<name>\t<driver>\t<spec>\t<state>
         return output.lines().mapNotNull { raw ->

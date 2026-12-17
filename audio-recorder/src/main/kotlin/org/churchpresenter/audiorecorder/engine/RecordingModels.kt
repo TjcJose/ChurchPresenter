@@ -13,9 +13,17 @@ enum class AudioFormat(val ext: String, val label: String) {
 }
 
 enum class AudioSource(val wire: String) {
-    INPUT("INPUT"); // system input device (mixer / USB interface / mic)
+    INPUT("INPUT"), // system input device (mixer / USB interface / mic)
+    SYSTEM("SYSTEM"); // the computer's own sound, looped back
 
     companion object {
+        /**
+         * The [AudioInputDevice.id] a "System sound" choice stands in for: a sentinel, not a real
+         * device name, so the recorder knows to resolve a loopback device instead of recording a
+         * physical input.
+         */
+        const val SYSTEM_DEVICE_ID = "@system-sound@"
+
         fun fromName(name: String?): AudioSource =
             entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: INPUT
     }
@@ -69,6 +77,7 @@ sealed class RecorderState {
 enum class RecorderError {
     FFMPEG_NOT_FOUND,
     DEVICE_NOT_FOUND,
+    NO_SYSTEM_SOUND_DEVICE,
     SEGMENT_NOT_SAVED,
     RECORDING_FAILED,
     MERGE_FAILED,

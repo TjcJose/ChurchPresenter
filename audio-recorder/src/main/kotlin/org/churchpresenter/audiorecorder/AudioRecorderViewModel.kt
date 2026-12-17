@@ -14,6 +14,7 @@ import org.churchpresenter.audiorecorder.engine.AudioDeviceCatalog
 import org.churchpresenter.audiorecorder.engine.AudioFormat
 import org.churchpresenter.audiorecorder.engine.AudioInputDevice
 import org.churchpresenter.audiorecorder.engine.AudioRecordingRequest
+import org.churchpresenter.audiorecorder.engine.AudioSource
 import org.churchpresenter.audiorecorder.engine.FfmpegRecordingCommand
 import org.churchpresenter.audiorecorder.engine.RecorderError
 import org.churchpresenter.audiorecorder.engine.RecorderState
@@ -40,6 +41,10 @@ class AudioRecorderViewModel(
         private set
 
     var selectedDeviceId: String by mutableStateOf("")
+        private set
+
+    /** Whether the recorder takes a physical input or the computer's own sound (loopback). */
+    var source: AudioSource by mutableStateOf(AudioSource.INPUT)
         private set
 
     var format: AudioFormat by mutableStateOf(AudioFormat.MP3)
@@ -79,6 +84,7 @@ class AudioRecorderViewModel(
         settingsSaver = saver
         val s = settingsProvider().audioRecordingSettings
         selectedDeviceId = s.deviceId
+        source = AudioSource.fromName(s.source)
         format = AudioFormat.fromName(s.format)
         bitrateKbps = s.bitrateKbps
         gainDb = s.gainDb.coerceIn(MIN_GAIN_DB, MAX_GAIN_DB)
@@ -106,7 +112,16 @@ class AudioRecorderViewModel(
         }
     }
 
-    fun selectDevice(id: String) { selectedDeviceId = id; persist() }
+    fun selectDevice(id: String) {
+        if (id == AudioSource.SYSTEM_DEVICE_ID) {
+            source = AudioSource.SYSTEM
+            selectedDeviceId = AudioSource.SYSTEM_DEVICE_ID
+        } else {
+            source = AudioSource.INPUT
+            selectedDeviceId = id
+        }
+        persist()
+    }
     fun selectFormat(f: AudioFormat) { format = f; persist() }
     fun selectBitrate(kbps: Int) { bitrateKbps = kbps; persist() }
     fun selectGain(db: Int) { gainDb = db.coerceIn(MIN_GAIN_DB, MAX_GAIN_DB); persist() }
@@ -127,7 +142,7 @@ class AudioRecorderViewModel(
         val segFile = RecordingFileNamer.segmentFile(finalFile, 1)
         val device = readyDevice()
         if (device.isBlank()) {
-            state = RecorderState.Error(RecorderError.DEVICE_NOT_FOUND)
+            state = noDeviceError()
             return
         }
         val req = AudioRecordingRequest(
@@ -181,7 +196,7 @@ class AudioRecorderViewModel(
         val segFile = RecordingFileNamer.segmentFile(finalTarget, nextIndex)
         val device = readyDevice()
         if (device.isBlank()) {
-            state = RecorderState.Error(RecorderError.DEVICE_NOT_FOUND, current.segments.lastOrNull())
+            state = noDeviceError(current.segments.lastOrNull())
             return
         }
         val req = AudioRecordingRequest(
@@ -381,14 +396,23 @@ class AudioRecorderViewModel(
 
     /** An empty [String] when no input device can be recorded from. */
     private fun readyDevice(): String {
+        if (source == AudioSource.SYSTEM) {
+            return AudioDeviceCatalog.findSystemSoundDevice(devices)?.id ?: ""
+        }
         val id = resolveDeviceId()
         return if (id.isNotBlank()) id else ""
     }
 
+    /** The error for [readyDevice] finding nothing recordable, told for the current source. */
+    private fun noDeviceError(lastFile: String? = null): RecorderState.Error = RecorderState.Error(
+        if (source == AudioSource.SYSTEM) RecorderError.NO_SYSTEM_SOUND_DEVICE else RecorderError.DEVICE_NOT_FOUND,
+        lastFile,
+    )
+
     private fun persist() {
         val saver = settingsSaver ?: return
         val s = AudioRecordingSettings(
-            source = AudioRecordingSettings.SOURCE_INPUT,
+            source = source.name,
             deviceId = selectedDeviceId,
             format = format.name,
             bitrateKbps = bitrateKbps,

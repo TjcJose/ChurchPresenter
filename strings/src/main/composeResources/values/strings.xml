@@ -2432,6 +2432,7 @@
     <string name="recorder_source_input">Input device</string>
     <string name="recorder_device">Device</string>
     <string name="recorder_device_default">Default device</string>
+    <string name="recorder_source_system">System sound</string>
     <string name="recorder_refresh_devices">Refresh devices</string>
     <string name="recorder_format">Format</string>
     <string name="recorder_bitrate">Bitrate</string>
@@ -2460,6 +2461,7 @@
     <string name="recorder_open_file">Open file</string>
     <string name="recorder_file_name_preview">File name</string>
     <string name="recorder_err_no_device">No audio input device found. Check that the mixer or USB audio interface is connected.</string>
+    <string name="recorder_err_no_system_sound">No device can capture the computer's own sound. Enable "Stereo Mix" in Windows sound settings, or install a virtual audio cable.</string>
     <string name="recorder_err_segment">The recording could not be saved. Please try again.</string>
     <string name="recorder_err_failed">Recording failed. Check the selected input device and try again.</string>
     <string name="recorder_err_merge">The recording could not be finished. Please try again.</string>

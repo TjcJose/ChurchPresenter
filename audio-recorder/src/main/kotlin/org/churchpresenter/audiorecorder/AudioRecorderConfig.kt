@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.churchpresenter.audiorecorder.engine.AudioFormat
 import org.churchpresenter.audiorecorder.engine.AudioInputDevice
+import org.churchpresenter.audiorecorder.engine.AudioSource
 import org.churchpresenter.strings.generated.resources.Res
 import org.churchpresenter.strings.generated.resources.recorder_bitrate
 import org.churchpresenter.strings.generated.resources.recorder_choose_folder
@@ -32,6 +33,7 @@ import org.churchpresenter.strings.generated.resources.recorder_config
 import org.churchpresenter.strings.generated.resources.recorder_device_default
 import org.churchpresenter.strings.generated.resources.recorder_format
 import org.churchpresenter.strings.generated.resources.recorder_output_folder
+import org.churchpresenter.strings.generated.resources.recorder_source_system
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 import javax.swing.JFileChooser
@@ -106,8 +108,11 @@ internal fun DeviceDropdown(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val selectedLabel = devices.firstOrNull { it.id == selectedId }?.label
-        ?: stringResource(Res.string.recorder_device_default)
+    val selectedLabel = when {
+        selectedId == AudioSource.SYSTEM_DEVICE_ID -> stringResource(Res.string.recorder_source_system)
+        else -> devices.firstOrNull { it.id == selectedId }?.label
+            ?: stringResource(Res.string.recorder_device_default)
+    }
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { if (enabled) expanded = !expanded },
@@ -126,6 +131,11 @@ internal fun DeviceDropdown(
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.recorder_device_default)) },
                 onClick = { onSelect(""); expanded = false },
+            )
+            // The computer's own sound, looped back -- not a physical input.
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.recorder_source_system)) },
+                onClick = { onSelect(AudioSource.SYSTEM_DEVICE_ID); expanded = false },
             )
             devices.forEach { d ->
                 DropdownMenuItem(

@@ -1852,6 +1852,7 @@
     <string name="recorder_source_input">输入设备</string>
     <string name="recorder_device">设备</string>
     <string name="recorder_device_default">默认设备</string>
+    <string name="recorder_source_system">系统声音</string>
     <string name="recorder_refresh_devices">刷新设备</string>
     <string name="recorder_format">格式</string>
     <string name="recorder_bitrate">码率</string>
@@ -1879,6 +1880,7 @@
     <string name="recorder_open_file">打开文件</string>
     <string name="recorder_file_name_preview">文件名</string>
     <string name="recorder_err_no_device">未找到音频输入设备。请确认调音台或 USB 声卡已连接。</string>
+    <string name="recorder_err_no_system_sound">没有可采集电脑自身声音的设备。请在 Windows 声音设置中启用"立体声混音"，或安装虚拟声卡。</string>
     <string name="recorder_err_segment">录音片段未能保存，请重试。</string>
     <string name="recorder_err_failed">录音失败。请检查所选输入设备后重试。</string>
     <string name="recorder_err_merge">无法完成录音，请重试。</string>

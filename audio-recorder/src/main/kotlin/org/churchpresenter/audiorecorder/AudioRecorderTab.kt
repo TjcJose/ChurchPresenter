@@ -80,6 +80,7 @@ import org.churchpresenter.strings.generated.resources.recorder_gain
 import org.churchpresenter.strings.generated.resources.recorder_err_failed
 import org.churchpresenter.strings.generated.resources.recorder_err_merge
 import org.churchpresenter.strings.generated.resources.recorder_err_no_device
+import org.churchpresenter.strings.generated.resources.recorder_err_no_system_sound
 import org.churchpresenter.strings.generated.resources.recorder_err_segment
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -422,6 +423,7 @@ private fun lastSavedText(viewModel: AudioRecorderViewModel, state: RecorderStat
 private fun RecorderError.messageRes(): StringResource = when (this) {
     RecorderError.FFMPEG_NOT_FOUND -> Res.string.recorder_no_ffmpeg
     RecorderError.DEVICE_NOT_FOUND -> Res.string.recorder_err_no_device
+    RecorderError.NO_SYSTEM_SOUND_DEVICE -> Res.string.recorder_err_no_system_sound
     RecorderError.SEGMENT_NOT_SAVED -> Res.string.recorder_err_segment
     RecorderError.RECORDING_FAILED -> Res.string.recorder_err_failed
     RecorderError.MERGE_FAILED -> Res.string.recorder_err_merge

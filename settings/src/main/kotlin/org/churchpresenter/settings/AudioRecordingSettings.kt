@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class AudioRecordingSettings(
-    /** "INPUT" = a system input device (mixer/USB interface/mic). Future: LOOPBACK, MIX. */
+    /** "INPUT" = a system input device (mixer/USB interface/mic); "SYSTEM" = the computer's own sound. */
     val source: String = SOURCE_INPUT,
     /** Device id/name as returned by enumeration; empty means "default device". */
     val deviceId: String = "",
@@ -31,6 +31,7 @@ data class AudioRecordingSettings(
 ) {
     companion object {
         const val SOURCE_INPUT = "INPUT"
+        const val SOURCE_SYSTEM = "SYSTEM"
         const val FORMAT_MP3 = "MP3"
         const val FORMAT_WAV = "WAV"
         const val FORMAT_FLAC = "FLAC"

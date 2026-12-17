@@ -69,4 +69,23 @@ class AudioDeviceCatalogTest {
         assertEquals(2, devices.size)
         assertTrue(devices[1].id.contains("Qu-16"))
     }
+
+    @Test
+    fun `finds a stereo mix device for system sound capture`() {
+        val devices = listOf(
+            AudioInputDevice(id = "mic", label = "Microphone (USB)"),
+            AudioInputDevice(id = "stereo-mix", label = "Stereo Mix (Realtek Audio)"),
+            AudioInputDevice(id = "qu16", label = "Digital Audio Interface (Qu-16)"),
+        )
+        assertEquals("stereo-mix", AudioDeviceCatalog.findSystemSoundDevice(devices)?.id)
+    }
+
+    @Test
+    fun `no loopback device means no system sound capture`() {
+        val devices = listOf(
+            AudioInputDevice(id = "mic", label = "Microphone"),
+            AudioInputDevice(id = "qu16", label = "Digital Audio Interface (Qu-16)"),
+        )
+        assertEquals(null, AudioDeviceCatalog.findSystemSoundDevice(devices))
+    }
 }
