@@ -21,6 +21,7 @@ import org.churchpresenter.slides.viewmodel.PresentationViewModel
 import org.churchpresenter.slides.SlidesOutput
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.MutableState
@@ -230,18 +231,12 @@ fun PresentationLiveSlideEffect(
         val enterAtLastStep = viewModel.consumeEnteredViaPreviousSlide()
         val onPresentation = manager.showingPresentationFor(viewModel, ownDeckOnly)
         if (onPresentation && viewModel.slideFiles.isNotEmpty()) {
-            val bitmap = viewModel.slideFiles.getOrNull(idx)?.let { f ->
-                withContext(Dispatchers.IO) {
-                    try {
-                        org.jetbrains.skia.Image.makeFromEncoded(f.readBytes()).toComposeImageBitmap()
-                    } catch (_: Exception) {
-                        null
-                    }
-                }
-            }
+            // Decode the selected and the next slide in parallel: they are independent, and doing
+            // them one after the other made a page turn wait for both full-resolution decodes.
+            // The push order below is unchanged, so the projection still flips exactly once.
             val nextFile = viewModel.nextShownSlideIndex(idx)?.let { viewModel.slideFiles.getOrNull(it) }
-            val nextBitmap = nextFile?.let { f ->
-                withContext(Dispatchers.IO) {
+            val bitmapDeferred = async(Dispatchers.IO) {
+                viewModel.slideFiles.getOrNull(idx)?.let { f ->
                     try {
                         org.jetbrains.skia.Image.makeFromEncoded(f.readBytes()).toComposeImageBitmap()
                     } catch (_: Exception) {
@@ -249,6 +244,17 @@ fun PresentationLiveSlideEffect(
                     }
                 }
             }
+            val nextBitmapDeferred = async(Dispatchers.IO) {
+                nextFile?.let { f ->
+                    try {
+                        org.jetbrains.skia.Image.makeFromEncoded(f.readBytes()).toComposeImageBitmap()
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            }
+            val bitmap = bitmapDeferred.await()
+            val nextBitmap = nextBitmapDeferred.await()
             manager.setLiveSlide(viewModel.selectedPresentation?.name, idx)
             manager.setSelectedSlide(bitmap)
             manager.setNextSlide(nextBitmap)
