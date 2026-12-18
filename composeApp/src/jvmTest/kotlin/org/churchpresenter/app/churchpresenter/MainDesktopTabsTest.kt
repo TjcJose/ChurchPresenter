@@ -215,6 +215,50 @@ class MainDesktopTabsTest {
         assertEquals(reversed.map { it.name }, tabOrderFromVisible(reordered = reversed, currentOrder = emptyList()))
     }
 
+    // ── dropIndexFor / tileShift / moved (the drag's gap math) ───────────────────
+
+    @Test
+    fun `dropIndexFor stays put with no drag or offset`() {
+        assertEquals(2, dropIndexFor(2, 0f, 100f, 5))
+        assertEquals(2, dropIndexFor(2, 50f, 0f, 5), "no stride means no drag is in flight")
+    }
+
+    @Test
+    fun `dropIndexFor moves one slot per stride, clamped to the strip`() {
+        assertEquals(3, dropIndexFor(2, 100f, 100f, 5))
+        assertEquals(1, dropIndexFor(2, -100f, 100f, 5))
+        assertEquals(0, dropIndexFor(2, -500f, 100f, 5), "cannot drop before the first tab")
+        assertEquals(5, dropIndexFor(2, 500f, 100f, 5), "cannot drop past the last tab")
+    }
+
+    @Test
+    fun `tileShift leaves everything alone when nothing is dragged`() {
+        assertEquals(0f, tileShift(0, -1, 0, 50f, 100f))
+    }
+
+    @Test
+    fun `tileShift follows the pointer with the dragged tab`() {
+        assertEquals(50f, tileShift(1, 1, 3, 50f, 100f))
+    }
+
+    @Test
+    fun `tileShift slides the tabs between the dragged tab and the drop point aside`() {
+        // Dragging tab 1 toward 3: tabs 2 and 3 open a gap by one stride to the left.
+        assertEquals(-100f, tileShift(2, 1, 3, 50f, 100f))
+        assertEquals(-100f, tileShift(3, 1, 3, 50f, 100f))
+        // Dragging tab 3 toward 1: tabs 1 and 2 shift right.
+        assertEquals(100f, tileShift(1, 3, 1, -50f, 100f))
+        assertEquals(100f, tileShift(2, 3, 1, -50f, 100f))
+    }
+
+    @Test
+    fun `moved relocates the item and leaves a no-op alone`() {
+        assertEquals(listOf("b", "a", "c"), listOf("a", "b", "c").moved(0, 1))
+        assertEquals(listOf("a", "b", "c"), listOf("a", "b", "c").moved(0, 0))
+        assertEquals(listOf("a", "b", "c"), listOf("a", "b", "c").moved(0, 5))
+        assertEquals(listOf("a", "b", "c"), listOf("a", "b", "c").moved(-1, 0))
+    }
+
     // ── clampedTabIndex ──────────────────────────────────────────────────────────
 
     @Test
