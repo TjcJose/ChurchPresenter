@@ -2159,7 +2159,6 @@
     <string name="crossword_next_level">ລະດັບຕໍ່ໄປ</string>
     <string name="tab_strip_scroll_back">ເລື່ອນແຖບໄປຫຼັງ</string>
     <string name="tab_strip_scroll_forward">ເລື່ອນແຖບໄປໜ້າ</string>
-    <string name="tab_strip_move_selected_left">ຍ້າຍແຖບທີ່ເລືອກໄປທາງຊ້າຍ</string>
     <string name="stock_photo_show_key">ສະແດງ API ຄີ</string>
     <string name="stock_photo_hide_key">ເຊື່ອງ API ຄີ</string>
     <string name="story_prompt_window_title">ແບ່ງປັນເລື່ອງລາວຂອງທ່ານ</string>

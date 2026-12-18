@@ -2161,7 +2161,6 @@
     <string name="crossword_next_level">Nākamais līmenis</string>
     <string name="tab_strip_scroll_back">Ritināt cilnes atpakaļ</string>
     <string name="tab_strip_scroll_forward">Ritināt cilnes uz priekšu</string>
-    <string name="tab_strip_move_selected_left">Pārvietot atlasīto cilni pa kreisi</string>
     <string name="stock_photo_show_key">Rādīt API atslēgu</string>
     <string name="stock_photo_hide_key">Paslēpt API atslēgu</string>
     <string name="story_prompt_window_title">Pastāstiet savu stāstu</string>

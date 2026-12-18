@@ -2161,7 +2161,6 @@
     <string name="crossword_next_level">Sljedeća razina</string>
     <string name="tab_strip_scroll_back">Pomakni kartice unatrag</string>
     <string name="tab_strip_scroll_forward">Pomakni kartice naprijed</string>
-    <string name="tab_strip_move_selected_left">Pomakni odabranu karticu ulijevo</string>
     <string name="stock_photo_show_key">Prikaži API ključ</string>
     <string name="stock_photo_hide_key">Sakrij API ključ</string>
     <string name="story_prompt_window_title">Podijelite svoju priču</string>

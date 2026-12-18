@@ -2160,7 +2160,6 @@
     <string name="crossword_next_level">Susunod na antas</string>
     <string name="tab_strip_scroll_back">I-scroll pabalik ang mga tab</string>
     <string name="tab_strip_scroll_forward">I-scroll pasulong ang mga tab</string>
-    <string name="tab_strip_move_selected_left">Ilipat ang napiling tab pakaliwa</string>
     <string name="stock_photo_show_key">Ipakita ang API key</string>
     <string name="stock_photo_hide_key">Itago ang API key</string>
     <string name="story_prompt_window_title">Ibahagi ang iyong kuwento</string>

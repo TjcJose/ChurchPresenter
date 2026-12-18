@@ -2160,7 +2160,6 @@
     <string name="crossword_next_level">अर्को तह</string>
     <string name="tab_strip_scroll_back">ट्याब पछाडि सार्नुहोस्</string>
     <string name="tab_strip_scroll_forward">ट्याब अगाडि सार्नुहोस्</string>
-    <string name="tab_strip_move_selected_left">चयन गरिएको ट्याबलाई बायाँ सार्नुहोस्</string>
     <string name="stock_photo_show_key">API कुञ्जी देखाउनुहोस्</string>
     <string name="stock_photo_hide_key">API कुञ्जी लुकाउनुहोस्</string>
     <string name="story_prompt_window_title">आफ्नो कथा सुनाउनुहोस्</string>

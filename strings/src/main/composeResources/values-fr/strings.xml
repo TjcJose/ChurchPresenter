@@ -2160,7 +2160,6 @@
     <string name="crossword_next_level">Niveau suivant</string>
     <string name="tab_strip_scroll_back">Faire défiler les onglets vers la gauche</string>
     <string name="tab_strip_scroll_forward">Faire défiler les onglets vers la droite</string>
-    <string name="tab_strip_move_selected_left">Déplacer l'onglet sélectionné vers la gauche</string>
     <string name="stock_photo_show_key">Afficher la clé API</string>
     <string name="stock_photo_hide_key">Masquer la clé API</string>
     <!-- Font picker -->

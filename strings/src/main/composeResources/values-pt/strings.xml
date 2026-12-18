@@ -2161,7 +2161,6 @@
     <string name="crossword_next_level">Nível seguinte</string>
     <string name="tab_strip_scroll_back">Deslocar separadores para trás</string>
     <string name="tab_strip_scroll_forward">Deslocar separadores para a frente</string>
-    <string name="tab_strip_move_selected_left">Mover a guia selecionada para a esquerda</string>
     <string name="stock_photo_show_key">Mostrar chave API</string>
     <string name="stock_photo_hide_key">Ocultar chave API</string>
     <!-- Font picker -->

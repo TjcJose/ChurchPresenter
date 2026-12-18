@@ -2160,7 +2160,6 @@
     <string name="crossword_next_level">Kiwango kinachofuata</string>
     <string name="tab_strip_scroll_back">Sogeza vichupo nyuma</string>
     <string name="tab_strip_scroll_forward">Sogeza vichupo mbele</string>
-    <string name="tab_strip_move_selected_left">Hamisha kichupo kilichochaguliwa kushoto</string>
     <string name="stock_photo_show_key">Onyesha ufunguo wa API</string>
     <string name="stock_photo_hide_key">Ficha ufunguo wa API</string>
     <string name="story_prompt_window_title">Shiriki hadithi yako</string>

@@ -2160,7 +2160,6 @@
     <string name="crossword_next_level">Seuraava taso</string>
     <string name="tab_strip_scroll_back">Vieritä välilehtiä taaksepäin</string>
     <string name="tab_strip_scroll_forward">Vieritä välilehtiä eteenpäin</string>
-    <string name="tab_strip_move_selected_left">Siirrä valittu välilehti vasemmalle</string>
     <string name="stock_photo_show_key">Näytä API-avain</string>
     <string name="stock_photo_hide_key">Piilota API-avain</string>
     <string name="story_prompt_window_title">Kerro tarinasi</string>

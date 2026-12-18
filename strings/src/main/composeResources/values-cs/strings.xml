@@ -2143,7 +2143,6 @@
     <string name="crossword_next_level">Další úroveň</string>
     <string name="tab_strip_scroll_back">Posunout karty zpět</string>
     <string name="tab_strip_scroll_forward">Posunout karty vpřed</string>
-    <string name="tab_strip_move_selected_left">Posunout vybranou kartu doleva</string>
     <string name="stock_photo_show_key">Zobrazit klíč API</string>
     <string name="stock_photo_hide_key">Skrýt klíč API</string>
     <!-- Font picker -->

@@ -2164,7 +2164,6 @@
     <string name="crossword_next_level">المستوى التالي</string>
     <string name="tab_strip_scroll_back">تمرير التبويبات للخلف</string>
     <string name="tab_strip_scroll_forward">تمرير التبويبات للأمام</string>
-    <string name="tab_strip_move_selected_left">انقل التبويب المحدد إلى اليسار</string>
     <string name="stock_photo_show_key">إظهار مفتاح API</string>
     <string name="stock_photo_hide_key">إخفاء مفتاح API</string>
     <string name="story_prompt_window_title">شاركنا قصتك</string>

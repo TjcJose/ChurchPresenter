@@ -2132,7 +2132,6 @@
     <string name="crossword_next_level">Nächstes Level</string>
     <string name="tab_strip_scroll_back">Tabs zurückblättern</string>
     <string name="tab_strip_scroll_forward">Tabs vorblättern</string>
-    <string name="tab_strip_move_selected_left">Ausgewählten Tab nach links verschieben</string>
     <string name="stock_photo_show_key">API-Schlüssel anzeigen</string>
     <string name="stock_photo_hide_key">API-Schlüssel ausblenden</string>
     <!-- Font picker -->
