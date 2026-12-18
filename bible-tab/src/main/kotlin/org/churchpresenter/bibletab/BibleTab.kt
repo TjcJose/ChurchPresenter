@@ -201,13 +201,15 @@ fun BibleTab(
         }
         // The why-the-keys-are-asleep hint floats in the corner instead of pushing the content down
         // when it appears: a full-width bar under the search row would shift the page every time the
-        // caret enters or leaves the search box, or focus is lost and restored.
+        // caret enters or leaves the search box, or focus is lost and restored. It sits in the corner
+        // just above Wick's lamp and suggestion, where neither the tab's action buttons nor the text
+        // are under it.
         tab.BibleCornerHint(
             focusRescue,
             viewModel,
             Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = SEARCH_ROW_BELOW, end = 16.dp),
+                .align(Alignment.BottomEnd)
+                .padding(bottom = WICK_HINT_BOTTOM, end = 16.dp),
         )
     }
 }

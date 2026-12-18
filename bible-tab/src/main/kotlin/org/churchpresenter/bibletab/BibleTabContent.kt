@@ -554,5 +554,5 @@ private fun BibleTabScope.BibleTabHistory(viewModel: BibleViewModel) {
 /** The search mode that matches whole words only; 0 is Contains phrase. */
 private const val MODE_EXACT_MATCH = 1
 
-/** The gap below the search row the corner hint clears, so it never covers the search box. */
-internal val SEARCH_ROW_BELOW = 72.dp
+/** How far the corner hint rises above the bottom edge, clearing Wick's lamp and suggestion. */
+internal val WICK_HINT_BOTTOM = 176.dp
