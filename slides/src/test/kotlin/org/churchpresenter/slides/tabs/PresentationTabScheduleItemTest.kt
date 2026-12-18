@@ -110,6 +110,18 @@ class PresentationTabScheduleItemTest {
     }
 
     @Test
+    fun `a remembered page is named before the deck loads so page 1 never shows first`() {
+        val file = pdf(pages = 3)
+        presentationTab { vm, _ ->
+            vm.addPresentation(file, slideIndex = 2)
+
+            // Synchronously, before any slide has landed: the selection is already on the remembered
+            // page. The loader only has to clamp it, never to show page 1 and then jump.
+            assertEquals(2, vm.selectedSlideIndex)
+        }
+    }
+
+    @Test
     fun `a schedule item whose file is missing and has no remote fetch loads nothing`() = presentationTab(
         selectedPresentationItem = ScheduleItem.PresentationItem(
             id = "item-2",

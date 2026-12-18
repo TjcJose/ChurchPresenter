@@ -54,9 +54,9 @@ internal class PresentationState(appSettings: AppSettings?) {
 
     /**
      * The slide a load-in-progress should land on once its slides are in — what a schedule row
-     * remembered when it was added. Null starts on the first shown slide. Set by
-     * [PresentationViewModel.selectPresentation] and applied (and cleared) by the loader once the
-     * deck is fully loaded; see `SlideLoader.settleOnRememberedSlide`.
+     * remembered when it was added. Null starts on the first shown slide. Set (and applied up
+     * front, so the deck never flashes page 1) by [PresentationViewModel.selectPresentation], and
+     * cleared once the deck is fully loaded; see `SlideLoader.settleOnRememberedSlide`.
      */
     var pendingSelectedSlideIndex: Int? = null
 

@@ -38,9 +38,11 @@ internal class SlideLoader(
         { rasterizer, index -> rasterizer.renderFinalFrame(index) }
 
     /**
-     * Lands the selection on the slide a schedule row remembered for this deck, once its slides are
-     * fully in. Clears the pending page whether or not anything loaded, so a failed load cannot
-     * carry it into an unrelated later one.
+     * Clamps the selection to the slide a schedule row remembered for this deck, once its slides are
+     * fully in. [PresentationViewModel.selectPresentation] already lands on the page up front, so
+     * the deck never shows page 1 before its remembered page; this only reins in a page the deck
+     * turned out too small for. Clears the pending page whether or not anything loaded, so a failed
+     * load cannot carry it into an unrelated later one.
      */
     private fun settleOnRememberedSlide() {
         val pending = state.pendingSelectedSlideIndex ?: return

@@ -235,7 +235,9 @@ class PresentationViewModel private constructor(
         if (existingFile == null) state.presentations.add(syntheticFile)
         state.selectedPresentation.value = existingFile ?: syntheticFile
         state.remotePresentationPath.value = (existingFile ?: syntheticFile) to filePath
-        state.selectedSlideIndex.value = 0
+        // Land on the remembered page from the start (same reason as [selectPresentation]): the
+        // slides download one at a time, and a page-1-then-settle would flash the wrong page.
+        state.selectedSlideIndex.value = slideIndex.coerceAtLeast(0)
         state.pendingSelectedSlideIndex = slideIndex.takeIf { it > 0 }
         parts.hidden.loadFor(existingFile ?: syntheticFile)
         state.loadError.value = null
@@ -303,7 +305,10 @@ class PresentationViewModel private constructor(
             // Only when the selection actually moves elsewhere: re-selecting the mirrored deck
             // itself must keep showing the primary's path, not fall back to the mangled one.
             if (state.remotePresentationPath.value?.first != existingFile) state.remotePresentationPath.value = null
-            state.selectedSlideIndex.value = 0
+            // Land on the remembered page from the start: the deck's slides arrive one at a time,
+            // and the tab publishes whichever page the selection names as each lands. Starting on
+            // page 1 and settling later put a wrong page on the output for the whole load.
+            state.selectedSlideIndex.value = slideIndex.coerceAtLeast(0)
             state.pendingSelectedSlideIndex = slideIndex.takeIf { it > 0 }
             parts.hidden.loadFor(existingFile)
             state.loadError.value = null
