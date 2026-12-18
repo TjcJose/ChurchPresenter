@@ -108,7 +108,9 @@ internal fun presentationTab(
                             viewModel = vm,
                             presenterManager = presenterManager,
                             onAddToSchedule =
-                                { path, name, count, type -> reports.scheduled += "$path:$name:$count:$type" },
+                                { path, name, count, type, index ->
+                                    reports.scheduled += "$path:$name:$count:$type:$index"
+                                },
                             onSettingsChange = { transform ->
                                 reports.settingsChanges++
                                 reports.settingsAfterChange = transform(reports.settingsAfterChange ?: appSettings)

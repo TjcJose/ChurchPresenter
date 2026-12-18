@@ -47,9 +47,10 @@ class ScheduleItemRoundTripPropertyTest {
         Arb.bind(text, text, text, count) { id, path, name, images ->
             ScheduleItem.PictureItem(id = id, folderPath = path, folderName = name, imageCount = images)
         },
-        Arb.bind(text, text, text, count, text) { id, path, name, slides, type ->
+        Arb.bind(text, text, text, count, text, count) { id, path, name, slides, type, page ->
             ScheduleItem.PresentationItem(
                 id = id, filePath = path, fileName = name, slideCount = slides, fileType = type,
+                slideIndex = page,
             )
         },
         Arb.bind(text, text, text, text) { id, url, title, type ->

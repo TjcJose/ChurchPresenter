@@ -91,6 +91,25 @@ class PresentationTabScheduleItemTest {
     }
 
     @Test
+    fun `a schedule item lands on the slide it remembered`() {
+        val file = pdf(pages = 2)
+        presentationTab(
+            selectedPresentationItem = ScheduleItem.PresentationItem(
+                id = "item-4",
+                filePath = file.absolutePath,
+                fileName = file.nameWithoutExtension,
+                slideCount = 2,
+                fileType = "pdf",
+                slideIndex = 1,
+            ),
+        ) { vm, _ ->
+            awaitLoaded(vm, slides = 2)
+
+            assertEquals(1, vm.selectedSlideIndex, "the row opens on the page it was added from")
+        }
+    }
+
+    @Test
     fun `a schedule item whose file is missing and has no remote fetch loads nothing`() = presentationTab(
         selectedPresentationItem = ScheduleItem.PresentationItem(
             id = "item-2",

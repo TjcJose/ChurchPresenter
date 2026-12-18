@@ -52,6 +52,14 @@ internal class PresentationState(appSettings: AppSettings?) {
      */
     var pickFirstShownSlide = false
 
+    /**
+     * The slide a load-in-progress should land on once its slides are in — what a schedule row
+     * remembered when it was added. Null starts on the first shown slide. Set by
+     * [PresentationViewModel.selectPresentation] and applied (and cleared) by the loader once the
+     * deck is fully loaded; see `SlideLoader.settleOnRememberedSlide`.
+     */
+    var pendingSelectedSlideIndex: Int? = null
+
     /** One-shot: set by Previous; see [PresentationViewModel.consumeEnteredViaPreviousSlide]. */
     val enteredViaPreviousSlide = mutableStateOf(false)
 

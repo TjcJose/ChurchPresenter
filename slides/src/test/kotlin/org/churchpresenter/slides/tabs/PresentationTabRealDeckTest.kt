@@ -103,7 +103,7 @@ class PresentationTabRealDeckTest {
         waitForIdle()
 
         assertEquals(
-            listOf("${file.absolutePath}:${file.nameWithoutExtension}:4:pdf"),
+            listOf("${file.absolutePath}:${file.nameWithoutExtension}:4:pdf:0"),
             reports.scheduled,
         )
     }

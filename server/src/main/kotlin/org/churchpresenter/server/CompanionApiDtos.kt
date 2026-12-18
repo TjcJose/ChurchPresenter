@@ -186,6 +186,8 @@ data class ScheduleItemDto(
     val fileType: String? = null,
     /** The hymn this row is, for a row the primary's Hymn tab added — see `PresentationItem.hymnNumber`. */
     val hymnNumber: String? = null,
+    /** The page the row opens on, for a row the Presentation tab added — see `PresentationItem.slideIndex`. */
+    val slideIndex: Int? = null,
     // media
     val mediaUrl: String? = null,
     val mediaTitle: String? = null,
@@ -585,6 +587,8 @@ data class RemoteItemDto(
     val fileType: String? = null,
     /** The hymn this row is, when a row the Hymn tab added is sent on — see `PresentationItem.hymnNumber`. */
     val hymnNumber: String? = null,
+    /** The page the row opens on, for a row the Presentation tab added — see `PresentationItem.slideIndex`. */
+    val slideIndex: Int? = null,
     // media
     val mediaUrl: String? = null,
     val mediaTitle: String? = null,

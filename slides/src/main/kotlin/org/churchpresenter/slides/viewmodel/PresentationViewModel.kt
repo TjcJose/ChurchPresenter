@@ -171,7 +171,8 @@ class PresentationViewModel private constructor(
 
     // ── Public API ────────────────────────────────────────────────────────────
 
-    fun loadPresentationByPath(filePath: String) = addPresentation(File(filePath))
+    /** [slideIndex] is the page a schedule row remembered; 0 (the default) starts on the first. */
+    fun loadPresentationByPath(filePath: String, slideIndex: Int = 0) = addPresentation(File(filePath), slideIndex)
 
     /**
      * Loads a hymn's slides straight from a folder of image files — no deck to parse or rasterise;
@@ -191,6 +192,9 @@ class PresentationViewModel private constructor(
         if (existingFile == null) state.presentations.add(folder)
         state.selectedPresentation.value = existingFile ?: folder
         state.remotePresentationPath.value = null
+        // A folder of images (a hymn, a pictures folder) is never "opened from a page": no pending
+        // page survives from a schedule row for a different deck.
+        state.pendingSelectedSlideIndex = null
         if (resetIndex) state.selectedSlideIndex.value = 0
         parts.hidden.loadFor(existingFile ?: folder)
         state.loadError.value = null
@@ -223,7 +227,8 @@ class PresentationViewModel private constructor(
         scheduleItemId: String,
         filePath: String,
         slideCount: Int,
-        fetchBytes: suspend (index: Int) -> ByteArray?
+        slideIndex: Int = 0,
+        fetchBytes: suspend (index: Int) -> ByteArray?,
     ) {
         val syntheticFile = File(filePath)
         val existingFile = state.presentations.find { it.absolutePath == syntheticFile.absolutePath }
@@ -231,6 +236,7 @@ class PresentationViewModel private constructor(
         state.selectedPresentation.value = existingFile ?: syntheticFile
         state.remotePresentationPath.value = (existingFile ?: syntheticFile) to filePath
         state.selectedSlideIndex.value = 0
+        state.pendingSelectedSlideIndex = slideIndex.takeIf { it > 0 }
         parts.hidden.loadFor(existingFile ?: syntheticFile)
         state.loadError.value = null
         activeLoadJob?.cancel()
@@ -265,11 +271,11 @@ class PresentationViewModel private constructor(
         }
     }
 
-    fun addPresentation(file: File) {
+    fun addPresentation(file: File, slideIndex: Int = 0) {
         if (file.exists() && isValidPresentationFile(file)) {
             val existingFile = state.presentations.find { it.absolutePath == file.absolutePath }
             if (existingFile == null) state.presentations.add(file)
-            selectPresentation(file)
+            selectPresentation(file, slideIndex)
         }
     }
 
@@ -290,7 +296,7 @@ class PresentationViewModel private constructor(
         }
     }
 
-    fun selectPresentation(file: File) {
+    fun selectPresentation(file: File, slideIndex: Int = 0) {
         val existingFile = state.presentations.find { it.absolutePath == file.absolutePath }
         if (existingFile != null) {
             state.selectedPresentation.value = existingFile
@@ -298,6 +304,7 @@ class PresentationViewModel private constructor(
             // itself must keep showing the primary's path, not fall back to the mangled one.
             if (state.remotePresentationPath.value?.first != existingFile) state.remotePresentationPath.value = null
             state.selectedSlideIndex.value = 0
+            state.pendingSelectedSlideIndex = slideIndex.takeIf { it > 0 }
             parts.hidden.loadFor(existingFile)
             state.loadError.value = null
             activeLoadJob?.cancel()
@@ -328,6 +335,7 @@ class PresentationViewModel private constructor(
         } else {
             // A deck: drop the disk cache so the source is re-parsed and re-rasterised. The index is
             // untouched, so the projected page comes back on the same slide.
+            state.pendingSelectedSlideIndex = null
             diskCache.invalidate(existingFile)
             activeLoadJob?.cancel()
             activeLoadJob = scope.launch {
@@ -351,6 +359,7 @@ class PresentationViewModel private constructor(
         state.clearCurrentSlideState()
         state.totalSlides.value = 0
         state.selectedSlideIndex.value = 0
+        state.pendingSelectedSlideIndex = null
         state.isLoading.value = false
     }
 

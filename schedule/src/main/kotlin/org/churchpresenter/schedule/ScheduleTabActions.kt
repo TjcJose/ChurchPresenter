@@ -31,7 +31,8 @@ data class ScheduleTabActions(
     val addSinglePicture: (image: File, folderImageCount: Int) -> Unit = { _, _ -> },
     val addPresentation: (
         filePath: String, fileName: String, slideCount: Int, fileType: String, hymnNumber: String,
-    ) -> Unit = { _, _, _, _, _ -> },
+        slideIndex: Int,
+    ) -> Unit = { _, _, _, _, _, _ -> },
     val addMedia: (mediaUrl: String, mediaTitle: String, mediaType: String, subtitleUrl: String) -> Unit =
         { _, _, _, _ -> },
     val addLowerThird: (presetId: String, presetLabel: String, pauseAtFrame: Boolean, pauseDurationMs: Long) -> Unit =
@@ -93,8 +94,8 @@ internal fun ScheduleViewModel.tabActions(files: ScheduleFileCommands) = Schedul
     addPicture       = { folderPath, folderName, imageCount -> addPicture(folderPath, folderName, imageCount) },
     addSinglePicture = { image, folderImageCount -> addSinglePicture(image, folderImageCount) },
     insertingAt      = { index, block -> insertingAt(index, block) },
-    addPresentation  = { filePath, fileName, slideCount, fileType, hymnNumber ->
-        addPresentation(filePath, fileName, slideCount, fileType, hymnNumber)
+    addPresentation  = { filePath, fileName, slideCount, fileType, hymnNumber, slideIndex ->
+        addPresentation(filePath, fileName, slideCount, fileType, hymnNumber, slideIndex)
     },
     addMedia         = { mediaUrl, mediaTitle, mediaType, subtitleUrl ->
         addMedia(mediaUrl, mediaTitle, mediaType, subtitleUrl)

@@ -99,7 +99,7 @@ class SlidesRecomposeTest {
                             PresentationTab(
                                 modifier = Modifier,
                                 appSettings = settings,
-                                onAddToSchedule = { _, _, _, _ -> gen },
+                                onAddToSchedule = { _, _, _, _, _ -> gen },
                                 onSavePreset = { _, _, _, _ -> gen },
                                 onInstanceLinkSendProject = { gen },
                                 onInstanceLinkSendNextSlide = { gen },

@@ -48,7 +48,8 @@ internal fun ScheduleItemDto.toScheduleItem(): ScheduleItem? = when (type) {
         fileName = fileName ?: "",
         slideCount = slideCount ?: 0,
         fileType = fileType ?: "",
-        hymnNumber = hymnNumber ?: ""
+        hymnNumber = hymnNumber ?: "",
+        slideIndex = slideIndex ?: 0
     )
     "media" -> ScheduleItem.MediaItem(
         id = id,

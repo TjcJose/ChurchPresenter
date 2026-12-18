@@ -127,7 +127,8 @@ class ScheduleItemSerializationTest {
     @Test
     fun `a presentation keeps its file type`() {
         val deck = ScheduleItem.PresentationItem(
-            id = "5", filePath = "/decks/Sermon.pptx", fileName = "Sermon.pptx", slideCount = 12, fileType = "pptx",
+            id = "5", filePath = "/decks/Sermon.pptx", fileName = "Sermon.pptx", slideCount = 12,
+            fileType = "pptx", slideIndex = 3,
         )
 
         val back = roundTrip(deck)
@@ -135,6 +136,18 @@ class ScheduleItemSerializationTest {
         assertEquals(deck, back)
         assertEquals("pptx", back.fileType, "the type picks which parser opens the deck")
         assertEquals(12, back.slideCount)
+        assertEquals(3, back.slideIndex, "the page it opens on survives the round trip")
+    }
+
+    @Test
+    fun `a presentation saved before it remembered its page opens on the first one`() {
+        val old = """{"type":"org.churchpresenter.app.churchpresenter.models.ScheduleItem.PresentationItem",""" +
+            """"id":"5","filePath":"/decks/Sermon.pptx","fileName":"Sermon.pptx","slideCount":12,""" +
+            """"fileType":"pptx","displayText":"Sermon.pptx (12 slides)"}"""
+
+        val deck = assertIs<ScheduleItem.PresentationItem>(json.decodeFromString(ScheduleItem.serializer(), old))
+
+        assertEquals(0, deck.slideIndex, "0 is the documented 'first slide' for a row from before the field")
     }
 
     @Test

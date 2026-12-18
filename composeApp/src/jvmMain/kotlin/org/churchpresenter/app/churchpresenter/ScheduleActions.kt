@@ -101,7 +101,11 @@ internal fun scheduleActionsFrom(
     addPicture = actions.addPicture,
     insertingAt = actions.insertingAt,
     addSinglePicture = actions.addSinglePicture,
-    addPresentation = actions.addPresentation,
+    // The remote/companion paths add a row with no notion of a "current page": a phone sends a deck,
+    // not a page in it, so the row starts on its first slide.
+    addPresentation = { filePath, fileName, slideCount, fileType, hymnNumber ->
+        actions.addPresentation(filePath, fileName, slideCount, fileType, hymnNumber, 0)
+    },
     addMedia = actions.addMedia,
     addScene = actions.addScene,
     addDictionary = actions.addDictionary,

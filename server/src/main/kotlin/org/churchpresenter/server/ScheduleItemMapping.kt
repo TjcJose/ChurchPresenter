@@ -34,7 +34,8 @@ fun RemoteItemDto.toScheduleItem(): ScheduleItem? {
                 fileName   = fileName ?: filePath,
                 slideCount = slideCount ?: 0,
                 fileType   = fileType ?: "",
-                hymnNumber = hymnNumber ?: ""
+                hymnNumber = hymnNumber ?: "",
+                slideIndex = slideIndex ?: 0
             )
         // Media — must have mediaUrl
         mediaUrl != null ->
@@ -122,7 +123,8 @@ internal fun ScheduleItem.toDto(): ScheduleItemDto = when (this) {
         id = id, type = "presentation", displayText = displayText,
         filePath = filePath, fileName = fileName,
         slideCount = slideCount, fileType = fileType,
-        hymnNumber = hymnNumber.ifEmpty { null }
+        hymnNumber = hymnNumber.ifEmpty { null },
+        slideIndex = slideIndex.takeIf { it > 0 }
     )
     is ScheduleItem.MediaItem -> ScheduleItemDto(
         id = id, type = "media", displayText = displayText,

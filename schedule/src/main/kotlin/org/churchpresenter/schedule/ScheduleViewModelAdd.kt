@@ -79,6 +79,7 @@ fun ScheduleViewModel.addPresentation(
     slideCount: Int,
     fileType: String,
     hymnNumber: String = "",
+    slideIndex: Int = 0,
 ) {
     addOrPush(
         ScheduleItem.PresentationItem(
@@ -87,7 +88,8 @@ fun ScheduleViewModel.addPresentation(
             fileName = fileName,
             slideCount = slideCount,
             fileType = fileType,
-            hymnNumber = hymnNumber
+            hymnNumber = hymnNumber,
+            slideIndex = slideIndex,
         )
     )
 }

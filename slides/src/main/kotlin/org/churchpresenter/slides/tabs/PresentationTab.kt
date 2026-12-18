@@ -113,7 +113,9 @@ fun PresentationTab(
      *  never delivered). */
     hostWindow: AwtWindow? = null,
     appSettings: AppSettings,
-    onAddToSchedule: ((filePath: String, fileName: String, slideCount: Int, fileType: String) -> Unit)? = null,
+    onAddToSchedule: ((
+        filePath: String, fileName: String, slideCount: Int, fileType: String, slideIndex: Int,
+    ) -> Unit)? = null,
     /** Save preset, to the left of Add to Schedule: the same file, kept for the Calendar Manager. */
     onSavePreset: ((filePath: String, fileName: String, slideCount: Int, fileType: String) -> Unit)? = null,
     /** Instance Link Controller mode — non-null only when connected and controlling. Every go-live

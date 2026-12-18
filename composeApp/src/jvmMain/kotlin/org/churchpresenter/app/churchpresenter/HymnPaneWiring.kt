@@ -20,7 +20,8 @@ internal fun MainDesktopScope.HymnTabPane() {
         slidesViewModel = hymnPresentationViewModel,
         presenterManager = presenterManager.slidesOutput,
         onAddToSchedule = { filePath, fileName, slideCount, fileType, hymnNumber ->
-            currentScheduleActions.addPresentation(filePath, fileName, slideCount, fileType, hymnNumber)
+            // A hymn row opens on its first slide: the Hymn tab's own page is not part of the ask.
+            currentScheduleActions.addPresentation(filePath, fileName, slideCount, fileType, hymnNumber, 0)
         },
         onSettingsChange = onSettingsChange,
         vlcAvailable = isVlcAvailable,

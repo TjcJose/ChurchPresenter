@@ -37,6 +37,19 @@ internal class SlideLoader(
     var renderSlideFrame: (DeckRasterizer, Int) -> BufferedImage =
         { rasterizer, index -> rasterizer.renderFinalFrame(index) }
 
+    /**
+     * Lands the selection on the slide a schedule row remembered for this deck, once its slides are
+     * fully in. Clears the pending page whether or not anything loaded, so a failed load cannot
+     * carry it into an unrelated later one.
+     */
+    private fun settleOnRememberedSlide() {
+        val pending = state.pendingSelectedSlideIndex ?: return
+        state.pendingSelectedSlideIndex = null
+        if (state.slideFiles.isEmpty()) return
+        state.pickFirstShownSlide = false
+        state.selectedSlideIndex.value = pending.coerceIn(0, state.slideFiles.size - 1)
+    }
+
     suspend fun loadOrCacheSlides(file: File) {
         withContext(Dispatchers.Main) { state.loadError.value = null }
         val renderWidth = renderWidth()
@@ -55,6 +68,7 @@ internal class SlideLoader(
                 state.deck.value = exposableDeck(parsed)
                 state.loadGeneration.value++
                 playback.applyPendingPlayback()
+                settleOnRememberedSlide()
             }
         } else {
             renderSlides(file, renderWidth)
@@ -89,7 +103,10 @@ internal class SlideLoader(
                 }
             }
             if (state.slideFiles.isNotEmpty()) {
-                withContext(Dispatchers.Main) { state.loadGeneration.value++ }
+                withContext(Dispatchers.Main) {
+                    state.loadGeneration.value++
+                    settleOnRememberedSlide()
+                }
                 success = true
             } else {
                 withContext(Dispatchers.Main) { state.loadError.value = PresentationLoadError.RENDER_FAILED }
@@ -194,7 +211,10 @@ internal class SlideLoader(
             }
             if (state.slideFiles.isNotEmpty()) {
                 cacheWriter.commit()
-                withContext(Dispatchers.Main) { state.loadGeneration.value++ }
+                withContext(Dispatchers.Main) {
+                    state.loadGeneration.value++
+                    settleOnRememberedSlide()
+                }
                 success = true
             } else {
                 withContext(Dispatchers.Main) { state.loadError.value = PresentationLoadError.RENDER_FAILED }

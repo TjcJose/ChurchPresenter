@@ -83,7 +83,8 @@ private fun CompanionServer.presentationItemFor(dto: RemoteItemDto): ScheduleIte
         filePath   = filePath,
         fileName   = catalog?.fileName ?: dto.title ?: "",
         slideCount = catalog?.slideTotal ?: 0,
-        fileType   = catalog?.fileType ?: ""
+        fileType   = catalog?.fileType ?: "",
+        slideIndex = dto.slideIndex ?: 0
     )
 }
 

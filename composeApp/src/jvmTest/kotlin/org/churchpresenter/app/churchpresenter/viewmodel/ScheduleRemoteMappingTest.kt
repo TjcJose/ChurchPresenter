@@ -139,7 +139,10 @@ class ScheduleRemoteMappingTest {
     fun `a presentation arrives with its file, slide count and type`() {
         val items = apply(
             dto("presentation") {
-                copy(filePath = "/decks/sermon.pptx", fileName = "sermon.pptx", slideCount = 20, fileType = "pptx")
+                copy(
+                    filePath = "/decks/sermon.pptx", fileName = "sermon.pptx", slideCount = 20,
+                    fileType = "pptx", slideIndex = 7,
+                )
             },
         )
 
@@ -148,6 +151,7 @@ class ScheduleRemoteMappingTest {
         assertEquals("sermon.pptx", deck.fileName)
         assertEquals(20, deck.slideCount)
         assertEquals("pptx", deck.fileType)
+        assertEquals(7, deck.slideIndex, "the page a row opens on is mirrored, not lost")
     }
 
     @Test
@@ -157,6 +161,7 @@ class ScheduleRemoteMappingTest {
         assertEquals("", deck.filePath)
         assertEquals(0, deck.slideCount)
         assertEquals("", deck.fileType)
+        assertEquals(0, deck.slideIndex)
     }
 
     @Test

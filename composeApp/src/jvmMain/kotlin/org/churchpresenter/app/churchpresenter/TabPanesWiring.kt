@@ -144,8 +144,8 @@ internal fun MainDesktopScope.PresentationTabPane() {
         modifier = Modifier.fillMaxSize(),
         hostWindow = hostWindow,
         appSettings = appSettings,
-        onAddToSchedule = { filePath, fileName, slideCount, fileType ->
-            currentScheduleActions.addPresentation(filePath, fileName, slideCount, fileType, "")
+        onAddToSchedule = { filePath, fileName, slideCount, fileType, slideIndex ->
+            currentScheduleActions.addPresentation(filePath, fileName, slideCount, fileType, "", slideIndex)
         },
         onSavePreset = { filePath, fileName, slideCount, fileType ->
             state.presetToSave = ScheduleItem.PresentationItem(

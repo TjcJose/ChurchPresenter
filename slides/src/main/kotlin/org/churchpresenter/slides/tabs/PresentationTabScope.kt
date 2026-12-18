@@ -35,7 +35,9 @@ import org.churchpresenter.slides.PresentationSlidesLoaded
 @Suppress("LongParameterList")
 internal class PresentationTabScope(
     val appSettings: AppSettings,
-    val onAddToSchedule: ((filePath: String, fileName: String, slideCount: Int, fileType: String) -> Unit)?,
+    val onAddToSchedule: ((
+        filePath: String, fileName: String, slideCount: Int, fileType: String, slideIndex: Int,
+    ) -> Unit)?,
     val onSavePreset: ((filePath: String, fileName: String, slideCount: Int, fileType: String) -> Unit)?,
     val onInstanceLinkSendProject: ((ScheduleItem) -> Unit)?,
     private val onInstanceLinkSendNextSlide: (() -> Unit)?,
@@ -121,7 +123,7 @@ internal fun PresentationTabScope.PresentationLoadEffects(viewModel: Presentatio
         selectedPresentationItem?.let { item ->
             val file = File(item.filePath)
             if (withContext(Dispatchers.IO) { file.exists() }) {
-                viewModel.loadPresentationByPath(item.filePath)
+                viewModel.loadPresentationByPath(item.filePath, item.slideIndex)
                 focusRequester.requestFocus()
             } else if (instanceLinkFetchPresentationSlideBytes != null) {
                 // A mirrored schedule item's local path only exists on the primary's disk (e.g. a
@@ -134,7 +136,8 @@ internal fun PresentationTabScope.PresentationLoadEffects(viewModel: Presentatio
                     scheduleItemId = item.id,
                     filePath = item.filePath,
                     slideCount = item.slideCount,
-                    fetchBytes = { index -> instanceLinkFetchPresentationSlideBytes(item.id, index) }
+                    fetchBytes = { index -> instanceLinkFetchPresentationSlideBytes(item.id, index) },
+                    slideIndex = item.slideIndex,
                 )
                 focusRequester.requestFocus()
             }

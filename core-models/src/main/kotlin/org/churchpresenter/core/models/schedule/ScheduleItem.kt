@@ -92,6 +92,13 @@ sealed class ScheduleItem {
          * back to the Hymn tab instead of the Presentation tab.
          */
         val hymnNumber: String = "",
+        /**
+         * The slide to land on when the row is opened: what the Presentation tab had selected when
+         * the row was added to the schedule, so clicking the row brings that page up instead of the
+         * first one. 0 is the first slide — and what a row saved before this existed, or one that
+         * arrived without it (a phone, a companion mirror predating it), reads back as.
+         */
+        val slideIndex: Int = 0,
         override val displayText: String = "$fileName ($slideCount slides)"
     ) : ScheduleItem() {
         val isHymn: Boolean get() = hymnNumber.isNotEmpty()

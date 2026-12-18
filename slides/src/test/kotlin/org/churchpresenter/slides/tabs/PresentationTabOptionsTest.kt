@@ -98,7 +98,7 @@ class PresentationTabOptionsTest {
                             modifier = Modifier,
                             hostWindow = null,
                             appSettings = settings,
-                            onAddToSchedule = { p, n, c, t -> calls.scheduled += "$p:$n:$c:$t" },
+                            onAddToSchedule = { p, n, c, t, _ -> calls.scheduled += "$p:$n:$c:$t" },
                             onSavePreset = { p, n, c, t -> calls.presets += "$p:$n:$c:$t" },
                             onInstanceLinkSendProject = { calls.projected += it },
                             onInstanceLinkSendNextSlide = { calls.nextSent++ },

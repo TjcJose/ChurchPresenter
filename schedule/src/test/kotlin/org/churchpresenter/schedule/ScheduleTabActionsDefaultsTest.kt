@@ -40,7 +40,7 @@ class ScheduleTabActionsDefaultsTest {
         var ran = false
         actions.insertingAt(0) { ran = true }
         assertTrue(ran, "the default still runs the adds it is given")
-        actions.addPresentation("path", "name", 1, "pptx", "")
+        actions.addPresentation("path", "name", 1, "pptx", "", 0)
         actions.addMedia("url", "title", "local", "")
         actions.addLowerThird("presetId", "label", true, 1_000L)
         actions.addAnnouncement(

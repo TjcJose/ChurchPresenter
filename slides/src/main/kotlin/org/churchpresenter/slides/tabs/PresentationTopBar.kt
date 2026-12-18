@@ -156,6 +156,7 @@ private fun PresentationTabScope.PresentationFileBar(viewModel: PresentationView
                         f.nameWithoutExtension,
                         viewModel.slideFiles.size,
                         f.extension.lowercase(),
+                        viewModel.selectedSlideIndex,
                     )
                 },
                 enabled = viewModel.selectedPresentation != null,
