@@ -255,6 +255,12 @@ internal fun BibleSearchField(
     modifier: Modifier = Modifier,
     /** How the tab moves the keyboard in here with the query selected. */
     focus: SearchFieldFocus = remember { SearchFieldFocus() },
+    /**
+     * A compact hint drawn inside the field, to the right of the text and the clear button, just
+     * before the mode chip (the "auto" button). The caller owns its visibility; an empty lambda
+     * renders nothing.
+     */
+    hint: @Composable () -> Unit = {},
 ) {
     Row(
         modifier = modifier
@@ -327,6 +333,7 @@ internal fun BibleSearchField(
                 )
             }
         }
+        hint()
         Box(modifier = Modifier.padding(end = 6.dp)) {
             modeChip()
         }

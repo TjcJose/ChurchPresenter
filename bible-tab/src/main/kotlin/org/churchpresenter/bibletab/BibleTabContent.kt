@@ -48,9 +48,6 @@ import org.churchpresenter.strings.generated.resources.contains_phrase
 import org.churchpresenter.strings.generated.resources.current_book
 import org.churchpresenter.strings.generated.resources.entire_bible
 import org.churchpresenter.strings.generated.resources.exact_match
-import org.churchpresenter.strings.generated.resources.tab_focus_lost
-import org.churchpresenter.sharedui.composables.FocusLostBanner
-import org.churchpresenter.sharedui.composables.SearchKeyboardBanner
 import org.churchpresenter.core.models.bible.BibleScrollOverride
 import org.churchpresenter.core.models.bible.BibleScrollPhase
 import org.churchpresenter.settings.moveBibleTranslation
@@ -66,6 +63,7 @@ import org.churchpresenter.sharedui.composables.bibleListCard
 internal fun ColumnScope.BibleTabContent(
     viewModel: BibleViewModel,
     tab: BibleTabScope,
+    focusRescue: FocusLostRescueState,
 ) {
     with(tab) {
         if (loadErrors.isNotEmpty()) {
@@ -126,6 +124,7 @@ internal fun ColumnScope.BibleTabContent(
             onScopeSelected = viewModel::updateSelectedScopeIndex,
             onModeSelected = viewModel::updateSelectedModeIndex,
             searchFocus = searchFocus,
+            hint = { BibleSearchHint(focusRescue, viewModel) },
         )
 
         val candidates = viewModel.bookCandidates.value
@@ -423,35 +422,6 @@ private fun ColumnScope.BibleBrowser(viewModel: BibleViewModel, tab: BibleTabSco
     }
 }
 
-/**
- * Why the keyboard is not moving the verse, floated over the content in the corner instead of
- * pushing it: appearing and disappearing must not shift the page. Shows the same hint the browser
- * used to place under the search row, focus loss first.
- */
-@Composable
-internal fun BibleTabScope.BibleCornerHint(
-    focusRescue: FocusLostRescueState,
-    viewModel: BibleViewModel,
-    modifier: Modifier,
-) {
-    if (focusRescue.bannerVisible) {
-        FocusLostBanner(
-            focusRescue,
-            stringResource(Res.string.tab_focus_lost),
-            modifier = modifier,
-            topPadding = 0.dp,
-            fillWidth = false,
-        )
-    } else if (searchFieldFocused) {
-        SearchKeyboardBanner(
-            somethingLive = currentIsPresenting,
-            onClick = { switchSearchLive(viewModel) },
-            modifier = modifier,
-            fillWidth = false,
-        )
-    }
-}
-
 @Composable
 private fun BibleTabScope.BibleTabVerseHeader(viewModel: BibleViewModel, showLabel: Boolean) {
     BibleVerseHeader(
@@ -553,6 +523,3 @@ private fun BibleTabScope.BibleTabHistory(viewModel: BibleViewModel) {
 
 /** The search mode that matches whole words only; 0 is Contains phrase. */
 private const val MODE_EXACT_MATCH = 1
-
-/** How far the corner hint rises above the bottom edge, clearing Wick's lamp and suggestion. */
-internal val WICK_HINT_BOTTOM = 176.dp

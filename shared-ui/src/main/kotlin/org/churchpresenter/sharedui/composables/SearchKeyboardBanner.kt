@@ -27,9 +27,23 @@ fun SearchKeyboardBanner(
     /** See [FocusHintBanner]. */
     fillWidth: Boolean = true,
 ) {
+    FocusHintBanner(
+        text = searchKeyboardBannerText(somethingLive),
+        onClick = onClick,
+        modifier = modifier,
+        fillWidth = fillWidth,
+    )
+}
+
+/**
+ * The text [SearchKeyboardBanner] shows: which key returns to what is live. Also used by the Bible
+ * search row's compact hint, which shares the wording without the full-width banner.
+ */
+@Composable
+fun searchKeyboardBannerText(somethingLive: Boolean): String {
     val shortcuts = LocalShortcuts.current
     val goLive = shortcuts.labelOrUnbound(ShortcutAction.GO_LIVE)
-    val text = if (somethingLive) {
+    return if (somethingLive) {
         stringResource(
             Res.string.keyboard_home_search_live,
             goLive,
@@ -38,5 +52,4 @@ fun SearchKeyboardBanner(
     } else {
         stringResource(Res.string.keyboard_home_search, goLive)
     }
-    FocusHintBanner(text = text, onClick = onClick, modifier = modifier, fillWidth = fillWidth)
 }

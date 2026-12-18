@@ -2,10 +2,8 @@ package org.churchpresenter.bibletab
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +12,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import org.churchpresenter.theme.keyboardFocusRing
@@ -182,7 +179,7 @@ fun BibleTab(
     tab.BibleSelectionEffects(viewModel)
 
     val focusRescue = rememberFocusLostRescue(hostWindow, focusRequester)
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .focusRequester(focusRequester)
@@ -196,21 +193,7 @@ fun BibleTab(
             .focusable()
             .onPreviewKeyEvent { tab.handleKeyEvent(viewModel, it) }
     ) {
-        Column(Modifier.fillMaxSize()) {
-            BibleTabContent(viewModel, tab)
-        }
-        // The why-the-keys-are-asleep hint floats in the corner instead of pushing the content down
-        // when it appears: a full-width bar under the search row would shift the page every time the
-        // caret enters or leaves the search box, or focus is lost and restored. It sits in the corner
-        // just above Wick's lamp and suggestion, where neither the tab's action buttons nor the text
-        // are under it.
-        tab.BibleCornerHint(
-            focusRescue,
-            viewModel,
-            Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = WICK_HINT_BOTTOM, end = 16.dp),
-        )
+        BibleTabContent(viewModel, tab, focusRescue)
     }
 }
 

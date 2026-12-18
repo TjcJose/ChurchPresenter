@@ -101,6 +101,8 @@ internal fun BibleSearchRow(
     onScopeSelected: (Int) -> Unit,
     onModeSelected: (Int) -> Unit,
     searchFocus: SearchFieldFocus = remember { SearchFieldFocus() },
+    /** A compact hint drawn inside the field, before the mode chip; see [BibleSearchField.hint]. */
+    hint: @Composable () -> Unit = {},
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().searchBarCard()) {
         val searchIsNarrow = maxWidth < 440.dp
@@ -123,6 +125,7 @@ internal fun BibleSearchRow(
                     },
                     modifier = Modifier.fillMaxWidth().guideTarget(GuideTargets.BIBLE_SEARCH),
                     focus = searchFocus,
+                    hint = hint,
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -169,6 +172,7 @@ internal fun BibleSearchRow(
                     },
                     modifier = Modifier.weight(1f).guideTarget(GuideTargets.BIBLE_SEARCH),
                     focus = searchFocus,
+                    hint = hint,
                 )
                 DropdownSelector(
                     label = stringResource(Res.string.scope),
