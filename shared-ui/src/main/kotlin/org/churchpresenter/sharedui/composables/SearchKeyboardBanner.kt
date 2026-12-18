@@ -24,6 +24,8 @@ fun SearchKeyboardBanner(
     somethingLive: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** See [FocusHintBanner]. */
+    fillWidth: Boolean = true,
 ) {
     val shortcuts = LocalShortcuts.current
     val goLive = shortcuts.labelOrUnbound(ShortcutAction.GO_LIVE)
@@ -36,5 +38,5 @@ fun SearchKeyboardBanner(
     } else {
         stringResource(Res.string.keyboard_home_search, goLive)
     }
-    FocusHintBanner(text = text, onClick = onClick, modifier = modifier)
+    FocusHintBanner(text = text, onClick = onClick, modifier = modifier, fillWidth = fillWidth)
 }

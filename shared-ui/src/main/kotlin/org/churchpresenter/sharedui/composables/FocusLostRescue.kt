@@ -86,9 +86,17 @@ fun FocusLostBanner(
     modifier: Modifier = Modifier,
     /** See [FocusHintBanner]. */
     topPadding: Dp = BANNER_GAP,
+    /** See [FocusHintBanner]. */
+    fillWidth: Boolean = true,
 ) {
     if (!state.bannerVisible) return
-    FocusHintBanner(text = text, onClick = { state.rescue() }, modifier = modifier, topPadding = topPadding)
+    FocusHintBanner(
+        text = text,
+        onClick = { state.rescue() },
+        modifier = modifier,
+        topPadding = topPadding,
+        fillWidth = fillWidth,
+    )
 }
 
 /**
@@ -110,11 +118,16 @@ fun FocusHintBanner(
      * own -- a tab's top card does -- so the banner is not twice as far from it as from what follows.
      */
     topPadding: Dp = BANNER_GAP,
+    /**
+     * Whether the banner spans the width it is in. A corner hint floats over a tab's content
+     * instead, where a full-width bar would cover the content and the flow would shift.
+     */
+    fillWidth: Boolean = true,
 ) {
     RaisedButton(
         onClick = onClick,
         modifier = modifier
-            .fillMaxWidth()
+            .let { if (fillWidth) it.fillMaxWidth() else it }
             .padding(start = 16.dp, end = 16.dp, top = topPadding, bottom = BANNER_GAP)
             // min-height, not fixed: in narrow panels the text wraps to two lines.
             .heightIn(min = 48.dp)

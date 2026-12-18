@@ -24,9 +24,6 @@ import org.churchpresenter.sharedui.guide.guideTarget
 import org.churchpresenter.sharedui.guide.GuideTargets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -69,7 +66,6 @@ import org.churchpresenter.sharedui.composables.bibleListCard
 internal fun ColumnScope.BibleTabContent(
     viewModel: BibleViewModel,
     tab: BibleTabScope,
-    focusRescue: FocusLostRescueState,
 ) {
     with(tab) {
         if (loadErrors.isNotEmpty()) {
@@ -175,7 +171,7 @@ internal fun ColumnScope.BibleTabContent(
                 onClear = { viewModel.clearSearch(); focusRequester.requestFocus() },
             )
         } else {
-            BibleBrowser(viewModel, tab, focusRescue)
+            BibleBrowser(viewModel, tab)
         }
     }
 }
@@ -330,18 +326,10 @@ private fun BibleTabScope.BibleTabDetection(viewModel: BibleViewModel, sttManage
 
 /** The book, chapter and verse browser, with the history panel under it. */
 @Composable
-private fun ColumnScope.BibleBrowser(viewModel: BibleViewModel, tab: BibleTabScope, focusRescue: FocusLostRescueState) {
+private fun ColumnScope.BibleBrowser(viewModel: BibleViewModel, tab: BibleTabScope) {
     with(tab) {
         val crossRefCountStr = stringResource(Res.string.bible_cross_references_count)
         val crossRefPopoverTitleStr = stringResource(Res.string.bible_cross_references_popover_title)
-
-        // No top gap of its own: the search card above already ends in an 8dp margin, which
-        // matches the banner's 8dp below.
-        FocusLostBanner(focusRescue, stringResource(Res.string.tab_focus_lost), topPadding = 0.dp)
-        // The other way the step keys stand down: the caret is in the search box, browsing.
-        if (searchFieldFocused) {
-            SearchKeyboardBanner(somethingLive = currentIsPresenting, onClick = { switchSearchLive(viewModel) })
-        }
 
         // Provided rather than passed: the verse row that draws it is five levels down.
         CompositionLocalProvider(
@@ -432,6 +420,35 @@ private fun ColumnScope.BibleBrowser(viewModel: BibleViewModel, tab: BibleTabSco
                 BibleTabHistory(viewModel)
             }
         }
+    }
+}
+
+/**
+ * Why the keyboard is not moving the verse, floated over the content in the corner instead of
+ * pushing it: appearing and disappearing must not shift the page. Shows the same hint the browser
+ * used to place under the search row, focus loss first.
+ */
+@Composable
+internal fun BibleTabScope.BibleCornerHint(
+    focusRescue: FocusLostRescueState,
+    viewModel: BibleViewModel,
+    modifier: Modifier,
+) {
+    if (focusRescue.bannerVisible) {
+        FocusLostBanner(
+            focusRescue,
+            stringResource(Res.string.tab_focus_lost),
+            modifier = modifier,
+            topPadding = 0.dp,
+            fillWidth = false,
+        )
+    } else if (searchFieldFocused) {
+        SearchKeyboardBanner(
+            somethingLive = currentIsPresenting,
+            onClick = { switchSearchLive(viewModel) },
+            modifier = modifier,
+            fillWidth = false,
+        )
     }
 }
 
@@ -536,3 +553,6 @@ private fun BibleTabScope.BibleTabHistory(viewModel: BibleViewModel) {
 
 /** The search mode that matches whole words only; 0 is Contains phrase. */
 private const val MODE_EXACT_MATCH = 1
+
+/** The gap below the search row the corner hint clears, so it never covers the search box. */
+internal val SEARCH_ROW_BELOW = 72.dp
