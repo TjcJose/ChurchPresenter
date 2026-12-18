@@ -2159,6 +2159,7 @@
     <string name="crossword_next_level">Volgend niveau</string>
     <string name="tab_strip_scroll_back">Tabbladen terugschuiven</string>
     <string name="tab_strip_scroll_forward">Tabbladen vooruitschuiven</string>
+    <string name="tab_strip_move_selected_left">Geselecteerd tabblad naar links verplaatsen</string>
     <string name="stock_photo_show_key">API-sleutel tonen</string>
     <string name="stock_photo_hide_key">API-sleutel verbergen</string>
     <!-- Font picker -->

@@ -2133,6 +2133,7 @@
     <string name="crossword_next_level">Наступны ўзровень</string>
     <string name="tab_strip_scroll_back">Пракруціць укладкі назад</string>
     <string name="tab_strip_scroll_forward">Пракруціць укладкі наперад</string>
+    <string name="tab_strip_move_selected_left">Перамясціць выбраную ўкладку налева</string>
     <string name="stock_photo_show_key">Паказаць API-ключ</string>
     <string name="stock_photo_hide_key">Схаваць API-ключ</string>
     <!-- Font picker -->

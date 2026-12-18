@@ -2164,6 +2164,7 @@
     <string name="crossword_next_level">அடுத்த நிலை</string>
     <string name="tab_strip_scroll_back">தாவல்களைப் பின்னோக்கி உருட்டு</string>
     <string name="tab_strip_scroll_forward">தாவல்களை முன்னோக்கி உருட்டு</string>
+    <string name="tab_strip_move_selected_left">தேர்ந்தெடுக்கப்பட்ட தாவலை இடதுபுறம் நகர்த்து</string>
     <string name="stock_photo_show_key">API விசையைக் காட்டு</string>
     <string name="stock_photo_hide_key">API விசையை மறை</string>
 

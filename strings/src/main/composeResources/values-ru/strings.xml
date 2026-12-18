@@ -2136,6 +2136,7 @@
     <string name="crossword_next_level">Следующий уровень</string>
     <string name="tab_strip_scroll_back">Прокрутить вкладки назад</string>
     <string name="tab_strip_scroll_forward">Прокрутить вкладки вперёд</string>
+    <string name="tab_strip_move_selected_left">Переместить выбранную вкладку влево</string>
     <string name="stock_photo_show_key">Показать API-ключ</string>
     <string name="stock_photo_hide_key">Скрыть API-ключ</string>
     <!-- Font picker -->

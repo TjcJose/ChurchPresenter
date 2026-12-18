@@ -2159,6 +2159,7 @@
     <string name="crossword_next_level">ด่านถัดไป</string>
     <string name="tab_strip_scroll_back">เลื่อนแท็บไปทางซ้าย</string>
     <string name="tab_strip_scroll_forward">เลื่อนแท็บไปทางขวา</string>
+    <string name="tab_strip_move_selected_left">เลื่อนแท็บที่เลือกไปทางซ้าย</string>
     <string name="stock_photo_show_key">แสดงคีย์ API</string>
     <string name="stock_photo_hide_key">ซ่อนคีย์ API</string>
     <string name="story_prompt_window_title">เล่าเรื่องของคุณ</string>

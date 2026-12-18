@@ -2188,6 +2188,7 @@
     <string name="crossword_next_level">下一关</string>
     <string name="tab_strip_scroll_back">向前滚动选项卡</string>
     <string name="tab_strip_scroll_forward">向后滚动选项卡</string>
+    <string name="tab_strip_move_selected_left">将选中的选项卡向左移动</string>
     <string name="stock_photo_show_key">显示 API 密钥</string>
     <string name="stock_photo_hide_key">隐藏 API 密钥</string>
     <string name="story_prompt_window_title">分享你的故事</string>

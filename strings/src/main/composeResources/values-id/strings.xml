@@ -2159,6 +2159,7 @@
     <string name="crossword_next_level">Level berikutnya</string>
     <string name="tab_strip_scroll_back">Geser tab ke belakang</string>
     <string name="tab_strip_scroll_forward">Geser tab ke depan</string>
+    <string name="tab_strip_move_selected_left">Pindahkan tab yang dipilih ke kiri</string>
     <string name="stock_photo_show_key">Tampilkan kunci API</string>
     <string name="stock_photo_hide_key">Sembunyikan kunci API</string>
     <string name="story_prompt_window_title">Bagikan kisah Anda</string>

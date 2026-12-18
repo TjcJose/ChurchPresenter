@@ -2159,6 +2159,7 @@
     <string name="crossword_next_level">次のレベル</string>
     <string name="tab_strip_scroll_back">タブを左にスクロール</string>
     <string name="tab_strip_scroll_forward">タブを右にスクロール</string>
+    <string name="tab_strip_move_selected_left">選択中のタブを左に移動</string>
     <string name="stock_photo_show_key">API キーを表示</string>
     <string name="stock_photo_hide_key">API キーを隠す</string>
     <string name="story_prompt_window_title">体験談を聞かせてください</string>

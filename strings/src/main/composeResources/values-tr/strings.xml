@@ -2160,6 +2160,7 @@
     <string name="crossword_next_level">Sonraki bölüm</string>
     <string name="tab_strip_scroll_back">Sekmeleri geri kaydır</string>
     <string name="tab_strip_scroll_forward">Sekmeleri ileri kaydır</string>
+    <string name="tab_strip_move_selected_left">Seçili sekmeyi sola taşı</string>
     <string name="stock_photo_show_key">API anahtarını göster</string>
     <string name="stock_photo_hide_key">API anahtarını gizle</string>
     <string name="story_prompt_window_title">Hikâyenizi paylaşın</string>

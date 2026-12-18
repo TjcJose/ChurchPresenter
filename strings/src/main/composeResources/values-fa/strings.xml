@@ -2160,6 +2160,7 @@
     <string name="crossword_next_level">مرحلهٔ بعدی</string>
     <string name="tab_strip_scroll_back">پیمایش زبانه‌ها به عقب</string>
     <string name="tab_strip_scroll_forward">پیمایش زبانه‌ها به جلو</string>
+    <string name="tab_strip_move_selected_left">انتقال برگهٔ انتخاب‌شده به چپ</string>
     <string name="stock_photo_show_key">نمایش کلید API</string>
     <string name="stock_photo_hide_key">پنهان کردن کلید API</string>
     <string name="story_prompt_window_title">داستان خود را بگویید</string>

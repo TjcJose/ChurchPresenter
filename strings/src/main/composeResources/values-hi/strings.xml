@@ -2160,6 +2160,7 @@
     <string name="crossword_next_level">अगला स्तर</string>
     <string name="tab_strip_scroll_back">टैब पीछे स्क्रॉल करें</string>
     <string name="tab_strip_scroll_forward">टैब आगे स्क्रॉल करें</string>
+    <string name="tab_strip_move_selected_left">चयनित टैब को बाईं ओर ले जाएँ</string>
     <string name="stock_photo_show_key">API कुंजी दिखाएँ</string>
     <string name="stock_photo_hide_key">API कुंजी छिपाएँ</string>
     <string name="story_prompt_window_title">अपनी कहानी साझा करें</string>

@@ -2132,6 +2132,7 @@
     <string name="crossword_next_level">Келесі деңгей</string>
     <string name="tab_strip_scroll_back">Қойындыларды артқа айналдыру</string>
     <string name="tab_strip_scroll_forward">Қойындыларды алға айналдыру</string>
+    <string name="tab_strip_move_selected_left">Таңдалған қойындыны солға жылжыту</string>
     <string name="stock_photo_show_key">API кілтін көрсету</string>
     <string name="stock_photo_hide_key">API кілтін жасыру</string>
     <!-- Font picker -->

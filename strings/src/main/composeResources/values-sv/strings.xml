@@ -2160,6 +2160,7 @@
     <string name="crossword_next_level">Nästa nivå</string>
     <string name="tab_strip_scroll_back">Rulla flikarna bakåt</string>
     <string name="tab_strip_scroll_forward">Rulla flikarna framåt</string>
+    <string name="tab_strip_move_selected_left">Flytta den valda fliken åt vänster</string>
     <string name="stock_photo_show_key">Visa API-nyckeln</string>
     <string name="stock_photo_hide_key">Dölj API-nyckeln</string>
     <string name="story_prompt_window_title">Berätta din historia</string>

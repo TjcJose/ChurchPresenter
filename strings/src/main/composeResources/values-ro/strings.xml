@@ -2162,6 +2162,7 @@
     <string name="crossword_next_level">Nivelul următor</string>
     <string name="tab_strip_scroll_back">Derulare file înapoi</string>
     <string name="tab_strip_scroll_forward">Derulare file înainte</string>
+    <string name="tab_strip_move_selected_left">Mută fila selectată spre stânga</string>
     <string name="stock_photo_show_key">Afișare cheie API</string>
     <string name="stock_photo_hide_key">Ascundere cheie API</string>
     <!-- Font picker -->

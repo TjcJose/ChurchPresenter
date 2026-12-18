@@ -2652,6 +2652,7 @@
     <string name="crossword_next_level">Taʻahiraʻa i muri iho</string>
     <string name="tab_strip_scroll_back">Faʻaneʻe i te mau ʻapi i muri</string>
     <string name="tab_strip_scroll_forward">Faʻaneʻe i te mau ʻapi i mua</string>
+    <string name="tab_strip_move_selected_left">A faʻanefe i te ʻapi maʻiri i mua</string>
     <string name="stock_photo_show_key">Faʻaʻite i te tāviri API</string>
     <string name="stock_photo_hide_key">Hunā i te tāviri API</string>
 

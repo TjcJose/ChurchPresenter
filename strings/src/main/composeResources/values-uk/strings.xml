@@ -2133,6 +2133,7 @@
     <string name="crossword_next_level">Наступний рівень</string>
     <string name="tab_strip_scroll_back">Прокрутити вкладки назад</string>
     <string name="tab_strip_scroll_forward">Прокрутити вкладки вперед</string>
+    <string name="tab_strip_move_selected_left">Перемістити вибрану вкладку вліво</string>
     <string name="stock_photo_show_key">Показати API-ключ</string>
     <string name="stock_photo_hide_key">Приховати API-ключ</string>
     <!-- Font picker -->

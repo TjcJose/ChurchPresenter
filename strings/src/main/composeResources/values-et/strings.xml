@@ -2164,6 +2164,7 @@
     <string name="crossword_next_level">Järgmine tase</string>
     <string name="tab_strip_scroll_back">Keri kaarte tagasi</string>
     <string name="tab_strip_scroll_forward">Keri kaarte edasi</string>
+    <string name="tab_strip_move_selected_left">Liiguta valitud vahekaarti vasakule</string>
     <string name="stock_photo_show_key">Näita API võtit</string>
     <string name="stock_photo_hide_key">Peida API võti</string>
     <!-- Font picker -->

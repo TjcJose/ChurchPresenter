@@ -2160,6 +2160,7 @@
     <string name="crossword_next_level">Nivel siguiente</string>
     <string name="tab_strip_scroll_back">Desplazar pestañas hacia atrás</string>
     <string name="tab_strip_scroll_forward">Desplazar pestañas hacia delante</string>
+    <string name="tab_strip_move_selected_left">Mover la pestaña seleccionada a la izquierda</string>
     <string name="stock_photo_show_key">Mostrar clave API</string>
     <string name="stock_photo_hide_key">Ocultar clave API</string>
     <!-- Font picker -->

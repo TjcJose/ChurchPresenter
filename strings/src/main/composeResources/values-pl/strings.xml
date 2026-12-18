@@ -2133,6 +2133,7 @@
     <string name="crossword_next_level">Następny poziom</string>
     <string name="tab_strip_scroll_back">Przewiń karty wstecz</string>
     <string name="tab_strip_scroll_forward">Przewiń karty do przodu</string>
+    <string name="tab_strip_move_selected_left">Przesuń wybraną kartę w lewo</string>
     <string name="stock_photo_show_key">Pokaż klucz API</string>
     <string name="stock_photo_hide_key">Ukryj klucz API</string>
     <!-- Font picker -->

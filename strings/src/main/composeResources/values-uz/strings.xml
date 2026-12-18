@@ -2160,6 +2160,7 @@
     <string name="crossword_next_level">Keyingi bosqich</string>
     <string name="tab_strip_scroll_back">Boʻlimlarni orqaga surish</string>
     <string name="tab_strip_scroll_forward">Boʻlimlarni oldinga surish</string>
+    <string name="tab_strip_move_selected_left">Tanlangan boʻlimni chapga surish</string>
     <string name="stock_photo_show_key">API kalitni koʻrsatish</string>
     <string name="stock_photo_hide_key">API kalitni yashirish</string>
     <string name="story_prompt_window_title">Hikoyangizni ulashing</string>
