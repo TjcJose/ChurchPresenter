@@ -48,6 +48,9 @@ internal class MainDesktopState(
     /** A hymn row the Hymn tab is to bring back on screen — a schedule presentation with a hymn number. */
     var selectedHymnItem by mutableStateOf<ScheduleItem.PresentationItem?>(null)
     var selectedHymnItemVersion by mutableStateOf(0)
+
+    /** Whether [selectedHymnItem] is to go live, not merely open — a Schedule row played, not clicked. */
+    var selectedHymnItemGoLive by mutableStateOf(false)
     var selectedMediaItem by mutableStateOf<ScheduleItem.MediaItem?>(null)
     var selectedMediaItemVersion by mutableStateOf(0)
     var selectedLowerThirdItem by mutableStateOf<ScheduleItem.LowerThirdItem?>(null)
@@ -75,12 +78,14 @@ internal class MainDesktopState(
     /**
      * Hands [item] to the tab that opens it, bumping its version; false for a type no tab opens this
      * way. [songAction] is what the Songs tab does with a song: a click opens it, a go-live puts it up.
+     * [hymnGoLive] is what a hymn row does: a click opens it, a Schedule play puts it on screen.
      */
     fun select(
         item: ScheduleItem,
         songAction: ScheduleSongAction = ScheduleSongAction.OPEN,
         songSource: String = "schedule",
         verseGoLive: Boolean = false,
+        hymnGoLive: Boolean = false,
     ): Boolean {
         when (item) {
             is ScheduleItem.SongItem -> {
@@ -100,6 +105,7 @@ internal class MainDesktopState(
                 // never loads it, so the two tabs keep their own decks.
                 if (item.isHymn) {
                     selectedHymnItem = item
+                    selectedHymnItemGoLive = hymnGoLive
                     selectedHymnItemVersion++
                 } else {
                     selectedPresentationItem = item

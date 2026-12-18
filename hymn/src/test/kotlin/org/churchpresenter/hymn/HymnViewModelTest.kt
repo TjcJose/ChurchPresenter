@@ -100,6 +100,59 @@ class HymnViewModelTest {
     }
 
     @Test
+    fun searchEnterPicksTheFirstMatchThenSignalsGoLive() {
+        val hymns = listOf(hymn("001", "Alpha"), hymn("129", "Bravo"), hymn("050", "Charlie"))
+        val viewModel = HymnViewModel(library = { hymns })
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.searchQuery = "1"
+
+        // First Enter: nothing visible is selected, so the top match is picked and brought into view.
+        assertEquals(HymnSearchEnterAction.SELECT_FIRST, viewModel.searchEnter())
+        assertEquals("001", viewModel.selectedNumber)
+        assertEquals("001", viewModel.listScrollTarget)
+        viewModel.consumeListScrollTarget()
+
+        // Second Enter: the picked match is now the visible selection, so it goes on screen.
+        assertEquals(HymnSearchEnterAction.GO_LIVE, viewModel.searchEnter())
+    }
+
+    @Test
+    fun searchEnterWithNoMatchDoesNothing() {
+        val viewModel = HymnViewModel(library = { listOf(hymn("001")) })
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.searchQuery = "nothing"
+
+        assertEquals(HymnSearchEnterAction.NONE, viewModel.searchEnter())
+        assertNull(viewModel.selectedNumber)
+    }
+
+    @Test
+    fun revealSelectedInFullListClearsTheFiltersAndTargetsTheSelection() {
+        val hymns = listOf(hymn("001", "Alpha"), hymn("129", "Bravo"))
+        val viewModel = HymnViewModel(library = { hymns })
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.select(hymns[1])
+        viewModel.searchQuery = "1"
+        viewModel.showFavoritesOnly = true
+
+        viewModel.revealSelectedInFullList()
+
+        assertEquals("", viewModel.searchQuery)
+        assertFalse(viewModel.showFavoritesOnly)
+        assertEquals("129", viewModel.listScrollTarget)
+    }
+
+    @Test
+    fun revealSelectedInFullListWithNoSelectionDoesNotScroll() {
+        val viewModel = HymnViewModel(library = { listOf(hymn("001")) })
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+
+        viewModel.revealSelectedInFullList()
+
+        assertNull(viewModel.listScrollTarget)
+    }
+
+    @Test
     fun selectionDropsWhenTheHymnDisappearsOnRescan() {
         val hymns = mutableListOf(hymn("001"))
         val viewModel = HymnViewModel(library = { hymns.toList() })

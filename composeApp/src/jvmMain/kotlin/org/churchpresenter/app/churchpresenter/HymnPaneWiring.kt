@@ -27,5 +27,7 @@ internal fun MainDesktopScope.HymnTabPane() {
         vlcAvailable = isVlcAvailable,
         selectedHymnItem = state.selectedHymnItem,
         selectedHymnItemVersion = state.selectedHymnItemVersion,
+        goLive = state.selectedHymnItemGoLive,
+        onHymnGoLiveHandled = { state.selectedHymnItemGoLive = false },
     )
 }

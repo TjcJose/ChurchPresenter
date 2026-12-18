@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.delay
 import org.churchpresenter.core.models.schedule.ScheduleItem
 import org.churchpresenter.settings.AppSettings
+import org.churchpresenter.sharedui.composables.LocalWentLive
 import org.churchpresenter.slides.SlidesOutput
 import org.churchpresenter.slides.viewmodel.PresentationViewModel
 
@@ -56,8 +58,14 @@ fun HymnTab(
     vlcAvailable: Boolean = true,
     selectedHymnItem: ScheduleItem? = null,
     selectedHymnItemVersion: Int = 0,
+    /** A Schedule row asked this hymn tab to put the hymn it names on screen, not merely open it. */
+    goLive: Boolean = false,
+    /** Resets [goLive] once the hymn is up, so a later selection never re-fires it. */
+    onHymnGoLiveHandled: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val scope = rememberCoroutineScope()
+    val wentLive = LocalWentLive.current
     LaunchedEffect(appSettings.hymnSettings) {
         viewModel.configure(appSettings.hymnSettings)
     }
@@ -102,6 +110,24 @@ fun HymnTab(
                     )
                 }
             },
+            // The search field's second Enter goes live with the selected hymn.
+            onGoLive = { hymn ->
+                hymn.imageFolder?.let { folder ->
+                    if (slidesViewModel.selectedPresentation?.absolutePath != folder.absolutePath) {
+                        slidesViewModel.loadImageFolder(folder)
+                    }
+                }
+                presenterManager?.let {
+                    hymnGoLiveRevealing(
+                        viewModel,
+                        slidesViewModel,
+                        it,
+                        slidesViewModel.selectedSlideIndex,
+                        wentLive,
+                        scope,
+                    )
+                }
+            },
             modifier = Modifier.fillMaxHeight().weight(HYMN_LIST_WEIGHT),
         )
         HymnSlidePane(
@@ -109,6 +135,8 @@ fun HymnTab(
             slidesViewModel = slidesViewModel,
             presenterManager = presenterManager,
             viewModel = viewModel,
+            goLive = goLive,
+            onHymnGoLiveHandled = onHymnGoLiveHandled,
             modifier = Modifier.fillMaxHeight().weight(HYMN_SLIDES_WEIGHT),
         )
     }

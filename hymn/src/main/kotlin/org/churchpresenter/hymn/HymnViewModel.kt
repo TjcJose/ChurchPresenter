@@ -1,5 +1,6 @@
 package org.churchpresenter.hymn
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,9 @@ private const val DEFAULT_AUDIO_VOLUME = 1f
  * in list order, or shuffle the favorites. [NONE] plays one track and stops, as it always did.
  */
 enum class HymnPlayMode { NONE, REPEAT_ONE, REPEAT_LIST, SHUFFLE }
+
+/** What the search field's Enter did, so the pane can act on it without knowing the slides. */
+enum class HymnSearchEnterAction { NONE, SELECT_FIRST, GO_LIVE }
 
 /**
  * The Hymn tab's state: the scanned library, the search over number and title, the selected hymn,
@@ -43,6 +47,16 @@ class HymnViewModel(
     var filterType: String by mutableStateOf(Constants.CONTAINS)
 
     var selectedNumber: String? by mutableStateOf(null)
+
+    /**
+     * The list's scroll position, held here so it survives a switch away from the tab -- the pane
+     * leaves composition on a tab switch, so its own `remember`ed state would otherwise reset the
+     * list to the first hymn on return.
+     */
+    val listState = LazyListState()
+
+    /** The hymn number the list is asked to bring into view, consumed by the pane's scroll effect. */
+    var listScrollTarget: String? by mutableStateOf(null)
 
     /** Incremented when the scanned library changes, so observers can push catalog updates. */
     var catalogVersion by mutableStateOf(0)
@@ -142,6 +156,38 @@ class HymnViewModel(
 
     fun select(hymn: HymnItem) {
         selectedNumber = hymn.number
+    }
+
+    /**
+     * The search field's Enter: with no visible hymn selected, select the first match and ask the
+     * list to bring it into view; with one already selected, the operator's second Enter puts it on
+     * screen. Nothing to pick returns [HymnSearchEnterAction.NONE].
+     */
+    fun searchEnter(): HymnSearchEnterAction {
+        val results = hymns
+        if (results.isEmpty()) return HymnSearchEnterAction.NONE
+        val selected = selectedHymn
+        val selectedIsVisible = selected != null && results.any { it.number == selected.number }
+        if (selectedIsVisible) return HymnSearchEnterAction.GO_LIVE
+        val first = results.first()
+        selectedNumber = first.number
+        listScrollTarget = first.number
+        return HymnSearchEnterAction.SELECT_FIRST
+    }
+
+    /**
+     * Brings the selected hymn back into context after it goes on screen: clears the search and the
+     * favorites-only filter so the list shows the whole hymnbook, and asks it to scroll to the hymn.
+     */
+    fun revealSelectedInFullList() {
+        searchQuery = ""
+        showFavoritesOnly = false
+        listScrollTarget = selectedNumber
+    }
+
+    /** The hymn number the list is to scroll to, cleared once the pane has scrolled. */
+    fun consumeListScrollTarget() {
+        listScrollTarget = null
     }
 
     /** Adds [hymn] to the favorites, or removes it when it is one — the row heart's toggle. */

@@ -42,7 +42,9 @@ internal class ScheduleRowHandlers(
     /** Puts a schedule deck on screen: the Presentation tab's, or the Hymn tab's for a hymn row. */
     fun presentPresentation(item: ScheduleItem.PresentationItem) {
         selectTab(tabForScheduleItem(item) ?: Tabs.PRESENTATION)
-        state.select(item)
+        // A hymn row is played, not merely opened: the Hymn tab puts the hymn it names on screen
+        // rather than leaving whatever the tab last showed up.
+        state.select(item, hymnGoLive = item.isHymn)
         presenting(Presenting.PRESENTATION)
     }
 

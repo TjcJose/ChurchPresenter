@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.HorizontalDivider
@@ -34,11 +33,17 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,18 +105,32 @@ private val ACTION_BUTTON_WIDTH = 40.dp
  * The tab's left pane: the search bar (input, filter, query button), the VLC-missing warning, the
  * Number/Title/actions column header, and the list of hymns — one row per hymn with its Add to
  * Schedule, Piano and Vocal buttons.
+ *
+ * [onGoLive] puts a hymn on screen — the search field's second Enter hands the selected hymn to it.
  */
 @Composable
 internal fun HymnListPane(
     viewModel: HymnViewModel,
     vlcAvailable: Boolean,
     onAddToSchedule: (HymnItem) -> Unit,
+    onGoLive: (HymnItem) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    // The list's scroll position, hoisted so it survives a filter that empties the list and back.
-    val listState = rememberLazyListState()
+    // The list's scroll position lives in the ViewModel, so it survives both a filter that empties
+    // the list and back, and a switch away from the tab (which removes this pane from composition).
+    val listState = viewModel.listState
+    // Bring a hymn into view when the ViewModel asks: the search field's first Enter picks the first
+    // match, and a go-live reveals the selected hymn in the full list.
+    LaunchedEffect(viewModel.listScrollTarget) {
+        val target = viewModel.listScrollTarget ?: return@LaunchedEffect
+        val index = viewModel.hymns.indexOfFirst { it.number == target }
+        if (index >= 0) {
+            listState.scrollToItem(index.coerceIn(0, (viewModel.hymns.size - 1).coerceAtLeast(0)))
+        }
+        viewModel.consumeListScrollTarget()
+    }
     Column(modifier = modifier) {
-        HymnSearchBar(viewModel, Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
+        HymnSearchBar(viewModel, onGoLive, Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
         if (!vlcAvailable) {
             Text(
                 text = stringResource(Res.string.media_vlc_install),
@@ -178,7 +197,11 @@ internal fun HymnListPane(
  * choice over how the input is matched, and a query button that re-reads the folders from disk.
  */
 @Composable
-private fun HymnSearchBar(viewModel: HymnViewModel, modifier: Modifier = Modifier) {
+private fun HymnSearchBar(
+    viewModel: HymnViewModel,
+    onGoLive: (HymnItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val containsText = stringResource(Res.string.contains)
     val startsWithText = stringResource(Res.string.starts_with)
     val exactMatchText = stringResource(Res.string.exact_match)
@@ -197,7 +220,7 @@ private fun HymnSearchBar(viewModel: HymnViewModel, modifier: Modifier = Modifie
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        HymnSearchField(viewModel, Modifier.weight(1f))
+        HymnSearchField(viewModel, onGoLive, Modifier.weight(1f))
         DropdownSelector(
             label = stringResource(Res.string.filter),
             items = displayByKey.values.toList(),
@@ -208,9 +231,14 @@ private fun HymnSearchBar(viewModel: HymnViewModel, modifier: Modifier = Modifie
     }
 }
 
-/** The input: a sunken well at the dropdowns' height, so the three sit on one line. */
+/** The input: a sunken well at the dropdowns' height, so the three sit on one line. Two Enters
+ *  put the selected hymn on screen — the first picks the top match, the second goes live. */
 @Composable
-private fun HymnSearchField(viewModel: HymnViewModel, modifier: Modifier = Modifier) {
+private fun HymnSearchField(
+    viewModel: HymnViewModel,
+    onGoLive: (HymnItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier
             .widthIn(min = 120.dp)
@@ -229,7 +257,21 @@ private fun HymnSearchField(viewModel: HymnViewModel, modifier: Modifier = Modif
             BasicTextField(
                 value = viewModel.searchQuery,
                 onValueChange = { viewModel.searchQuery = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
+                    // Enter stays in the field, so the second press reaches it too: the first
+                    // selects the top match, the second puts the selected hymn on screen.
+                    .onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown &&
+                            (event.key == Key.Enter || event.key == Key.NumPadEnter)
+                        ) {
+                            if (viewModel.searchEnter() == HymnSearchEnterAction.GO_LIVE) {
+                                viewModel.selectedHymn?.let(onGoLive)
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    },
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
                     color = MaterialTheme.colorScheme.onSurface,
                 ),

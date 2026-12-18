@@ -112,7 +112,8 @@ import java.io.File
  * keys, or a clicker's Page Up/Down — page it, exactly like the Presentation tab.
  *
  * [viewModel] carries the audio transport; while a track is loaded its player bar sits above the
- * slides.
+ * slides. [goLive] is the Schedule's request to put the hymn the pane holds on screen (a row the
+ * Hymn tab placed in the service order); [onHymnGoLiveHandled] resets it once the hymn is up.
  */
 @Composable
 internal fun HymnSlidePane(
@@ -120,6 +121,8 @@ internal fun HymnSlidePane(
     slidesViewModel: PresentationViewModel,
     presenterManager: SlidesOutput?,
     viewModel: HymnViewModel,
+    goLive: Boolean = false,
+    onHymnGoLiveHandled: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val slides = hymn?.takeIf { it.imageFolder != null }
@@ -168,12 +171,13 @@ internal fun HymnSlidePane(
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 shortcuts.handleGoLiveKey(event, rootFocused, canGoLive) {
                     if (presenterManager != null) {
-                        hymnGoLiveAtSlide(
+                        hymnGoLiveRevealing(
+                            viewModel,
                             slidesViewModel,
                             presenterManager,
                             slidesViewModel.selectedSlideIndex,
-                            wentLive = wentLive,
-                            scope = scope,
+                            wentLive,
+                            scope,
                         )
                     }
                 } || when {
@@ -192,13 +196,24 @@ internal fun HymnSlidePane(
         HymnPlayerBar(viewModel, Modifier.fillMaxWidth())
         if (slides != null) {
             val folder = slides.imageFolder!!
-            LaunchedEffect(folder.absolutePath) {
+            // A Schedule go-live puts the hymn this pane holds on screen the moment its folder has
+            // loaded — a row plays the hymn it names, never whatever the tab last showed. The flag
+            // is reset once handled, so a later click or search never re-fires it.
+            LaunchedEffect(folder.absolutePath, goLive) {
                 slidesViewModel.loadImageFolder(folder)
+                if (goLive && presenterManager != null && slidesViewModel.slideFiles.isNotEmpty()) {
+                    hymnGoLiveRevealing(
+                        viewModel, slidesViewModel, presenterManager,
+                        slidesViewModel.selectedSlideIndex, wentLive, scope,
+                    )
+                }
+                if (goLive) onHymnGoLiveHandled()
             }
             HymnSlideToolbar(
                 hymn = slides,
                 slidesViewModel = slidesViewModel,
                 presenterManager = presenterManager,
+                viewModel = viewModel,
                 scope = scope,
                 wentLive = wentLive,
                 modifier = Modifier.fillMaxWidth(),
@@ -210,12 +225,13 @@ internal fun HymnSlidePane(
             slidesViewModel = slidesViewModel,
             onShowSlide = { index ->
                 if (presenterManager != null) {
-                    hymnGoLiveAtSlide(
+                    hymnGoLiveRevealing(
+                        viewModel,
                         slidesViewModel,
                         presenterManager,
                         index,
-                        wentLive = wentLive,
-                        scope = scope,
+                        wentLive,
+                        scope,
                     )
                 }
             },
@@ -266,6 +282,7 @@ private fun HymnSlideToolbar(
     hymn: HymnItem,
     slidesViewModel: PresentationViewModel,
     presenterManager: SlidesOutput?,
+    viewModel: HymnViewModel,
     scope: CoroutineScope,
     wentLive: (ScheduleItem) -> Unit,
     modifier: Modifier = Modifier,
@@ -307,12 +324,13 @@ private fun HymnSlideToolbar(
         GoLiveButton(
             onClick = {
                 if (presenterManager != null) {
-                    hymnGoLiveAtSlide(
+                    hymnGoLiveRevealing(
+                        viewModel,
                         slidesViewModel,
                         presenterManager,
                         slidesViewModel.selectedSlideIndex,
-                        wentLive = wentLive,
-                        scope = scope,
+                        wentLive,
+                        scope,
                     )
                 }
             },
@@ -586,6 +604,23 @@ fun hymnGoLiveAtSlide(
     slidesViewModel.selectedPresentation?.let { file ->
         wentLive(hymnPresentationRow(file, slidesViewModel.slideFiles.size))
     }
+}
+
+/**
+ * [hymnGoLiveAtSlide] followed by bringing the selected hymn back into the full list: the hymn's own
+ * go-lives (the toolbar, a thumbnail, the Go Live key, the search field's second Enter, a Schedule
+ * row) all end with the list showing where in the hymnbook the hymn sits, clear of the search.
+ */
+fun hymnGoLiveRevealing(
+    viewModel: HymnViewModel,
+    slidesViewModel: PresentationViewModel,
+    presenterManager: SlidesOutput,
+    index: Int,
+    wentLive: (ScheduleItem) -> Unit,
+    scope: CoroutineScope,
+) {
+    hymnGoLiveAtSlide(slidesViewModel, presenterManager, index, wentLive, scope)
+    viewModel.revealSelectedInFullList()
 }
 
 private fun decodeSlide(file: File): ImageBitmap? = runCatching {
