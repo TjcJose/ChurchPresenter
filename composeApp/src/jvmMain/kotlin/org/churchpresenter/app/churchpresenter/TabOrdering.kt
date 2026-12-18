@@ -1,7 +1,6 @@
 package org.churchpresenter.app.churchpresenter
 
 import org.churchpresenter.sharedui.models.Tabs
-import kotlin.math.roundToInt
 
 /**
  * The top bar's tab order: what the operator dragged it to, held apart from the composable that
@@ -24,16 +23,6 @@ internal fun tabOrderFromVisible(reordered: List<Tabs>, currentOrder: List<Strin
     val rest = Tabs.entries.map { it.name }.filter { it !in reorderedNames }
     val rank = currentOrder.withIndex().associate { (index, name) -> name to index }
     return reorderedNames + rest.sortedBy { rank[it] ?: Int.MAX_VALUE }
-}
-
-/**
- * Where a drag that has pulled the pointer [offset] pixels from [dragged] drops, in slot terms.
- * Only the dragged tab moves while the drag is in flight, so the drop slot is the start slot
- * advanced by the number of whole slots the pointer has travelled.
- */
-internal fun dropIndexFor(dragged: Int, offset: Float, stridePx: Float, lastIndex: Int): Int {
-    if (dragged < 0 || lastIndex < 0 || stridePx <= 0f) return dragged
-    return (dragged + (offset / stridePx).roundToInt()).coerceIn(0, lastIndex)
 }
 
 /** [this] with the tab at [from] moved to [to], or [this] unchanged when that is a no-op. */

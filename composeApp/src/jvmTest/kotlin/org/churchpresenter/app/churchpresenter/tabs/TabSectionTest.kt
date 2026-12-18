@@ -9,23 +9,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasText
+import org.churchpresenter.app.churchpresenter.composables.TAB_STRIP_ARROW_BACK_TAG
+import org.churchpresenter.app.churchpresenter.composables.TAB_STRIP_ARROW_FORWARD_TAG
+import org.churchpresenter.app.churchpresenter.composables.TAB_STRIP_MOVE_LEFT_TAG
 import org.churchpresenter.settings.TabLabelMargin
 import org.churchpresenter.app.churchpresenter.composables.LABELED_TAB_MIN_WIDTH
 import org.churchpresenter.app.churchpresenter.composables.labeledTabMinWidth
@@ -89,9 +93,10 @@ class TabSectionTest {
      * The overflow arrows: clickable, and the only clickable nodes here carrying no text (every tab
      * is addressed by its label). Selecting them positionally would break the moment the row scrolls.
      * In row order the back arrow comes first, so with both present index 0 is back and 1 is forward.
+     * Tagged, so the move-left reorder button (also an icon, also clickable) is not counted as one.
      */
     private fun ComposeUiTest.arrows() =
-        onAllNodes(hasClickAction() and SemanticsMatcher.keyNotDefined(SemanticsProperties.Text))
+        onAllNodes(hasTestTag(TAB_STRIP_ARROW_BACK_TAG) or hasTestTag(TAB_STRIP_ARROW_FORWARD_TAG))
 
     private fun ComposeUiTest.arrowCount(): Int =
         arrows().fetchSemanticsNodes(atLeastOneRootRequired = false).size
@@ -321,25 +326,13 @@ class TabSectionTest {
     // ── Reorder ────────────────────────────────────────────────────────────────
 
     @Test
-    fun `long-press dragging a tab past its neighbour reorders the strip`() {
+    fun `clicking the move-left button moves the selected tab one slot toward the front`() {
         runComposeUiTest {
             val reordered = mutableListOf<List<Tabs>>()
             val tabs = listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.MEDIA)
-            tabBar(visibleTabs = tabs, onReorderTabs = { reordered.add(it) })
+            tabBar(visibleTabs = tabs, selectedTabIndex = 1, onReorderTabs = { reordered.add(it) })
 
-            val labels = renderedText()
-            val first = onNodeWithText(labels[0])
-            val firstWidth = first.fetchSemanticsNode().boundsInRoot.width
-            // A long press, then a drag: the dragged tab follows the pointer and drops one slot
-            // once it has travelled past half its own width (the drop slot rounds the travelled
-            // distance in tab widths). 0.6 of one tab width is safely one slot and no more — a
-            // full tab width could land on the tab beyond.
-            first.performTouchInput {
-                down(center)
-                advanceEventTime(1_000) // past the long-press timeout
-                moveBy(Offset(firstWidth * 0.6f, 0f))
-                up()
-            }
+            onNodeWithTag(TAB_STRIP_MOVE_LEFT_TAG).performClick()
             waitForIdle()
 
             assertEquals(listOf(listOf(Tabs.SONGS, Tabs.BIBLE, Tabs.MEDIA)), reordered)
@@ -347,21 +340,47 @@ class TabSectionTest {
     }
 
     @Test
-    fun `a long press without a drag moves no tab`() {
+    fun `the move-left button is disabled while the selected tab is already first`() {
         runComposeUiTest {
             val reordered = mutableListOf<List<Tabs>>()
-            val tabs = listOf(Tabs.BIBLE, Tabs.SONGS)
-            tabBar(visibleTabs = tabs, onReorderTabs = { reordered.add(it) })
+            val tabs = listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.MEDIA)
+            tabBar(visibleTabs = tabs, selectedTabIndex = 0, onReorderTabs = { reordered.add(it) })
 
-            val labels = renderedText()
-            onNodeWithText(labels[0]).performTouchInput {
-                down(center)
-                advanceEventTime(1_000)
-                up()
-            }
+            onNodeWithTag(TAB_STRIP_MOVE_LEFT_TAG).assertIsNotEnabled()
+            onNodeWithTag(TAB_STRIP_MOVE_LEFT_TAG).performClick()
             waitForIdle()
 
-            assertEquals(emptyList(), reordered, "a long press alone must not reorder")
+            assertEquals(emptyList(), reordered, "the first tab has nowhere to go")
+        }
+    }
+
+    @Test
+    fun `the move-left button is enabled once the selected tab has a slot to its left`() {
+        runComposeUiTest {
+            val tabs = listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.MEDIA)
+            tabBar(visibleTabs = tabs, selectedTabIndex = 2, onReorderTabs = {})
+
+            onNodeWithTag(TAB_STRIP_MOVE_LEFT_TAG).assertIsEnabled()
+        }
+    }
+
+    @Test
+    fun `hovering the move-left button shows its explanation`() {
+        runComposeUiTest {
+            // Icon-only so nothing else writes text: the only text a rest on the button adds is its
+            // own tooltip.
+            tabBar(
+                visibleTabs = listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.MEDIA),
+                selectedTabIndex = 1,
+                labelStyle = TabLabelStyle.ICONS,
+            )
+            assertEquals(emptyList(), renderedText(), "nothing is written until the pointer rests on the button")
+
+            onNodeWithTag(TAB_STRIP_MOVE_LEFT_TAG).performMouseInput { moveTo(center) }
+            mainClock.advanceTimeBy(TOOLTIP_DELAY_MS)
+            waitForIdle()
+
+            assertEquals(listOf("Move the selected tab left"), renderedText())
         }
     }
 

@@ -1,7 +1,6 @@
 package org.churchpresenter.app.churchpresenter.tabs
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
@@ -23,25 +22,19 @@ import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import org.churchpresenter.app.churchpresenter.composables.LabeledTab
 import org.churchpresenter.app.churchpresenter.composables.LabeledTabIndicator
 import org.churchpresenter.app.churchpresenter.composables.labeledTabMinWidth
 import org.churchpresenter.app.churchpresenter.composables.TabStripBackArrow
 import org.churchpresenter.app.churchpresenter.composables.TabStripForwardArrow
-import org.churchpresenter.app.churchpresenter.dropIndexFor
+import org.churchpresenter.app.churchpresenter.composables.TabStripMoveSelectedLeft
 import org.churchpresenter.app.churchpresenter.moved
 import org.churchpresenter.settings.TabLabelMargin
 import org.churchpresenter.settings.TabLabelStyle
@@ -62,16 +55,7 @@ fun TabSection(
     onReorderTabs: (List<Tabs>) -> Unit = {},
 ) {
     val scrollState = remember { ScrollState(0) }
-    // The order as the operator drags it, before [onReorderTabs] commits it. Reset when the tabs
-    // change from outside (a tab hidden or shown), so a drag never fights a hidden-tab change.
-    var reorder by remember(visibleTabs) { mutableStateOf(visibleTabs) }
-    // The tab being dragged, how far the pointer has pulled it, and the slot width the drop math
-    // works in (the dragged tab's own width, so one slot is one tab-width of travel).
-    var dragging by remember { mutableStateOf<Tabs?>(null) }
-    var dragOffset by remember { mutableStateOf(0f) }
-    var stridePx by remember { mutableStateOf(0f) }
-    // The selected tab by identity, so its highlight follows it through a drag (the index that
-    // drives the indicator only settles once the new order is committed).
+    // The selected tab by identity, so its highlight follows it when it is moved a slot left.
     val selectedTab = visibleTabs.getOrNull(selectedTabIndex)
 
     Row(
@@ -91,11 +75,10 @@ fun TabSection(
             indicator = { LabeledTabIndicator(selectedTabIndex) },
             divider = {},
         ) {
-            reorder.forEachIndexed { index, tab ->
+            visibleTabs.forEachIndexed { index, tab ->
                 val selected = tab == selectedTab
-                val isDragged = tab == dragging
-                // Keyed by identity, not position: a reorder must carry the dragged tab's node
-                // (and its running pointerInput) to its new slot, or the gesture restarts.
+                // Keyed by identity, not position: a reorder must carry the tab's node (and its
+                // hover state) to its new slot rather than recycling another tab's node into it.
                 key(tab) {
                     LabeledTab(
                         name = getStringName(tab),
@@ -104,44 +87,7 @@ fun TabSection(
                         labelStyle = labelStyle,
                         labelMargin = labelMargin,
                         onClick = { onTabSelected.invoke(index) },
-                        modifier = Modifier
-                            .guideTarget(GuideTargets.mainTab(tab))
-                            // Long-press drag reorders the strip: only the dragged tab follows
-                            // the pointer, lifted above its neighbours. Short press still
-                            // selects; a flick without the long press still scrolls the strip.
-                            .zIndex(if (isDragged) 1f else 0f)
-                            .graphicsLayer {
-                                translationX = if (isDragged) dragOffset else 0f
-                                val lift = if (isDragged) 1.04f else 1f
-                                scaleX = lift
-                                scaleY = lift
-                            }
-                            .pointerInput(tab) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = {
-                                        dragging = tab
-                                        dragOffset = 0f
-                                        stridePx = size.width.toFloat()
-                                    },
-                                    onDrag = { change, amount ->
-                                        change.consume()
-                                        dragOffset += amount.x
-                                    },
-                                    onDragEnd = {
-                                        val from = reorder.indexOf(tab)
-                                        val to = dropIndexFor(from, dragOffset, stridePx, reorder.lastIndex)
-                                        if (to != from) onReorderTabs(reorder.moved(from, to))
-                                        dragging = null
-                                        dragOffset = 0f
-                                        stridePx = 0f
-                                    },
-                                    onDragCancel = {
-                                        dragging = null
-                                        dragOffset = 0f
-                                        stridePx = 0f
-                                    },
-                                )
-                            },
+                        modifier = Modifier.guideTarget(GuideTargets.mainTab(tab)),
                         textStyle = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                         ),
@@ -155,6 +101,13 @@ fun TabSection(
         }
 
         TabStripForwardArrow(scrollState)
+
+        // The selected tab has a slot to its left to swap into; a click moves it one toward the
+        // front. This is the precise step that the strip has no other control for.
+        TabStripMoveSelectedLeft(
+            enabled = selectedTabIndex > 0,
+            onClick = { onReorderTabs(visibleTabs.moved(selectedTabIndex, selectedTabIndex - 1)) },
+        )
     }
 }
 

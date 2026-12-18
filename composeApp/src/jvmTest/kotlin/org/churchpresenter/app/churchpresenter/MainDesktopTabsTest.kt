@@ -215,21 +215,7 @@ class MainDesktopTabsTest {
         assertEquals(reversed.map { it.name }, tabOrderFromVisible(reordered = reversed, currentOrder = emptyList()))
     }
 
-    // ── dropIndexFor / moved (the drag's drop math) ─────────────────────────────
-
-    @Test
-    fun `dropIndexFor stays put with no drag or offset`() {
-        assertEquals(2, dropIndexFor(2, 0f, 100f, 5))
-        assertEquals(2, dropIndexFor(2, 50f, 0f, 5), "no stride means no drag is in flight")
-    }
-
-    @Test
-    fun `dropIndexFor moves one slot per stride, clamped to the strip`() {
-        assertEquals(3, dropIndexFor(2, 100f, 100f, 5))
-        assertEquals(1, dropIndexFor(2, -100f, 100f, 5))
-        assertEquals(0, dropIndexFor(2, -500f, 100f, 5), "cannot drop before the first tab")
-        assertEquals(5, dropIndexFor(2, 500f, 100f, 5), "cannot drop past the last tab")
-    }
+    // ── moved (the reorder's slot math) ─────────────────────────────────────────
 
     @Test
     fun `moved relocates the item and leaves a no-op alone`() {
