@@ -1856,6 +1856,7 @@
     <string name="recorder_refresh_devices">刷新设备</string>
     <string name="recorder_format">格式</string>
     <string name="recorder_bitrate">码率</string>
+    <string name="recorder_gain">增益</string>
     <string name="recorder_output_folder">保存到</string>
     <string name="recorder_choose_folder">选择文件夹</string>
     <string name="recorder_open_folder">打开文件夹</string>
