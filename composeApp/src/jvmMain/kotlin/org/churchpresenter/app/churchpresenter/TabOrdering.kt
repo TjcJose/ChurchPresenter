@@ -26,19 +26,14 @@ internal fun tabOrderFromVisible(reordered: List<Tabs>, currentOrder: List<Strin
     return reorderedNames + rest.sortedBy { rank[it] ?: Int.MAX_VALUE }
 }
 
-/** Where a drag that has pulled the pointer [offset] pixels from [dragged] drops, in slot terms. */
+/**
+ * Where a drag that has pulled the pointer [offset] pixels from [dragged] drops, in slot terms.
+ * Only the dragged tab moves while the drag is in flight, so the drop slot is the start slot
+ * advanced by the number of whole slots the pointer has travelled.
+ */
 internal fun dropIndexFor(dragged: Int, offset: Float, stridePx: Float, lastIndex: Int): Int {
     if (dragged < 0 || lastIndex < 0 || stridePx <= 0f) return dragged
     return (dragged + (offset / stridePx).roundToInt()).coerceIn(0, lastIndex)
-}
-
-/** How far the tab at [index] slides while a drag is in flight, to open a gap at the drop point. */
-internal fun tileShift(index: Int, dragged: Int, drop: Int, offset: Float, stridePx: Float): Float = when {
-    dragged < 0 -> 0f
-    index == dragged -> offset
-    dragged < drop && index in (dragged + 1)..drop -> -stridePx
-    dragged > drop && index in drop until dragged -> stridePx
-    else -> 0f
 }
 
 /** [this] with the tab at [from] moved to [to], or [this] unchanged when that is a no-op. */

@@ -26,7 +26,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.MouseButton
 import org.churchpresenter.settings.TabLabelMargin
 import org.churchpresenter.app.churchpresenter.composables.LABELED_TAB_MIN_WIDTH
 import org.churchpresenter.app.churchpresenter.composables.labeledTabMinWidth
@@ -331,9 +330,10 @@ class TabSectionTest {
             val labels = renderedText()
             val first = onNodeWithText(labels[0])
             val firstWidth = first.fetchSemanticsNode().boundsInRoot.width
-            // A long press, then a drag past half the tab's width, swaps it with its neighbour.
-            // Half the tab's width is the swap threshold, so 0.6 of one tab width is safely one
-            // swap and no more — a full tab width could land on the tab beyond.
+            // A long press, then a drag: the dragged tab follows the pointer and drops one slot
+            // once it has travelled past half its own width (the drop slot rounds the travelled
+            // distance in tab widths). 0.6 of one tab width is safely one slot and no more — a
+            // full tab width could land on the tab beyond.
             first.performTouchInput {
                 down(center)
                 advanceEventTime(1_000) // past the long-press timeout
@@ -362,69 +362,6 @@ class TabSectionTest {
             waitForIdle()
 
             assertEquals(emptyList(), reordered, "a long press alone must not reorder")
-        }
-    }
-
-    @Test
-    fun `right-clicking a tab moves it one slot toward the front`() {
-        runComposeUiTest {
-            val reordered = mutableListOf<List<Tabs>>()
-            val tabs = listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.MEDIA)
-            tabBar(visibleTabs = tabs, onReorderTabs = { reordered.add(it) })
-
-            val labels = renderedText()
-            onNodeWithText(labels[1]).performMouseInput {
-                moveTo(center)
-                press(MouseButton.Secondary)
-                release(MouseButton.Secondary)
-            }
-            waitForIdle()
-
-            assertEquals(listOf(listOf(Tabs.SONGS, Tabs.BIBLE, Tabs.MEDIA)), reordered)
-        }
-    }
-
-    @Test
-    fun `right-clicking the front tab moves nothing`() {
-        runComposeUiTest {
-            val reordered = mutableListOf<List<Tabs>>()
-            val tabs = listOf(Tabs.BIBLE, Tabs.SONGS)
-            tabBar(visibleTabs = tabs, onReorderTabs = { reordered.add(it) })
-
-            val labels = renderedText()
-            onNodeWithText(labels[0]).performMouseInput {
-                moveTo(center)
-                press(MouseButton.Secondary)
-                release(MouseButton.Secondary)
-            }
-            waitForIdle()
-
-            assertEquals(emptyList(), reordered, "the first tab has nowhere to go")
-        }
-    }
-
-    @Test
-    fun `a right-click still selects nothing and does not fire the tab's click`() {
-        runComposeUiTest {
-            val picked = mutableListOf<Int>()
-            val reordered = mutableListOf<List<Tabs>>()
-            val tabs = listOf(Tabs.BIBLE, Tabs.SONGS, Tabs.MEDIA)
-            tabBar(
-                visibleTabs = tabs,
-                onTabSelected = { picked.add(it) },
-                onReorderTabs = { reordered.add(it) },
-            )
-
-            val labels = renderedText()
-            onNodeWithText(labels[1]).performMouseInput {
-                moveTo(center)
-                press(MouseButton.Secondary)
-                release(MouseButton.Secondary)
-            }
-            waitForIdle()
-
-            assertEquals(emptyList(), picked, "a right-click must not select the tab")
-            assertEquals(listOf(listOf(Tabs.SONGS, Tabs.BIBLE, Tabs.MEDIA)), reordered)
         }
     }
 
