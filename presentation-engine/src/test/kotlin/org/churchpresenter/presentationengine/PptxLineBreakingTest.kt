@@ -321,4 +321,16 @@ class PptxLineBreakingTest {
             assertEquals(2, lineCount(box), "text beside a hanging bullet wraps at box - marL")
         }
     }
+
+    @Test
+    fun `a CJK run breaks anywhere, filling its line like PowerPoint`() {
+        // PowerPoint breaks a CJK run between any two characters, so a line fills its box. Java's
+        // hanging layout instead treats the space-delimited run as one unbreakable "word" and stops
+        // at the whitespace that starts it, leaving the line short (here after "甲", ~a fifth of the
+        // box). The first line must break within the run to reach the box's right edge.
+        val text = "甲 乙丙丁戊己庚辛壬癸子丑"
+        val width = visibleWidth("甲 乙丙丁戊己") + 2.0
+        val first = rightmostInkOfRow(render(width, text) {}, 0)
+        assertTrue(first >= width - 8, "line 1 breaks within the CJK run and fills the box (ink=$first width=$width)")
+    }
 }

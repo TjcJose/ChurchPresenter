@@ -294,10 +294,34 @@ private fun LineBreakMeasurer.nextHangingLayout(
         position = start
         // A limit inside a word cuts it there, so pull it back to the start of the line's last word.
         val lastWordStart = text.substring(start, end).trimEnd().indexOfLast { it.isWhitespace() } + 1
-        if (lastWordStart <= 0) return nextLayout(width, limit, true)
+        // A CJK "word" — a run with no spaces — may break between any two of its characters, so it
+        // can be broken further to fill the line, as PowerPoint does. Java's hanging layout treats
+        // it as one unbreakable word and stops at the whitespace that starts it, leaving the line
+        // short. Break within the run at the width instead of pulling back.
+        val cjk = hasCjk(text, start + lastWordStart, end)
+        if (lastWordStart <= 0 || cjk) return nextLayout(width, limit, cjk)
         cap = start + lastWordStart
     }
 }
+
+/** Whether [text] from [from] to [to] holds a CJK run — a stretch that may break anywhere. */
+private fun hasCjk(text: String, from: Int, to: Int): Boolean {
+    var i = from
+    while (i < to) {
+        val codePoint = text.codePointAt(i)
+        if (Character.UnicodeScript.of(codePoint) in CJK_SCRIPTS) return true
+        i += Character.charCount(codePoint)
+    }
+    return false
+}
+
+private val CJK_SCRIPTS = setOf(
+    Character.UnicodeScript.HAN,
+    Character.UnicodeScript.HIRAGANA,
+    Character.UnicodeScript.KATAKANA,
+    Character.UnicodeScript.HANGUL,
+    Character.UnicodeScript.BOPOMOFO,
+)
 
 /** The size POI probes a font at to ask which characters it can show; any size answers the same. */
 private const val FONT_PROBE_SIZE = 10.0
