@@ -54,6 +54,103 @@ internal class KernedParagraph(paragraph: TextParagraph<*, *, *>) : DrawTextPara
 
     fun markFirst(first: Boolean) = setFirstParagraph(first)
 
+    // POI keeps `x`/`y` package-private; capture them here so [draw] can lay the lines out the
+    // way it needs to (the paragraph's own [getY] is read as its height after drawing).
+    private var startX = 0.0
+    private var startY = 0.0
+    private var drawnHeight = 0.0
+
+    override fun setPosition(x: Double, y: Double) {
+        startX = x
+        startY = y
+        super.setPosition(x, y)
+    }
+
+    override fun getY(): Double = drawnHeight
+
+    /**
+     * POI's `DrawTextParagraph.draw` (Apache POI 5.5.1) with the first line's horizontal position
+     * corrected. POI starts every line at `x + marL`, ignoring the paragraph's `indent`, and
+     * centers a line within `anchor - marL` — but the first line's text area is `anchor - marL -
+     * indent` wide (see [getWrappingWidth]). A paragraph Designer writes with a large `marL` and an
+     * equal negative `indent` (how it centers a single line in a wide box) is pushed right by
+     * `-indent/2` under POI, which slides a line PowerPoint fits out past its box and off the slide
+     * — the deck this fix was written for had its Lord's Prayer run off the right edge. The first
+     * line starts at `x + marL + indent` and every line is aligned within its own wrapping width.
+     * A paragraph with no `indent` (the common case) draws exactly as POI draws it.
+     */
+    override fun draw(graphics: Graphics2D) {
+        if (lines.isEmpty()) return
+        val isHSLF = isHSLF()
+        var penY = startY
+        val indentLevel = paragraph.indentLevel
+        val leftMargin = paragraph.leftMargin ?: 347663.0 * indentLevel / 12700.0
+        val spacing = paragraph.lineSpacing ?: LINE_SPACING_PERCENT
+        val align = paragraph.textAlign ?: TextAlign.LEFT
+        var lastLine: DrawTextFragment? = null
+        for (line in lines) {
+            val firstLine = lastLine == null
+            penY = nextLineTop(penY, line, lastLine, isFirstParagraph() && firstLine, spacing)
+            var penX = startX + leftMargin
+            if (firstLine) {
+                penX = firstLineX(line, penY, isHSLF, align, graphics)
+            }
+            val wrappingWidth = getWrappingWidth(firstLine, graphics)
+            when (align) {
+                TextAlign.CENTER -> penX += (wrappingWidth - line.width) / 2
+                TextAlign.RIGHT -> penX += wrappingWidth - line.width
+                else -> {}
+            }
+            line.setPosition(penX, penY)
+            line.draw(graphics)
+            penY += line.height
+            lastLine = line
+        }
+        drawnHeight = penY - startY
+    }
+
+    /** The baseline-to-baseline position of [line] under the paragraph's [spacing], as POI walks it. */
+    private fun nextLineTop(
+        penY: Double,
+        line: DrawTextFragment,
+        lastLine: DrawTextFragment?,
+        firstLine: Boolean,
+        spacing: Double,
+    ): Double {
+        if (firstLine) return penY
+        var top = penY - line.leading - (lastLine?.layout?.descent ?: 0f)
+        top += if (spacing > 0) spacing * LINE_SPACING_RATIO * line.height else -spacing
+        return top - line.layout.ascent
+    }
+
+    /** The first line's [penX], placing the bullet (when it has one) and its own indent. */
+    private fun firstLineX(
+        line: DrawTextFragment,
+        penY: Double,
+        isHSLF: Boolean,
+        align: TextAlign,
+        graphics: Graphics2D,
+    ): Double {
+        val indentLevel = paragraph.indentLevel
+        val leftMargin = paragraph.leftMargin ?: 347663.0 * indentLevel / 12700.0
+        val indent = paragraph.indent ?: 347663.0 * indentLevel / 12700.0
+        var penX = startX + leftMargin
+        if (!isEmptyParagraph()) {
+            bullet = getBullet(graphics, line.attributedString.iterator)
+        }
+        if (bullet != null) {
+            bullet.setPosition(if (isHSLF) startX + indent else startX + leftMargin + indent, penY)
+            bullet.draw(graphics)
+            val bulletWidth = bullet.layout.advance + 1
+            penX = startX + (if (isHSLF) leftMargin else maxOf(leftMargin, leftMargin + indent + bulletWidth))
+        } else if (align == TextAlign.CENTER || align == TextAlign.RIGHT) {
+            // A centered or right-aligned first line carries the paragraph's indent; a left- or
+            // justified line is left where POI puts it (see the class doc).
+            penX = startX + leftMargin + indent
+        }
+        return penX
+    }
+
     /**
      * POI widens the first line by `-indent` when `bullet == null`, but during [breakText] the
      * bullet has not been laid out yet, so `bullet` is always null and a hanging-bullet paragraph's
@@ -328,6 +425,12 @@ private const val FONT_PROBE_SIZE = 10.0
 
 /** A bullet with no size of its own is as large as its text: 100%. */
 private const val PERCENT = 100.0
+
+/** A line spacing stored as a percentage (100 = single) as the factor Java multiplies by. */
+private const val LINE_SPACING_PERCENT = 100.0
+
+/** Converts a line-spacing percentage to the ratio Java multiplies a line's height by. */
+private const val LINE_SPACING_RATIO = 0.01
 
 private val LINE_BREAKS = Regex("[\\r\\n]")
 
