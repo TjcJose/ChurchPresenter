@@ -54,6 +54,18 @@ internal class KernedParagraph(paragraph: TextParagraph<*, *, *>) : DrawTextPara
 
     fun markFirst(first: Boolean) = setFirstParagraph(first)
 
+    /**
+     * POI widens the first line by `-indent` when `bullet == null`, but during [breakText] the
+     * bullet has not been laid out yet, so `bullet` is always null and a hanging-bullet paragraph's
+     * first line wraps at `box - marL - indent` — wider than the box. PowerPoint wraps every line at
+     * `box - marL`; the bullet hangs in the indent zone and does not widen the text. Undo the
+     * widening when the paragraph carries a bullet.
+     */
+    override fun getWrappingWidth(firstLine: Boolean, graphics: Graphics2D): Double {
+        val width = super.getWrappingWidth(firstLine, graphics)
+        return if (firstLine && bulletStyleOf(paragraph) != null) width + (paragraph.indent ?: 0.0) else width
+    }
+
     override fun breakText(graphics: Graphics2D) {
         lines.clear()
         val factory = DrawFactory.getInstance(graphics)

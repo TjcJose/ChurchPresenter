@@ -291,4 +291,34 @@ class PptxLineBreakingTest {
             }
         }
     }
+
+    @Test
+    fun `a bulleted first line wraps at its text margin, not the box's edge`() {
+        // PowerPoint wraps a hanging-bulleted paragraph's first line at box - marL: the bullet hangs
+        // in the indent zone and does not widen the text. POI instead wraps the first line at the full
+        // box width — it adds back -indent while its bullet field is still null during breaking — so
+        // text that should wrap beside the bullet runs past the box. The first line must not borrow
+        // the indent zone.
+        val text = "mmmm mmmm"
+        val width = ceil(visibleWidth(text)) + 1.0
+        XMLSlideShow().use { ppt ->
+            val box = ppt.createSlide().createTextBox()
+            box.anchor = Rectangle2D.Double(0.0, 0.0, width, 400.0)
+            box.leftInset = 0.0
+            box.rightInset = 0.0
+            box.clearText()
+            val paragraph = box.addNewTextParagraph()
+            paragraph.isBullet = true
+            paragraph.setBulletAutoNumber(AutoNumberingScheme.arabicPeriod, 1)
+            paragraph.leftMargin = 30.0
+            paragraph.indent = -30.0
+            val run = paragraph.addNewTextRun()
+            run.setText(text)
+            run.fontSize = size
+            run.fontFamily = Font.SANS_SERIF
+            // The text fits the box (one line without the fix) but not box - marL (two lines).
+            assertTrue(visibleWidth(text) > width - 30, "text is wider than box - marL")
+            assertEquals(2, lineCount(box), "text beside a hanging bullet wraps at box - marL")
+        }
+    }
 }
