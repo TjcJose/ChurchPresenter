@@ -232,4 +232,60 @@ class SlideFontRegistryTest {
     fun `a face word with no installed face falls back to the family`() {
         assertEquals("Carlito", SlideFontRegistry.resolveFace("Carlito Condensed").family)
     }
+
+    // ── East Asian families ───────────────────────────────────────────────────
+
+    /**
+     * A deck whose East Asian font (思源黑体, 微软雅黑, Noto Sans CJK, ...) is missing on this
+     * machine used to land every CJK request on the Latin [SlideFontRegistry.DEFAULT_FAMILY]. The
+     * logical fallback that drags in is a shade wider than the font PowerPoint substitutes, enough
+     * to re-wrap a CJK line that PowerPoint fits in its box and leave a double-height gap. The
+     * fix resolves a CJK request to an installed CJK face instead. Where the machine has Microsoft
+     * YaHei it is the face PowerPoint itself substitutes on Windows, so it is what the test pins
+     * when it exists.
+     */
+    @Test
+    fun `a missing CJK family falls back to an installed CJK face, not to the Latin default`() {
+        SlideFontRegistry.initialize(scanSystemDirs = true)
+        val yaheiInstalled = GraphicsEnvironment.getLocalGraphicsEnvironment().availableFontFamilyNames
+            .any { it.equals("Microsoft YaHei", ignoreCase = true) }
+        for (requested in listOf("思源黑体 2 Bold", "思源黑体", "微软雅黑", "Source Han Sans", "宋体", "Noto Sans CJK SC")) {
+            val resolved = SlideFontRegistry.resolveFamily(requested)
+            assertTrue(
+                SlideFontRegistry.isFamilyAvailable(resolved) || resolved == Font.SANS_SERIF,
+                "$requested must resolve to a renderable family, got $resolved",
+            )
+            if (yaheiInstalled) {
+                assertEquals(
+                    "Microsoft YaHei", resolved,
+                    "with Microsoft YaHei installed, $requested must resolve to it",
+                )
+            } else {
+                assertFalse(
+                    resolved.equals("Open Sans", ignoreCase = true),
+                    "$requested must not fall back to the Latin default when a CJK face is installed, got $resolved",
+                )
+            }
+        }
+    }
+
+    /**
+     * The deck text that drove this fix: at 32pt bold, "请大家把手机调为静音、震动或者关机状态。"
+     * measures 660pt as the JVM's logical fallback (and as SansSerif) but 640pt as Microsoft YaHei.
+     * The wrapping width PowerPoint uses for it is 654pt, so the fallback wraps it to a second line
+     * and the paragraph's 200% spacing leaves a double-height gap. The substituted CJK face must be
+     * one that fits the line at 654pt the way YaHei does.
+     */
+    @Test
+    fun `the deck sentence that re-wrapped stays one line under the CJK substitute`() {
+        SlideFontRegistry.initialize(scanSystemDirs = true)
+        val context = java.awt.font.FontRenderContext(java.awt.geom.AffineTransform(), true, true)
+        val text = "请大家把手机调为静音、震动或者关机状态。"
+        val family = SlideFontRegistry.resolveFamily("思源黑体 2 Bold")
+        val width = Font(family, Font.BOLD, 32).getStringBounds(text, context).width
+        assertTrue(
+            width <= 654.0,
+            "'$family' measures ${"%.1f".format(width)}pt for the deck sentence; the 654pt wrap width needs ≤654",
+        )
+    }
 }

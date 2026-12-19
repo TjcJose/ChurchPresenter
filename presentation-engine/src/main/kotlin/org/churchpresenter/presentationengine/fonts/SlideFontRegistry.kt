@@ -68,6 +68,30 @@ object SlideFontRegistry {
     )
 
     /**
+     * Installed families a CJK request falls back to, in order of preference. A deck whose East
+     * Asian font (思源黑体, Source Han Sans, 微软雅黑, ...) is missing on this machine is drawn
+     * in the first installed candidate. Microsoft YaHei is the closest match PowerPoint makes on
+     * Windows and its CJK glyphs are a shade narrower than the JVM's logical fallback, which is
+     * enough to re-wrap a line that PowerPoint fits and leave its box. Noto Sans SC is the same
+     * design as 思源黑体 but its metrics here are identical to the logical fallback, so it cannot
+     * stand in for it without the re-wrap.
+     */
+    private val CJK_SUBSTITUTES = listOf(
+        "Microsoft YaHei", "Microsoft JhengHei", "Noto Sans SC", "Noto Sans CJK SC",
+        "SimHei", "SimSun", "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "WenQuanYi Micro Hei"
+    )
+
+    /** Name fragments that mark a requested typeface as East Asian, however it is written. */
+    private val CJK_NAME_MARKERS = listOf(
+        "思源", "黑体", "雅黑", "宋体", "楷体", "仿宋", "等线", "隶书", "华文", "华康", "儷", "正黑", "微軟", "明朝", "明體", "源",
+        "source han", "sourcehansans", "sourcehanserif", "noto sans cjk", "noto serif cjk",
+        "noto sans sc", "noto serif sc", "microsoft yahei", "microsoft jhenghei", "ms yahei",
+        "ms jhenghei", "pingfang", "hiragino", "heiti", "songti", "simsun", "simhei", "simkai",
+        "fangsong", "kaiti", "mingliu", "dengxian", "wenquanyi", "droid sans fallback",
+        "sarasa", "meiryo", "yu gothic", "ms gothic", "ms mincho"
+    )
+
+    /**
      * Fonts the engine carries itself (`resources/slide-fonts`, SIL Open Font License): Carlito,
      * drawn to Calibri's metrics. Calibri is the body font of most decks and comes only with
      * Office, so without it a Calibri slide is set in a wider face and its lines re-wrap and
@@ -190,9 +214,23 @@ object SlideFontRegistry {
                 availableFamilies[key]
                     ?: substitutionTable[key]?.firstNotNullOfOrNull { availableFamilies[it.lowercase()] }
             }
+            ?: cjkFallback(requested)
             ?: availableFamilies[DEFAULT_FAMILY.lowercase()]
             ?: Font.SANS_SERIF
         return ResolvedFace(family, bold, italic)
+    }
+
+    /**
+     * The installed East Asian face a [requested] typeface that names one falls back to, when it
+     * is not installed and no [substitutionTable] row names it — otherwise null. A missing CJK
+     * font must not land on the Latin [DEFAULT_FAMILY]: the JVM's logical fallback it drags in is a
+     * shade wider than the font PowerPoint substitutes, which re-wraps CJK lines a line early.
+     */
+    private fun cjkFallback(requested: String): String? {
+        val lower = requested.lowercase()
+        val isCjk = requested.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.HAN } ||
+            CJK_NAME_MARKERS.any { lower.contains(it) }
+        return if (isCjk) CJK_SUBSTITUTES.firstNotNullOfOrNull { availableFamilies[it.lowercase()] } else null
     }
 
     /**
@@ -215,15 +253,12 @@ object SlideFontRegistry {
 
     // ── Internals ─────────────────────────────────────────────────────────────
 
-    private fun registerBundledFonts() {
-        if (!bundledFontsRegistered.compareAndSet(false, true)) return
-        for (name in BUNDLED_FONTS) {
-            SlideFontRegistry::class.java.getResourceAsStream("/slide-fonts/$name")?.let { registerFontStream(it) }
-        }
-    }
-
     private fun refreshAvailableFamilies() {
-        registerBundledFonts()
+        if (bundledFontsRegistered.compareAndSet(false, true)) {
+            for (name in BUNDLED_FONTS) {
+                SlideFontRegistry::class.java.getResourceAsStream("/slide-fonts/$name")?.let { registerFontStream(it) }
+            }
+        }
         try {
             GraphicsEnvironment.getLocalGraphicsEnvironment().availableFontFamilyNames.forEach {
                 availableFamilies.putIfAbsent(it.lowercase(), it)
