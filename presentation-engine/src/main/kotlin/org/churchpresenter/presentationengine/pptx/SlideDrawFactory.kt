@@ -4,6 +4,7 @@ import org.apache.poi.sl.draw.DrawFactory
 import org.apache.poi.sl.draw.DrawFreeformShape
 import org.apache.poi.sl.draw.DrawPaint
 import org.apache.poi.sl.draw.DrawPictureShape
+import org.apache.poi.sl.draw.DrawTableShape
 import org.apache.poi.sl.draw.DrawTextBox
 import org.apache.poi.sl.draw.DrawTextFragment
 import org.apache.poi.sl.draw.DrawTextShape
@@ -13,6 +14,8 @@ import org.apache.poi.sl.usermodel.PictureShape
 import org.apache.poi.sl.usermodel.PlaceableShape
 import org.apache.poi.sl.usermodel.Shape
 import org.apache.poi.sl.usermodel.ShapeType
+import org.apache.poi.sl.usermodel.TableCell
+import org.apache.poi.sl.usermodel.TableShape
 import org.apache.poi.sl.usermodel.TextBox
 import org.apache.poi.sl.usermodel.TextShape
 import org.apache.poi.xslf.usermodel.XSLFShape
@@ -22,6 +25,7 @@ import java.awt.Paint
 import java.awt.font.TextAttribute
 import java.awt.font.TextLayout
 import java.awt.geom.Path2D
+import java.awt.geom.Rectangle2D
 import java.text.AttributedString
 import java.text.CharacterIterator
 
@@ -59,6 +63,8 @@ internal object SlideDrawFactory : DrawFactory() {
     override fun getDrawable(shape: FreeformShape<*, *>): DrawFreeformShape = StackedFreeformShape(shape)
 
     override fun getDrawable(shape: TextShape<*, *>): DrawTextShape = StackedTextShape(shape)
+
+    override fun getDrawable(shape: TableShape<*, *>): DrawTableShape = StackedTableShape(shape)
 
     override fun getTextFragment(layout: TextLayout, str: AttributedString): DrawTextFragment =
         PowerPointLine(layout, str)
@@ -215,6 +221,99 @@ private class StackedFreeformShape(private val text: FreeformShape<*, *>) : Draw
 
     override fun drawParagraphs(graphics: Graphics2D, x: Double, y: Double): Double =
         stackParagraphs(text, graphics, x, y)
+}
+
+/**
+ * A table laid out the way PowerPoint lays it out, not the way POI does.
+ *
+ * POI sizes each row from the font's own metrics (via the *default* draw factory, see
+ * [org.apache.poi.xslf.usermodel.XSLFTable.updateCellAnchor]) — for 28pt 微软雅黑 that is 48pt a
+ * row, while PowerPoint draws single spacing as 1.2× the font plus the cell's top and bottom
+ * insets (33.6 + 3.6 + 3.6 = 40.8pt). A row PowerPoint fits grows past its box here, the table
+ * overruns its frame, and its last row overlaps the text below it. Laying the rows out at
+ * [SINGLE_LINE_HEIGHT]× with the insets keeps the table the designer's size.
+ *
+ * POI also leaves a two-point gap between cells (see [DrawTableShape.borderSize]); PowerPoint's
+ * cells are flush and share a single border line. Laying them flush draws that shared line instead
+ * of a doubled one.
+ *
+ * The cells are anchored in memory only (POI's cells carry a volatile anchor for rendering), so a
+ * deck renders correctly without mutating the file's row heights.
+ */
+private class StackedTableShape(private val table: TableShape<*, *>) : DrawTableShape(table) {
+
+    override fun draw(graphics: Graphics2D) {
+        layCellsOut(graphics)
+        super.draw(graphics)
+    }
+
+    /**
+     * Pre-sets every cell's anchor before POI draws it, so `getAnchor()` finds one and never runs
+     * `updateCellAnchor` (which would re-size the rows from the default factory's metrics and grow
+     * the table past its frame).
+     */
+    private fun layCellsOut(graphics: Graphics2D) {
+        val colWidths = DoubleArray(table.numberOfColumns) { table.getColumnWidth(it) }
+        val rowHeights = rowHeights(graphics, colWidths)
+        placeCells(colWidths, rowHeights)
+        expandMergedCells()
+    }
+
+    /** Row heights: at least the declared height, grown to fit the tallest cell's text. */
+    private fun rowHeights(graphics: Graphics2D, colWidths: DoubleArray): DoubleArray =
+        DoubleArray(table.numberOfRows) { row ->
+            maxOf(table.getRowHeight(row), tallestCell(row, graphics, colWidths))
+        }
+
+    /** The height of the row's tallest non-merged cell: 1.2× its text plus the vertical insets. */
+    private fun tallestCell(row: Int, graphics: Graphics2D, colWidths: DoubleArray): Double {
+        var tallest = 0.0
+        for (col in 0 until colWidths.size) {
+            val cell = table.getCell(row, col)
+            if (cell == null || cell.gridSpan != 1 || cell.rowSpan != 1) continue
+            cell.setAnchor(Rectangle2D.Double(0.0, 0.0, colWidths[col], 0.0))
+            val insets = cell.insets
+            tallest = maxOf(tallest, textHeight(graphics, cell) + insets.top + insets.bottom)
+        }
+        return tallest
+    }
+
+    /** Lays every cell out flush from the table's top-left corner, as PowerPoint draws them. */
+    private fun placeCells(colWidths: DoubleArray, rowHeights: DoubleArray) {
+        val origin = table.anchor
+        var y = origin.y
+        for (row in 0 until rowHeights.size) {
+            var x = origin.x
+            for (col in 0 until colWidths.size) {
+                table.getCell(row, col)?.setAnchor(Rectangle2D.Double(x, y, colWidths[col], rowHeights[row]))
+                x += colWidths[col]
+            }
+            y += rowHeights[row]
+        }
+    }
+
+    /** Expands each merged region's top-left cell over the cells it spans. */
+    private fun expandMergedCells() {
+        for (row in 0 until table.numberOfRows) {
+            for (col in 0 until table.numberOfColumns) expandMergedCell(row, col)
+        }
+    }
+
+    private fun expandMergedCell(row: Int, col: Int) {
+        val cell = table.getCell(row, col) ?: return
+        val merged = cell.anchor
+        for (col2 in col + 1 until (col + cell.gridSpan).coerceAtMost(table.numberOfColumns)) {
+            table.getCell(row, col2)?.let { merged.add(it.anchor) }
+        }
+        for (row2 in row + 1 until (row + cell.rowSpan).coerceAtMost(table.numberOfRows)) {
+            table.getCell(row2, col)?.let { merged.add(it.anchor) }
+        }
+        cell.setAnchor(merged)
+    }
+
+    /** The cell's laid-out text height under this factory's [SINGLE_LINE_HEIGHT] rule. */
+    private fun textHeight(graphics: Graphics2D, cell: TableCell<*, *>): Double =
+        SlideDrawFactory.getDrawable(cell).getTextHeight(graphics)
 }
 
 /**
