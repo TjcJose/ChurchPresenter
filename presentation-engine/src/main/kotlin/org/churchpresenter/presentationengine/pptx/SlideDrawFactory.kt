@@ -29,6 +29,7 @@ import java.awt.Color
 import java.awt.Font
 import java.awt.Graphics2D
 import java.awt.Paint
+import java.awt.RenderingHints
 import java.awt.font.LineMetrics
 import java.awt.font.TextAttribute
 import java.awt.font.TextLayout
@@ -389,14 +390,21 @@ private class StackedTableShape(private val table: TableShape<*, *>) : DrawTable
         if (tableStyleId() == null) return
         val oldColor = graphics.color
         val oldStroke = graphics.stroke
+        val oldAntialias = graphics.getRenderingHint(RenderingHints.KEY_ANTIALIASING)
         graphics.color = Color(TABLE_STYLE_BORDER_GREY, TABLE_STYLE_BORDER_GREY, TABLE_STYLE_BORDER_GREY)
         graphics.stroke = BasicStroke(TABLE_STYLE_BORDER_WIDTH)
+        // A 1pt line at 1920px is ~2.7px; antialiased, one on a fractional row spreads over two
+        // pixels each a shade lighter than the deck's grey, and the app's downscale to a window
+        // washes it out until a row of grid looks unbroken. PowerPoint draws its grid crisply, so
+        // drop antialiasing here: the line snaps to whole pixels and keeps a solid grey core.
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF)
         for (row in 0 until table.numberOfRows) {
             for (col in 0 until table.numberOfColumns) {
                 val cell = table.getCell(row, col)
                 if (cell != null && !cell.isMerged) drawCellBorders(graphics, cell)
             }
         }
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, oldAntialias)
         graphics.color = oldColor
         graphics.stroke = oldStroke
     }
