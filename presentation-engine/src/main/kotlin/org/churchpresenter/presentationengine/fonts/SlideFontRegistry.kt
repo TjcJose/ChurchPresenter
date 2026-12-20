@@ -68,17 +68,32 @@ object SlideFontRegistry {
     )
 
     /**
-     * Installed families a CJK request falls back to, in order of preference. A deck whose East
-     * Asian font (思源黑体, Source Han Sans, 微软雅黑, ...) is missing on this machine is drawn
-     * in the first installed candidate. Microsoft YaHei is the closest match PowerPoint makes on
-     * Windows and its CJK glyphs are a shade narrower than the JVM's logical fallback, which is
-     * enough to re-wrap a line that PowerPoint fits and leave its box. Noto Sans SC is the same
-     * design as 思源黑体 but its metrics here are identical to the logical fallback, so it cannot
-     * stand in for it without the re-wrap.
+     * Installed CJK fallbacks, grouped by the style the requested name implies. A missing East
+     * Asian font must not fall to the Latin [DEFAULT_FAMILY] (the JVM's logical fallback is a shade
+     * wider and re-wraps CJK lines a line early), so a CJK request resolves to the closest
+     * installed CJK face. The group matters: a serif request (Source Han Serif/宋体) must become a
+     * serif (Noto Serif SC, the same design), not a sans (Microsoft YaHei) which would change the
+     * look of the whole slide. A sans/hei request keeps YaHei first because its glyphs are a shade
+     * narrower than Noto Sans SC's here (which matches the logical fallback) and so avoid
+     * re-wrapping a line PowerPoint fits.
      */
-    private val CJK_SUBSTITUTES = listOf(
-        "Microsoft YaHei", "Microsoft JhengHei", "Noto Sans SC", "Noto Sans CJK SC",
-        "SimHei", "SimSun", "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "WenQuanYi Micro Hei"
+    private val CJK_SANS_SUBSTITUTES = listOf(
+        "Microsoft YaHei", "微软雅黑", "Microsoft JhengHei", "微軟正黑體",
+        "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "思源黑体",
+        "SimHei", "黑体", "DengXian", "等线", "PingFang SC", "Hiragino Sans GB", "WenQuanYi Micro Hei",
+    )
+    private val CJK_SERIF_SUBSTITUTES = listOf(
+        "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", "思源宋体",
+        "SimSun", "宋体", "NSimSun", "新宋体", "PMingLiU", "新細明體", "MingLiU", "細明體",
+        "Microsoft YaHei", "微软雅黑",
+    )
+    private val CJK_KAI_SUBSTITUTES = listOf(
+        "KaiTi", "楷体", "STKaiti", "华文楷体", "DFKai-SB", "标楷体",
+        "Noto Serif SC", "SimSun", "宋体", "Microsoft YaHei", "微软雅黑",
+    )
+    private val CJK_FANGSONG_SUBSTITUTES = listOf(
+        "FangSong", "仿宋", "STFangsong", "华文仿宋",
+        "Noto Serif SC", "SimSun", "宋体", "Microsoft YaHei", "微软雅黑",
     )
 
     /** Name fragments that mark a requested typeface as East Asian, however it is written. */
@@ -222,15 +237,26 @@ object SlideFontRegistry {
 
     /**
      * The installed East Asian face a [requested] typeface that names one falls back to, when it
-     * is not installed and no [substitutionTable] row names it — otherwise null. A missing CJK
-     * font must not land on the Latin [DEFAULT_FAMILY]: the JVM's logical fallback it drags in is a
-     * shade wider than the font PowerPoint substitutes, which re-wraps CJK lines a line early.
+     * is not installed and no [substitutionTable] row names it - otherwise null. A missing CJK font
+     * must not land on the Latin [DEFAULT_FAMILY]: the JVM's logical fallback it drags in is a shade
+     * wider than the font PowerPoint substitutes, which re-wraps CJK lines a line early. The
+     * fallback is chosen by the style the name implies (serif/sans/kai/fangsong) so a serif deck
+     * stays serif rather than being redrawn in a sans face.
      */
     private fun cjkFallback(requested: String): String? {
         val lower = requested.lowercase()
         val isCjk = requested.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.HAN } ||
             CJK_NAME_MARKERS.any { lower.contains(it) }
-        return if (isCjk) CJK_SUBSTITUTES.firstNotNullOfOrNull { availableFamilies[it.lowercase()] } else null
+        if (!isCjk) return null
+        val isSerif = listOf("song", "serif", "ming", "宋", "明", "报宋")
+            .any { lower.contains(it) }
+        val candidates = when {
+            lower.contains("kai") || lower.contains("楷") -> CJK_KAI_SUBSTITUTES
+            lower.contains("fangsong") || lower.contains("仿宋") -> CJK_FANGSONG_SUBSTITUTES
+            isSerif -> CJK_SERIF_SUBSTITUTES
+            else -> CJK_SANS_SUBSTITUTES
+        }
+        return candidates.firstNotNullOfOrNull { availableFamilies[it.lowercase()] }
     }
 
     /**

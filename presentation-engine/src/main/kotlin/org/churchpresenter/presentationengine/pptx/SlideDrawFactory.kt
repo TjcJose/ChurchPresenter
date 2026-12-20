@@ -1,6 +1,8 @@
 package org.churchpresenter.presentationengine.pptx
 
+import org.apache.poi.common.usermodel.fonts.FontInfo
 import org.apache.poi.sl.draw.DrawFactory
+import org.apache.poi.sl.draw.DrawShape
 import org.apache.poi.sl.draw.DrawFreeformShape
 import org.apache.poi.sl.draw.DrawPaint
 import org.apache.poi.sl.draw.DrawPictureShape
@@ -19,11 +21,18 @@ import org.apache.poi.sl.usermodel.TableShape
 import org.apache.poi.sl.usermodel.TextBox
 import org.apache.poi.sl.usermodel.TextShape
 import org.apache.poi.xslf.usermodel.XSLFShape
+import org.apache.poi.xslf.usermodel.XSLFTable
+import org.churchpresenter.presentationengine.fonts.SlideFontRegistry
 import org.openxmlformats.schemas.presentationml.x2006.main.CTShape
+import java.awt.BasicStroke
+import java.awt.Color
+import java.awt.Font
 import java.awt.Graphics2D
 import java.awt.Paint
+import java.awt.font.LineMetrics
 import java.awt.font.TextAttribute
 import java.awt.font.TextLayout
+import java.awt.geom.Line2D
 import java.awt.geom.Path2D
 import java.awt.geom.Rectangle2D
 import java.text.AttributedString
@@ -82,6 +91,120 @@ private fun filledArea(outlines: Collection<Outline>?): Path2D? {
     val area = Path2D.Double()
     filled.forEach { area.append(it.outline, false) }
     return area
+}
+
+/** Font size (pt) a STACKED text run falls back to when the deck sets none. */
+private const val DEFAULT_STACKED_FONT_SIZE = 18.0
+
+/** How much of a stacked glyph's ascent a column width reserves; keeps narrow glyphs centred. */
+private const val STACKED_GLYPH_WIDTH_FACTOR = 0.6
+
+/**
+ * PowerPoint stacks `wordArtVert` glyphs on a taller line than the JVM's `metrics.height` reports
+ * (28pt for an 18pt KaiTi run here, vs 20.53pt), which is what gives the block its airy spacing.
+ */
+private const val STACKED_LINE_HEIGHT_FACTOR = 1.364
+
+/** Grey value of the default table-style grid PowerPoint draws for styled tables. */
+private const val TABLE_STYLE_BORDER_GREY = 127
+
+/** Width (pt) of the default table-style grid. */
+private const val TABLE_STYLE_BORDER_WIDTH = 1.0f
+
+/** A single glyph run of STACKED text, laid out one glyph per line. */
+private data class StackedRun(val text: String, val font: Font, val color: Color)
+
+/** One stacked glyph with its measured advance, ready to draw. */
+private data class StackedGlyph(
+    val font: Font,
+    val color: Color,
+    val text: String,
+    val bounds: Rectangle2D,
+    val metrics: LineMetrics,
+)
+
+private fun stackedRuns(graphics: Graphics2D, shape: TextShape<*, *>): List<StackedRun> {
+    val manager = DrawFactory.getInstance(graphics).getFontManager(graphics)
+    return shape.textParagraphs.flatMap { paragraph ->
+        paragraph.textRuns.mapNotNull { run ->
+            val raw = run.rawText?.replace("\n", "")?.takeIf { it.isNotEmpty() }
+                ?: return@mapNotNull null
+            val info: FontInfo = run.getFontInfo(null) ?: object : FontInfo {
+                override fun getTypeface(): String =
+                    SlideFontRegistry.resolveFamily(run.fontFamily ?: Font.SANS_SERIF)
+            }
+            val family = manager.getMappedFont(graphics, info)?.typeface
+                ?: SlideFontRegistry.resolveFamily(run.fontFamily ?: Font.SANS_SERIF)
+            val size = run.fontSize ?: DEFAULT_STACKED_FONT_SIZE
+            val style = when {
+                run.isBold && run.isItalic -> Font.BOLD or Font.ITALIC
+                run.isBold -> Font.BOLD
+                run.isItalic -> Font.ITALIC
+                else -> Font.PLAIN
+            }
+            val font = Font(family, style, size.toInt()).deriveFont(size.toFloat())
+            val paint = DrawPaint(shape).getPaint(graphics, run.fontColor)
+            StackedRun(raw, font, (paint as? Color) ?: Color.BLACK)
+        }
+    }
+}
+
+/** Measures each glyph of every [runs] run, in reading order. */
+private fun stackedGlyphs(graphics: Graphics2D, runs: List<StackedRun>): List<StackedGlyph> {
+    val frc = graphics.fontRenderContext
+    return runs.flatMap { run ->
+        run.text.map { ch ->
+            val s = ch.toString()
+            StackedGlyph(
+                font = run.font,
+                color = run.color,
+                text = s,
+                bounds = run.font.getStringBounds(s, frc),
+                metrics = run.font.getLineMetrics(s, frc),
+            )
+        }
+    }
+}
+
+/**
+ * Draws `wordArtVert` / STACKED text as vertical glyph columns. POI has no built-in STACKED
+ * direction, so without this the text is laid out horizontally and overflows the narrow box.
+ * The block is centred both ways, matching PowerPoint's anchorless `wordArtVert` boxes.
+ */
+private fun drawStackedText(graphics: Graphics2D, shape: TextShape<*, *>) {
+    val anchor = DrawShape.getAnchor(graphics, shape) ?: return
+    val insets = shape.insets
+    val left = anchor.x + insets.left
+    val top = anchor.y + insets.top
+    val boxWidth = (anchor.width - insets.left - insets.right).coerceAtLeast(1.0)
+    val boxHeight = (anchor.height - insets.top - insets.bottom).coerceAtLeast(1.0)
+
+    val glyphs = stackedGlyphs(graphics, stackedRuns(graphics, shape))
+    if (glyphs.isEmpty()) return
+
+    val columnWidth = glyphs
+        .maxOf { maxOf(it.bounds.width, it.metrics.ascent * STACKED_GLYPH_WIDTH_FACTOR) }
+        .coerceAtLeast(1.0)
+    val lineHeight = { glyph: StackedGlyph -> glyph.metrics.height * STACKED_LINE_HEIGHT_FACTOR }
+    val totalHeight = glyphs.sumOf { lineHeight(it).toDouble() }
+
+    var x = left + (boxWidth - columnWidth) / 2.0
+    var y = (top + (boxHeight - totalHeight) / 2.0).coerceAtLeast(top)
+    for (glyph in glyphs) {
+        val advance = lineHeight(glyph)
+        if (y + advance > top + boxHeight + 1.0 && y > top) {
+            y = top
+            x += columnWidth
+        }
+        graphics.font = glyph.font
+        graphics.color = glyph.color
+        graphics.drawString(
+            glyph.text,
+            (x + (columnWidth - glyph.bounds.width) / 2.0 - glyph.bounds.x).toFloat(),
+            (y + glyph.metrics.ascent).toFloat(),
+        )
+        y += advance
+    }
 }
 
 private fun drawSlideBackgroundInside(graphics: Graphics2D, shape: Shape<*, *>, area: Path2D?) {
@@ -204,6 +327,14 @@ private class StackedTextBox(private val text: TextBox<*, *>) : DrawTextBox(text
     override fun getFillPaint(graphics: Graphics2D): Paint? =
         if (slideBackgroundFill) null else super.getFillPaint(graphics)
 
+    override fun drawContent(graphics: Graphics2D) {
+        if (text.textDirection == TextShape.TextDirection.STACKED) {
+            drawStackedText(graphics, text)
+        } else {
+            super.drawContent(graphics)
+        }
+    }
+
     override fun drawParagraphs(graphics: Graphics2D, x: Double, y: Double): Double =
         stackParagraphs(text, graphics, x, y)
 }
@@ -245,7 +376,55 @@ private class StackedTableShape(private val table: TableShape<*, *>) : DrawTable
     override fun draw(graphics: Graphics2D) {
         layCellsOut(graphics)
         super.draw(graphics)
+        drawStyleBorders(graphics)
     }
+
+    /**
+     * A table whose borders come from its table style (the common case: cells carry only a fill,
+     * no `lnL`/`lnR`/`lnT`/`lnB`) gets no grid from POI, which reads only the explicit cell
+     * borders. PowerPoint lays such a table out with the style's grid, so draw the default
+     * 1pt grey line on every edge the deck didn't set explicitly.
+     */
+    private fun drawStyleBorders(graphics: Graphics2D) {
+        if (tableStyleId() == null) return
+        val oldColor = graphics.color
+        val oldStroke = graphics.stroke
+        graphics.color = Color(TABLE_STYLE_BORDER_GREY, TABLE_STYLE_BORDER_GREY, TABLE_STYLE_BORDER_GREY)
+        graphics.stroke = BasicStroke(TABLE_STYLE_BORDER_WIDTH)
+        for (row in 0 until table.numberOfRows) {
+            for (col in 0 until table.numberOfColumns) {
+                val cell = table.getCell(row, col)
+                if (cell != null && !cell.isMerged) drawCellBorders(graphics, cell)
+            }
+        }
+        graphics.color = oldColor
+        graphics.stroke = oldStroke
+    }
+
+    /** Strokes the [cell]'s edges the deck didn't give an explicit border. */
+    private fun drawCellBorders(graphics: Graphics2D, cell: TableCell<*, *>) {
+        val a = cell.anchor
+        TableCell.BorderEdge.values()
+            .filter { cell.getBorderStyle(it) == null }
+            .forEach { edge ->
+                val line = when (edge) {
+                    TableCell.BorderEdge.top ->
+                        Line2D.Double(a.x, a.y, a.x + a.width, a.y)
+                    TableCell.BorderEdge.bottom ->
+                        Line2D.Double(a.x, a.y + a.height, a.x + a.width, a.y + a.height)
+                    TableCell.BorderEdge.left ->
+                        Line2D.Double(a.x, a.y, a.x, a.y + a.height)
+                    TableCell.BorderEdge.right ->
+                        Line2D.Double(a.x + a.width, a.y, a.x + a.width, a.y + a.height)
+                }
+                graphics.draw(line)
+            }
+    }
+
+    /** The deck's table style GUID, or null when the table doesn't reference one. */
+    private fun tableStyleId(): String? = (table as? XSLFTable)
+        ?.getCTTable()?.tblPr?.tableStyleId
+        ?.takeIf { it.isNotEmpty() }
 
     /**
      * Pre-sets every cell's anchor before POI draws it, so `getAnchor()` finds one and never runs
@@ -259,7 +438,11 @@ private class StackedTableShape(private val table: TableShape<*, *>) : DrawTable
         expandMergedCells()
     }
 
-    /** Row heights: at least the declared height, grown to fit the tallest cell's text. */
+    /**
+     * Row heights: at least the declared height, grown to fit the row's tallest cell. PowerPoint
+     * lays a row out at `1.2×font + insets` when that exceeds the declared height, so a row whose
+     * font is large (24pt here) grows past a too-small declared height to match it.
+     */
     private fun rowHeights(graphics: Graphics2D, colWidths: DoubleArray): DoubleArray =
         DoubleArray(table.numberOfRows) { row ->
             maxOf(table.getRowHeight(row), tallestCell(row, graphics, colWidths))

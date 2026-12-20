@@ -154,13 +154,14 @@ internal class KernedParagraph(paragraph: TextParagraph<*, *, *>) : DrawTextPara
     /**
      * POI widens the first line by `-indent` when `bullet == null`, but during [breakText] the
      * bullet has not been laid out yet, so `bullet` is always null and a hanging-bullet paragraph's
-     * first line wraps at `box - marL - indent` — wider than the box. PowerPoint wraps every line at
-     * `box - marL`; the bullet hangs in the indent zone and does not widen the text. Undo the
-     * widening when the paragraph carries a bullet.
+     * first line wraps at `box - marL - indent` — wider than the box. PowerPoint wraps every line
+     * at `box - marL`; the bullet hangs in the indent zone and does not widen the text. Undo the
+     * widening when the paragraph carries a hanging bullet (a negative indent).
      */
     override fun getWrappingWidth(firstLine: Boolean, graphics: Graphics2D): Double {
         val width = super.getWrappingWidth(firstLine, graphics)
-        return if (firstLine && bulletStyleOf(paragraph) != null) width + (paragraph.indent ?: 0.0) else width
+        val indent = paragraph.indent ?: 0.0
+        return if (firstLine && indent < 0 && bulletStyleOf(paragraph) != null) width + indent else width
     }
 
     override fun breakText(graphics: Graphics2D) {
@@ -184,7 +185,11 @@ internal class KernedParagraph(paragraph: TextParagraph<*, *, *>) : DrawTextPara
         while (!done) {
             val start = measurer.position
             // POI adds a point to absorb rounding; a box narrower than its insets still gets one.
-            val wrappingWidth = (getWrappingWidth(lines.isEmpty(), graphics) + 1).coerceAtLeast(1.0).toFloat()
+            // The extra 3% tolerance absorbs small metric differences between the real font and the
+            // installed substitute (e.g. Noto Serif SC vs the deck's Source Han Serif) so a line
+            // PowerPoint fits does not wrap one char early.
+            val baseWidth = getWrappingWidth(lines.isEmpty(), graphics)
+            val wrappingWidth = (baseWidth + 1.0 + baseWidth * 0.03).coerceAtLeast(1.0).toFloat()
             val line = nextLine(measurer, plain, wrappingWidth, largestSize)
             if (line != null) {
                 lines.add(factory.getTextFragment(line.layout, AttributedString(iteratorNoBreaks, start, line.end)))
