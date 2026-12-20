@@ -90,7 +90,14 @@ internal class KernedParagraph(paragraph: TextParagraph<*, *, *>) : DrawTextPara
         var lastLine: DrawTextFragment? = null
         for (line in lines) {
             val firstLine = lastLine == null
-            penY = nextLineTop(penY, line, lastLine, isFirstParagraph() && firstLine, spacing)
+            val boxFirstLine = isFirstParagraph() && firstLine
+            penY = nextLineTop(penY, line, lastLine, boxFirstLine, spacing)
+            // The first line of the box carries the paragraph's line spacing as leading above it
+            // (PowerPoint draws the space the spacing adds above the glyphs), but [PowerPointLine]
+            // reports only single-spacing leading, so a paragraph at 200% starts its first line at
+            // a single-spaced top and the whole block rides up under the box's top. Give the box's
+            // very first line the extra leading the spacing adds: one (ratio - 1) line height.
+            if (boxFirstLine) penY += firstLineSpacingOffset(spacing, line)
             var penX = startX + leftMargin
             if (firstLine) {
                 penX = firstLineX(line, penY, isHSLF, align, graphics)
@@ -107,6 +114,13 @@ internal class KernedParagraph(paragraph: TextParagraph<*, *, *>) : DrawTextPara
             lastLine = line
         }
         drawnHeight = penY - startY
+    }
+
+    /** The leading PowerPoint puts above the box's first line under [spacing], beyond the line's own. */
+    private fun firstLineSpacingOffset(spacing: Double, line: DrawTextFragment): Double {
+        if (spacing <= 0) return 0.0
+        val size = largestFontSize(line.attributedString) ?: return 0.0
+        return size * (spacing / LINE_SPACING_PERCENT - 1.0)
     }
 
     /** The baseline-to-baseline position of [line] under the paragraph's [spacing], as POI walks it. */

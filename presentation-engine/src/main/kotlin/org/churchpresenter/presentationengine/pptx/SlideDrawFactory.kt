@@ -289,7 +289,7 @@ private class PowerPointLine(
     }
 }
 
-private fun largestFontSize(str: AttributedString): Double? {
+internal fun largestFontSize(str: AttributedString): Double? {
     val text = str.iterator
     var largest: Double? = null
     var c = text.first()
