@@ -44,6 +44,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
@@ -76,12 +77,12 @@ import org.churchpresenter.sharedui.composables.bibleListCard
 import org.churchpresenter.sharedui.composables.handleGoLiveKey
 import org.churchpresenter.sharedui.composables.hoverLift
 import org.churchpresenter.sharedui.models.Presenting
+import org.churchpresenter.sharedui.models.ShortcutAction
 import org.churchpresenter.sharedui.utils.LocalShortcuts
+import org.churchpresenter.sharedui.utils.ShortcutMap
 import org.churchpresenter.slides.SlidesOutput
 import org.churchpresenter.slides.tabs.PresentationLiveSlideEffect
 import org.churchpresenter.slides.tabs.PresentationNextSlideEffect
-import org.churchpresenter.slides.tabs.presentationGoesBack
-import org.churchpresenter.slides.tabs.presentationGoesForward
 import org.churchpresenter.slides.utils.PictureDecoder
 import org.churchpresenter.slides.viewmodel.PresentationViewModel
 import org.churchpresenter.strings.generated.resources.Res
@@ -181,11 +182,14 @@ internal fun HymnSlidePane(
                         )
                     }
                 } || when {
-                    presentationGoesBack(shortcuts, event) -> {
+                    // The hymn pane pages on its own bindings, like the Presentation tab's, so a
+                    // rebinding here does not touch the Presentation tab. The clicker's Page Up/Down
+                    // stays global, as it does there.
+                    hymnGoesBack(shortcuts, event) -> {
                         goStep(slidesViewModel, presenterManager, forward = false)
                         true
                     }
-                    presentationGoesForward(shortcuts, event) -> {
+                    hymnGoesForward(shortcuts, event) -> {
                         goStep(slidesViewModel, presenterManager, forward = true)
                         true
                     }
@@ -353,6 +357,16 @@ private fun goStep(slidesViewModel: PresentationViewModel, presenterManager: Sli
         if (forward) slidesViewModel.nextSlide() else slidesViewModel.previousSlide()
     }
 }
+
+/** Whether [event] pages the hymn's slides back: the hymn's own binding or the clicker's Page Up. */
+private fun hymnGoesBack(shortcuts: ShortcutMap, event: KeyEvent): Boolean =
+    shortcuts.matches(ShortcutAction.HYMN_PREVIOUS_SLIDE, event) ||
+        shortcuts.matches(ShortcutAction.CLICKER_PREVIOUS, event)
+
+/** The forward counterpart of [hymnGoesBack]. */
+private fun hymnGoesForward(shortcuts: ShortcutMap, event: KeyEvent): Boolean =
+    shortcuts.matches(ShortcutAction.HYMN_NEXT_SLIDE, event) ||
+        shortcuts.matches(ShortcutAction.CLICKER_NEXT, event)
 
 /** The hymn's slides while they load, or the reason they could not be read — the
  *  Presentation tab's own loading and error states. */

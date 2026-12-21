@@ -235,6 +235,7 @@
     <string name="shortcut_category_global">Global</string>
     <string name="shortcut_category_bible">Bible Tab</string>
     <string name="shortcut_category_songs">Songs Tab</string>
+    <string name="shortcut_category_hymn">Hymns Tab</string>
     <string name="shortcut_category_pictures">Pictures Tab</string>
     <string name="shortcut_category_presentation">Presentation Tab</string>
     <string name="shortcut_category_media">Media Tab</string>
@@ -331,6 +332,7 @@
     <string name="shortcut_scope_global_hint">Available anywhere in the app</string>
     <string name="shortcut_scope_bible_hint">Active while the Bible tab is focused</string>
     <string name="shortcut_scope_songs_hint">Active while the Songs tab is focused</string>
+    <string name="shortcut_scope_hymn_hint">Active while the Hymns tab is focused</string>
     <string name="shortcut_scope_pictures_hint">Active while the Pictures tab is focused</string>
     <string name="shortcut_scope_presentation_hint">Active while the Presentation tab is focused</string>
     <string name="shortcut_scope_media_hint">Active during audio and video playback</string>

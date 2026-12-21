@@ -5,6 +5,7 @@ import org.churchpresenter.strings.generated.resources.Res
 import org.churchpresenter.strings.generated.resources.shortcut_category_bible
 import org.churchpresenter.strings.generated.resources.shortcut_category_canvas
 import org.churchpresenter.strings.generated.resources.shortcut_category_global
+import org.churchpresenter.strings.generated.resources.shortcut_category_hymn
 import org.churchpresenter.strings.generated.resources.shortcut_category_media
 import org.churchpresenter.strings.generated.resources.shortcut_category_menus
 import org.churchpresenter.strings.generated.resources.shortcut_category_pictures
@@ -14,6 +15,7 @@ import org.churchpresenter.strings.generated.resources.shortcut_category_tabs
 import org.churchpresenter.strings.generated.resources.shortcut_scope_bible_hint
 import org.churchpresenter.strings.generated.resources.shortcut_scope_canvas_hint
 import org.churchpresenter.strings.generated.resources.shortcut_scope_global_hint
+import org.churchpresenter.strings.generated.resources.shortcut_scope_hymn_hint
 import org.churchpresenter.strings.generated.resources.shortcut_scope_media_hint
 import org.churchpresenter.strings.generated.resources.shortcut_scope_menus_hint
 import org.churchpresenter.strings.generated.resources.shortcut_scope_pictures_hint
@@ -126,6 +128,7 @@ enum class ShortcutScope(val titleRes: StringResource, val hintRes: StringResour
     TABS(Res.string.shortcut_category_tabs, Res.string.shortcut_scope_tabs_hint),
     BIBLE(Res.string.shortcut_category_bible, Res.string.shortcut_scope_bible_hint),
     SONGS(Res.string.shortcut_category_songs, Res.string.shortcut_scope_songs_hint),
+    HYMN(Res.string.shortcut_category_hymn, Res.string.shortcut_scope_hymn_hint),
     PICTURES(Res.string.shortcut_category_pictures, Res.string.shortcut_scope_pictures_hint),
     PRESENTATION(Res.string.shortcut_category_presentation, Res.string.shortcut_scope_presentation_hint),
     MEDIA(Res.string.shortcut_category_media, Res.string.shortcut_scope_media_hint),
@@ -262,6 +265,14 @@ enum class ShortcutAction(
         listOf(KeyChord.of(Key.DirectionLeft))),
     SONGS_NEXT(ShortcutScope.SONGS, Res.string.shortcut_description_next_song,
         listOf(KeyChord.of(Key.DirectionRight))),
+
+    // ── Hymn tab ─────────────────────────────────────────────────────────────
+    // The hymn slide pane is a Presentation tab's shape, so its keys match the
+    // Presentation tab's: arrows page, with the clicker's Page Up/Down alongside.
+    HYMN_PREVIOUS_SLIDE(ShortcutScope.HYMN, Res.string.shortcut_description_prev_slide,
+        listOf(KeyChord.of(Key.DirectionLeft), KeyChord.of(Key.DirectionUp))),
+    HYMN_NEXT_SLIDE(ShortcutScope.HYMN, Res.string.shortcut_description_next_slide,
+        listOf(KeyChord.of(Key.DirectionRight), KeyChord.of(Key.DirectionDown), KeyChord.of(Key.Spacebar))),
 
     // ── Pictures tab ─────────────────────────────────────────────────────────
     PICTURES_PREVIOUS(ShortcutScope.PICTURES, Res.string.shortcut_description_prev_image,

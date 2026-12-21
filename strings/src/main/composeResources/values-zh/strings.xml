@@ -173,6 +173,7 @@
     <string name="shortcut_category_global">全局</string>
     <string name="shortcut_category_bible">圣经标签页</string>
     <string name="shortcut_category_songs">歌曲标签页</string>
+    <string name="shortcut_category_hymn">赞美诗标签页</string>
     <string name="shortcut_category_pictures">图片标签页</string>
     <string name="shortcut_category_presentation">演示文稿标签页</string>
     <string name="shortcut_category_media">媒体标签页</string>
@@ -269,6 +270,7 @@
     <string name="shortcut_scope_global_hint">在应用的任何位置都可使用</string>
     <string name="shortcut_scope_bible_hint">圣经标签页获得焦点时生效</string>
     <string name="shortcut_scope_songs_hint">歌曲标签页获得焦点时生效</string>
+    <string name="shortcut_scope_hymn_hint">赞美诗标签页获得焦点时生效</string>
     <string name="shortcut_scope_pictures_hint">图片标签页获得焦点时生效</string>
     <string name="shortcut_scope_presentation_hint">演示文稿标签页获得焦点时生效</string>
     <string name="shortcut_scope_media_hint">音频和视频播放期间生效</string>
