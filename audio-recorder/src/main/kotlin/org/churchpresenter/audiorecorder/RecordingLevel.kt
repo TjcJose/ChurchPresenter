@@ -1,11 +1,8 @@
 package org.churchpresenter.audiorecorder
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +41,9 @@ private const val METER_GAP_RATIO = 0.22f
 private const val METER_MIN_SEGMENTS = 16
 private const val METER_MAX_SEGMENTS = 48
 
+/** The vertical distance between the top of one LED block and the next, in dp. */
+private val METER_SEGMENT_PITCH = 3.dp
+
 private val WAVE_GREEN = Color(0xFF4CAF50)
 private val WAVE_GREEN_EDGE = WAVE_GREEN.copy(alpha = 0.55f)
 private val WAVE_TRACK = Color(0xFF2E7D32).copy(alpha = 0.25f)
@@ -57,10 +57,10 @@ private val WAVEFORM_PREVIEW_LEVELS = listOf(
 )
 
 /**
- * The recording level strip: left/right LED meters above the waveform. The meters are a row of
- * discrete blocks that light up with the per-channel peak-hold level and turn yellow/red near full
- * scale, so a loud input is visible before it clips; the waveform below scrolls left as recording
- * proceeds.
+ * The recording level strip: two vertical LED meters beside the scrolling waveform, like a mixer's
+ * channel meters. Each meter's blocks climb with the per-channel peak-hold level and turn
+ * yellow/red near full scale, so a loud input is visible before it clips; the waveform to the right
+ * scrolls left as recording proceeds.
  */
 @Suppress("FunctionNaming")
 @Composable
@@ -73,73 +73,78 @@ internal fun RecordingLevelDisplay(
     style: WaveformStyle,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        LevelMeterRow(
+    // Two vertical channel meters on the left (a mixer's channel meters) beside the scrolling
+    // waveform, so the level reads up-and-down instead of across.
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        VerticalLevelMeter(
             stringResource(Res.string.recorder_level_left), left, leftPeakHold,
-            Modifier.fillMaxWidth(),
         )
-        LevelMeterRow(
+        Spacer(Modifier.width(10.dp))
+        VerticalLevelMeter(
             stringResource(Res.string.recorder_level_right), right, rightPeakHold,
-            Modifier.fillMaxWidth(),
         )
-        WaveformBar(levels, style, Modifier.fillMaxWidth().height(48.dp))
+        Spacer(Modifier.width(12.dp))
+        WaveformBar(levels, style, Modifier.weight(1f).height(48.dp))
     }
 }
 
 /**
- * One channel's meter: a small L/R label and a segmented bar that fills with the level, with a
- * thin peak-hold marker line at the loudest recent level (see [LevelMeterBar]).
+ * One channel's meter: a small L/R label and a vertical segmented bar that climbs with the level,
+ * with a thin peak-hold marker line at the loudest recent level (see [LevelMeterBar]).
  */
 @Suppress("FunctionNaming")
 @Composable
-internal fun LevelMeterRow(
+private fun VerticalLevelMeter(
     label: String,
     level: Float,
     peakHold: Float,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(16.dp))
-        Spacer(Modifier.width(6.dp))
-        LevelMeterBar(level, peakHold, Modifier.weight(1f).height(8.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(14.dp))
+        Spacer(Modifier.width(4.dp))
+        LevelMeterBar(level, peakHold, Modifier.width(14.dp).height(48.dp))
     }
 }
 
 /**
- * An LED meter: discrete blocks lit from the left, green/yellow/red by how near full scale they are.
- * A 2px marker line sits at [peakHold], the Audacity-style recent-peak marker that keeps the
- * loudest recent moment visible after the bar itself has fallen.
+ * A vertical LED meter: discrete blocks stacked bottom to top, green/yellow/red by how near full
+ * scale they are, so the bar climbs as the level rises like a mixer's channel meter. A 2px marker
+ * line sits at [peakHold], the Audacity-style recent-peak marker that keeps the loudest recent
+ * moment visible after the bar itself has fallen.
  */
 @Suppress("FunctionNaming")
 @Composable
 internal fun LevelMeterBar(level: Float, peakHold: Float, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val lvl = level.coerceIn(0f, 1f)
-        val pitch = 8.dp.toPx()
-        val count = (size.width / pitch).toInt().coerceIn(METER_MIN_SEGMENTS, METER_MAX_SEGMENTS)
-        val step = size.width / count
-        val barWidth = (step - step * METER_GAP_RATIO).coerceAtLeast(1f)
+        val count = (size.height / METER_SEGMENT_PITCH.toPx()).toInt()
+            .coerceIn(METER_MIN_SEGMENTS, METER_MAX_SEGMENTS)
+        val step = size.height / count
+        val segmentHeight = (step - step * METER_GAP_RATIO).coerceAtLeast(1f)
         val lit = (lvl * count).roundToInt().coerceIn(0, count)
-        val radius = CornerRadius(size.height / 2f, size.height / 2f)
+        val radius = CornerRadius(segmentHeight / 2f, segmentHeight / 2f)
         for (i in 0 until count) {
+            // i = 0 is the bottom (quiet, green) and count-1 the top (loud, red): the bar climbs.
+            val y = size.height - (i + 1) * step
             val color = if (i < lit) segmentColor(i, count) else METER_TRACK
             drawRoundRect(
                 color = color,
-                topLeft = Offset(i * step, 0f),
-                size = Size(barWidth, size.height),
+                topLeft = Offset(0f, y),
+                size = Size(size.width, segmentHeight),
                 cornerRadius = radius,
             )
         }
-        // The peak-hold marker: a thin line at the recent peak, over the bar. It uses the segment
-        // colour at its own position so a hot peak reads red and a cool one green.
+        // The peak-hold marker: a thin horizontal line at the recent peak, over the bar. It uses
+        // the segment colour at its own height so a hot peak reads red and a cool one green.
         val hold = peakHold.coerceIn(0f, 1f)
         if (hold > 0f) {
-            val x = (hold * size.width).coerceIn(0f, size.width - 1f)
+            val y = (size.height - hold * size.height).coerceIn(0f, size.height - 1f)
             val markerIndex = (hold * count).roundToInt().coerceIn(0, count - 1)
             drawLine(
                 color = segmentColor(markerIndex, count),
-                start = Offset(x, 0f),
-                end = Offset(x, size.height),
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
                 strokeWidth = 2f,
             )
         }
