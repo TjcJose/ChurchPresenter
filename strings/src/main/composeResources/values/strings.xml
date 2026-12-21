@@ -2441,6 +2441,12 @@
 <string name="recorder_gain">Gain</string>
     <string name="recorder_output_folder">Save to</string>
     <string name="recorder_choose_folder">Choose folder</string>
+    <string name="recorder_waveform">Waveform</string>
+    <string name="recorder_waveform_bars">Bars</string>
+    <string name="recorder_waveform_solid">Solid</string>
+    <string name="recorder_waveform_thin">Line</string>
+    <string name="recorder_level_left">L</string>
+    <string name="recorder_level_right">R</string>
     <string name="recorder_open_folder">Open folder</string>
     <string name="recorder_start">Record</string>
     <string name="recorder_pause">Pause</string>

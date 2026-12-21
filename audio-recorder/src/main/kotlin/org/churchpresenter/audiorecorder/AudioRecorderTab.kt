@@ -1,6 +1,5 @@
 ﻿package org.churchpresenter.audiorecorder
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,9 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -362,12 +359,17 @@ fun AudioRecorderTab(
                     }
                 }
 
-                // The waveform sits in its own fixed-height strip at the bottom of the card, below
-                // the last-recording line: when the buttons and the last-file line appear and
-                // disappear, this strip's position does not move.
-                WaveformBar(
+                // The stereo meters and waveform sit in their own fixed-height strip at the bottom
+                // of the card, below the last-recording line: when the buttons and the last-file line
+                // appear and disappear, this strip's position does not move.
+                RecordingLevelDisplay(
+                    left = viewModel.leftLevel,
+                    right = viewModel.rightLevel,
+                    leftPeakHold = viewModel.leftPeakHold,
+                    rightPeakHold = viewModel.rightPeakHold,
                     levels = viewModel.recentLevels,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    style = viewModel.waveformStyle,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -435,49 +437,6 @@ private fun formatDuration(nanos: Long): String {
     val m = (totalSeconds % 3600) / 60
     val s = totalSeconds % 60
     return "%02d:%02d:%02d".format(h, m, s)
-}
-
-/**
- * A green waveform meter that looks like an audio editor's: each sample is a vertical bar mirrored
- * around the horizontal centre line. Samples are drawn at a fixed slot width, newest on the right,
- * so the strip scrolls left as recording proceeds instead of re-scaling into thinner bars.
- */
-@Suppress("FunctionNaming")
-@Composable
-private fun WaveformBar(levels: List<Float>, modifier: Modifier = Modifier) {
-    val green = Color(0xFF4CAF50)
-    val track = Color(0xFF2E7D32).copy(alpha = 0.25f)
-    val slots = AudioRecorderViewModel.WAVEFORM_SAMPLES
-    Canvas(modifier = modifier) {
-        val mid = size.height / 2f
-        // A faint centre line so the strip still reads as a meter while idle or silent.
-        drawLine(
-            color = track,
-            start = Offset(0f, mid),
-            end = Offset(size.width, mid),
-            strokeWidth = 2f,
-        )
-        if (levels.isEmpty()) return@Canvas
-        val slotWidth = size.width / slots
-        // Leave less space than the bar's own width: with ~100 samples across the strip a wide gap
-        // makes the ticks read as isolated dots, while 70% bars with 30% gaps read as a connected
-        // waveform. The gap scales with the slot (no fixed pixel cap), so it holds on any DPI.
-        val gap = slotWidth * 0.3f
-        val barWidth = (slotWidth - gap).coerceAtLeast(1f)
-        levels.forEachIndexed { index, level ->
-            // The list already holds the trailing window (oldest first), so slot == index scrolls
-            // naturally to the left as new samples push the oldest out.
-            val halfHeight = (size.height * level.coerceIn(0f, 1f) / 2f).coerceAtLeast(2f)
-            val x = index * slotWidth + slotWidth / 2f
-            drawLine(
-                color = green,
-                start = Offset(x, mid - halfHeight),
-                end = Offset(x, mid + halfHeight),
-                strokeWidth = barWidth,
-                cap = StrokeCap.Round,
-            )
-        }
-    }
 }
 
 private fun openFile(file: File) {

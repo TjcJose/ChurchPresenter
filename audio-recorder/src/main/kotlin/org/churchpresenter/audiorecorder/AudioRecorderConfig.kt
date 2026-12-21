@@ -1,11 +1,16 @@
 package org.churchpresenter.audiorecorder
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,10 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import org.churchpresenter.audiorecorder.engine.AudioFormat
 import org.churchpresenter.audiorecorder.engine.AudioInputDevice
 import org.churchpresenter.audiorecorder.engine.AudioSource
+import org.churchpresenter.audiorecorder.engine.WaveformStyle
 import org.churchpresenter.strings.generated.resources.Res
 import org.churchpresenter.strings.generated.resources.recorder_bitrate
 import org.churchpresenter.strings.generated.resources.recorder_choose_folder
@@ -34,6 +41,10 @@ import org.churchpresenter.strings.generated.resources.recorder_device_default
 import org.churchpresenter.strings.generated.resources.recorder_format
 import org.churchpresenter.strings.generated.resources.recorder_output_folder
 import org.churchpresenter.strings.generated.resources.recorder_source_system
+import org.churchpresenter.strings.generated.resources.recorder_waveform
+import org.churchpresenter.strings.generated.resources.recorder_waveform_bars
+import org.churchpresenter.strings.generated.resources.recorder_waveform_solid
+import org.churchpresenter.strings.generated.resources.recorder_waveform_thin
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 import javax.swing.JFileChooser
@@ -73,6 +84,11 @@ internal fun RecordingConfigDialog(
                         )
                     }
                 }
+                WaveformStylePicker(
+                    selected = viewModel.waveformStyle,
+                    onSelect = { viewModel.selectWaveformStyle(it) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Text(stringResource(Res.string.recorder_output_folder), style = MaterialTheme.typography.bodySmall)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
@@ -210,3 +226,60 @@ internal fun pickDirectory(current: String): String? {
         chooser.selectedFile?.absolutePath
     } else null
 }
+
+@Suppress("FunctionNaming")
+@Composable
+internal fun WaveformStylePicker(
+    selected: WaveformStyle,
+    onSelect: (WaveformStyle) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(Res.string.recorder_waveform), style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            WaveformStyle.entries.forEach { style ->
+                WaveformStyleOption(
+                    style = style,
+                    selected = style == selected,
+                    onClick = { onSelect(style) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+/** One clickable waveform choice: a small live preview of the style, with its name beneath. */
+@Suppress("FunctionNaming")
+@Composable
+private fun WaveformStyleOption(
+    style: WaveformStyle,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(8.dp)
+    val border = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .border(2.dp, border, shape)
+            .clickable(onClick = onClick)
+            .padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        WaveformPreview(style, Modifier.fillMaxWidth().height(28.dp))
+        Text(waveformStyleLabel(style), style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+/** The user-facing name of a [WaveformStyle], from resources so the picker follows the locale. */
+@Composable
+private fun waveformStyleLabel(style: WaveformStyle): String = stringResource(
+    when (style) {
+        WaveformStyle.BARS -> Res.string.recorder_waveform_bars
+        WaveformStyle.SOLID -> Res.string.recorder_waveform_solid
+        WaveformStyle.THIN -> Res.string.recorder_waveform_thin
+    },
+)

@@ -28,6 +28,8 @@ data class AudioRecordingSettings(
     val speaker: String = "",
     /** Sermon/topic title to append to the recording file name; empty omits it. */
     val title: String = "",
+    /** How the level strip's waveform is drawn ([WAVEFORM_STYLE] names); the classic bars by default. */
+    val waveformStyle: String = WAVEFORM_BARS,
 ) {
     companion object {
         const val SOURCE_INPUT = "INPUT"
@@ -36,5 +38,6 @@ data class AudioRecordingSettings(
         const val FORMAT_WAV = "WAV"
         const val FORMAT_FLAC = "FLAC"
         const val FORMAT_OGG = "OGG"
+        const val WAVEFORM_BARS = "BARS"
     }
 }

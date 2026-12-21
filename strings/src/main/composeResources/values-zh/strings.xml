@@ -1861,6 +1861,12 @@
     <string name="recorder_gain">增益</string>
     <string name="recorder_output_folder">保存到</string>
     <string name="recorder_choose_folder">选择文件夹</string>
+    <string name="recorder_waveform">波形</string>
+    <string name="recorder_waveform_bars">柱状</string>
+    <string name="recorder_waveform_solid">实心</string>
+    <string name="recorder_waveform_thin">线条</string>
+    <string name="recorder_level_left">左</string>
+    <string name="recorder_level_right">右</string>
     <string name="recorder_open_folder">打开文件夹</string>
     <string name="recorder_start">录制</string>
     <string name="recorder_pause">暂停</string>

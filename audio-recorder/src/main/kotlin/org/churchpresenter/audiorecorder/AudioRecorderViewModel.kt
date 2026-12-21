@@ -20,11 +20,14 @@ import org.churchpresenter.audiorecorder.engine.RecorderError
 import org.churchpresenter.audiorecorder.engine.RecorderState
 import org.churchpresenter.audiorecorder.engine.RecordingFileNamer
 import org.churchpresenter.audiorecorder.engine.RecordingProcess
+import org.churchpresenter.audiorecorder.engine.StereoLevel
+import org.churchpresenter.audiorecorder.engine.WaveformStyle
 import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.settings.AudioRecordingSettings
 import org.churchpresenter.sharedui.utils.FfmpegBinary
 import org.churchpresenter.sharedui.utils.readCommandOutput
 import java.io.File
+import java.io.IOException
 import java.time.LocalDateTime
 
 // One state holder for the whole recorder: device selection, naming, the recording state machine
@@ -70,6 +73,27 @@ class AudioRecorderViewModel(
     var recentLevels: List<Float> by mutableStateOf(emptyList())
         private set
 
+    /** Peak-hold left-channel level (0..1) for the stereo meter, eased down between frames. */
+    var leftLevel: Float by mutableStateOf(0f)
+        private set
+
+    /** Peak-hold right-channel level (0..1) for the stereo meter, eased down between frames. */
+    var rightLevel: Float by mutableStateOf(0f)
+        private set
+
+    /** Recent peak-hold marker (0..1) for the left channel: stays at the loudest recent level for
+     *  [PEAK_HOLD_MS], then falls to the live envelope, so a transient stays readable on the meter. */
+    var leftPeakHold: Float by mutableStateOf(0f)
+        private set
+
+    /** Recent peak-hold marker (0..1) for the right channel, mirroring [leftPeakHold]. */
+    var rightPeakHold: Float by mutableStateOf(0f)
+        private set
+
+    /** Which waveform the level strip draws; the operator picks one in the config dialog. */
+    var waveformStyle: WaveformStyle by mutableStateOf(WaveformStyle.BARS)
+        private set
+
     var lastSavedFile: String? by mutableStateOf(null)
         private set
 
@@ -79,6 +103,10 @@ class AudioRecorderViewModel(
     private var process: RecordingProcess? = null
     private var tickerJob: Job? = null
     private var settingsSaver: (((AppSettings) -> AppSettings) -> Unit)? = null
+
+    /** When each channel's peak-hold marker was last touched, in nanos; drives [PEAK_HOLD_MS] expiry. */
+    private var leftHoldAtNanos = 0L
+    private var rightHoldAtNanos = 0L
 
     fun bind(settingsProvider: () -> AppSettings, saver: ((AppSettings) -> AppSettings) -> Unit) {
         settingsSaver = saver
@@ -91,6 +119,7 @@ class AudioRecorderViewModel(
         outputDirectory = s.outputDirectory.ifBlank { defaultRecordingsDir().absolutePath }
         speaker = s.speaker
         title = s.title
+        waveformStyle = WaveformStyle.fromName(s.waveformStyle)
     }
 
     fun refreshDevices() {
@@ -128,6 +157,7 @@ class AudioRecorderViewModel(
     fun updateSpeaker(value: String) { speaker = value; persist() }
     fun updateTitle(value: String) { title = value; persist() }
     fun updateOutputDirectory(path: String) { outputDirectory = path; persist() }
+    fun selectWaveformStyle(style: WaveformStyle) { waveformStyle = style; persist() }
 
     fun start() {
         val current = state
@@ -270,8 +300,20 @@ class AudioRecorderViewModel(
             }
         }
         process = proc
-        proc.onLevel = { db -> scope.launch { withContext(Dispatchers.Main) { pushLevel(db) } } }
-        proc.start()
+        proc.onLevel = { levels -> scope.launch { withContext(Dispatchers.Main) { pushLevel(levels) } } }
+        try {
+            proc.start()
+        } catch (e: IOException) {
+            // ffmpeg was found but refused to run (wrong path, missing DLL, permission). Report it as
+            // a recording error instead of letting it escape the click handler and crash the app.
+            process = null
+            state = RecorderState.Error(
+                RecorderError.RECORDING_FAILED,
+                outputFile.absolutePath,
+                detail = e.message?.take(MAX_ERROR_DETAIL),
+            )
+            return
+        }
         state = RecorderState.Recording(
             startedAtNanos = startedAt,
             accumulatedNanos = accumulatedNanos,
@@ -356,16 +398,63 @@ class AudioRecorderViewModel(
      * dBFS (-60..0) -> 0..1, every astats frame (~38/s) so the waveform moves with the voice. The
      * shown level is a peak-hold envelope: it jumps up with the loudest sample and eases back down
      * by [LEVEL_RELEASE] each frame, so the strip rises with the voice and settles instead of
-     * flickering on every frame's own peak.
+     * flickering on every frame's own peak. The stereo meters hold the same envelope per channel
+     * and carry an Audacity-style peak-hold marker that keeps a transient visible for [PEAK_HOLD_MS].
      */
-    private fun pushLevel(db: Double) {
-        val normalized = ((db + 60.0) / 60.0).coerceIn(0.0, 1.0).toFloat()
+    private fun pushLevel(levels: StereoLevel) {
+        val now = System.nanoTime()
+        val normalized = normDb(levels.overallDb)
         val released = recentLevels.lastOrNull()?.times(LEVEL_RELEASE) ?: 0f
         val level = if (normalized > released) normalized else released
         recentLevels = (recentLevels + level).takeLast(WAVEFORM_SAMPLES)
+        leftLevel = envelope(levels.leftDb, leftLevel)
+        rightLevel = envelope(levels.rightDb, rightLevel)
+        val leftMarker = holdMarker(levels.leftDb, leftLevel, leftPeakHold, leftHoldAtNanos, now)
+        leftPeakHold = leftMarker.first
+        leftHoldAtNanos = leftMarker.second
+        val rightMarker = holdMarker(levels.rightDb, rightLevel, rightPeakHold, rightHoldAtNanos, now)
+        rightPeakHold = rightMarker.first
+        rightHoldAtNanos = rightMarker.second
     }
 
-    private fun clearLevels() { recentLevels = emptyList() }
+    /** dBFS (-60..0) -> 0..1, held against the previous frame's level so the meter settles. */
+    private fun envelope(db: Double, current: Float): Float {
+        val released = current * LEVEL_RELEASE
+        return if (normDb(db) > released) normDb(db) else released
+    }
+
+    /**
+     * The recent peak-hold marker: it jumps to a loud transient and stays there for [PEAK_HOLD_MS],
+     * then falls to the live envelope, so the meter shows the loudest moment long enough to read it
+     * (the behaviour Audacity's meters use). Returns the new marker value and its touch time.
+     */
+    private fun holdMarker(
+        db: Double,
+        currentLevel: Float,
+        currentHold: Float,
+        holdAtNanos: Long,
+        now: Long,
+    ): Pair<Float, Long> {
+        val normalized = normDb(db)
+        return when {
+            now - holdAtNanos > PEAK_HOLD_MS -> currentLevel to now
+            normalized > currentHold -> normalized to now
+            else -> currentHold to holdAtNanos
+        }
+    }
+
+    private fun normDb(db: Double): Float =
+        ((db + DB_RANGE) / DB_RANGE).coerceIn(0.0, 1.0).toFloat()
+
+    private fun clearLevels() {
+        recentLevels = emptyList()
+        leftLevel = 0f
+        rightLevel = 0f
+        leftPeakHold = 0f
+        rightPeakHold = 0f
+        leftHoldAtNanos = 0L
+        rightHoldAtNanos = 0L
+    }
 
     private fun startTicker(startedAt: Long, accumulated: Long) {
         stopTicker()
@@ -421,6 +510,7 @@ class AudioRecorderViewModel(
             outputDirectory = outputDirectory,
             speaker = speaker,
             title = title,
+            waveformStyle = waveformStyle.name,
         )
         saver { it.copy(audioRecordingSettings = s) }
     }
@@ -436,8 +526,9 @@ class AudioRecorderViewModel(
     }
 
     companion object {
-        // ~44 samples/s -> the full strip holds about 2.3 seconds of history and scrolls smoothly.
-        const val WAVEFORM_SAMPLES = 100
+        // ~40 samples/s -> the full strip holds about 5 seconds of history, so the waveform moves
+        // across it slowly enough to read while it scrolls, and the solid style stays smooth.
+        const val WAVEFORM_SAMPLES = 200
 
         // The gain slider's span, in dB: how much the tab can boost a quiet input or tame a loud one.
         const val MIN_GAIN_DB = -20
@@ -445,6 +536,13 @@ class AudioRecorderViewModel(
 
         // How much the peak-hold envelope falls per sample in a quiet gap (~10% in half a second).
         private const val LEVEL_RELEASE = 0.9f
+
+        // The meter's and waveform's level scale: dBFS from -DB_RANGE to 0 maps to 0..1.
+        private const val DB_RANGE = 60.0
+
+        // How long the meter's recent peak-hold marker stays at a transient before it falls to the
+        // live level; Audacity uses the same ~3s so a loud moment stays readable on the meter.
+        private const val PEAK_HOLD_MS = 3000L
 
         // How much of ffmpeg's raw output to keep as the error's technical detail line.
         private const val MAX_ERROR_DETAIL = 200

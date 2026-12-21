@@ -45,6 +45,34 @@ data class AudioRecordingRequest(
     val gainDb: Int = 0,
 )
 
+/**
+ * One astats frame's peak levels, in dBFS. The recording is converted to stereo before the meter,
+ * so [leftDb] and [rightDb] are the two channels and [overallDb] is their maximum (what the waveform
+ * shows). A silent frame prints "-inf", mapped to the silence floor before this is built.
+ */
+data class StereoLevel(
+    val leftDb: Double,
+    val rightDb: Double,
+    val overallDb: Double,
+)
+
+/** How the level strip's waveform is drawn; the operator picks one in the config dialog. */
+enum class WaveformStyle {
+    /** Discrete rounded bars, mirrored around the centre line (the original look). */
+    BARS,
+
+    /** A filled, symmetric waveform — an audio editor's solid view. */
+    SOLID,
+
+    /** A single thin outline following the waveform, no fill. */
+    THIN;
+
+    companion object {
+        fun fromName(name: String?): WaveformStyle =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: BARS
+    }
+}
+
 sealed class RecorderState {
     data object Idle : RecorderState()
     data class Recording(

@@ -22,8 +22,8 @@ class RecordingProcess(
     private val command: List<String>,
     private val onExit: (exitCode: Int, stderrTail: String) -> Unit,
 ) {
-    /** Called from the drain thread with the peak level in dBFS that astats printed. */
-    var onLevel: ((Double) -> Unit)? = null
+    /** Called from the drain thread with each frame's peak levels that astats printed. */
+    var onLevel: ((StereoLevel) -> Unit)? = null
 
     @Volatile private var process: Process? = null
     private val stderrLines = ArrayDeque<String>(64)
@@ -31,9 +31,20 @@ class RecordingProcess(
 
     // astats=metadata=1:reset=1 + ametadata=mode=print emits one line per audio frame (~38/s):
     //   [Parsed_ametadata_1 @ ...] lavfi.astats.Overall.Peak_level=-18.063656
+    // The same frame also carries one line per channel (1 = left, 2 = right), so the tab can show
+    // a stereo meter: [Parsed_ametadata_1 @ ...] lavfi.astats.1.Peak_level=... and
+    // [Parsed_ametadata_1 @ ...] lavfi.astats.2.Peak_level=...
     // A silent frame prints "-inf"; that is mapped to SILENCE_DB so the meter falls back to 0
     // instead of freezing on the last level it heard.
     private val peakRegex = Regex("lavfi\\.astats\\.Overall\\.Peak_level=(-inf|-?\\d+\\.?\\d*)")
+    private val leftRegex = Regex("lavfi\\.astats\\.1\\.Peak_level=(-inf|-?\\d+\\.?\\d*)")
+    private val rightRegex = Regex("lavfi\\.astats\\.2\\.Peak_level=(-inf|-?\\d+\\.?\\d*)")
+
+    // The latest channel level seen. The Overall line arrives after a frame's channel lines, so when
+    // it is read the left/right values belong to the same frame; if a channel line is missing the
+    // last known value is reused, which only costs one frame of lag on a meter.
+    private var lastLeftDb = SILENCE_DB
+    private var lastRightDb = SILENCE_DB
 
     fun start() {
         val pb = ProcessBuilder(command)
@@ -53,14 +64,10 @@ class RecordingProcess(
                             }
                         }
                         onLevel?.let { cb ->
-                            val raw = peakRegex.find(line)?.groupValues?.getOrNull(1)
-                            if (raw != null) {
-                                val db = when (raw) {
-                                    "-inf" -> SILENCE_DB
-                                    else -> raw.toDoubleOrNull()
-                                }
-                                if (db != null) cb(db)
-                            }
+                            leftRegex.find(line)?.groupValues?.getOrNull(1)?.let { lastLeftDb = dbOf(it) }
+                            rightRegex.find(line)?.groupValues?.getOrNull(1)?.let { lastRightDb = dbOf(it) }
+                            val overall = peakRegex.find(line)?.groupValues?.getOrNull(1)?.let(::dbOf)
+                            if (overall != null) cb(StereoLevel(lastLeftDb, lastRightDb, overall))
                         }
                     }
                 }
@@ -72,6 +79,9 @@ class RecordingProcess(
             }
         }
     }
+
+    private fun dbOf(raw: String): Double =
+        if (raw == "-inf") SILENCE_DB else raw.toDoubleOrNull() ?: SILENCE_DB
 
     /** Request graceful stop: ffmpeg quits when it reads 'q' on stdin. */
     fun requestStopGracefully() {
