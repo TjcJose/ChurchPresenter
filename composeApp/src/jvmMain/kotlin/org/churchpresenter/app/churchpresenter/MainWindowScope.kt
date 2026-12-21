@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.ui.Modifier
 import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.serverui.RemoteClientManager
 import org.churchpresenter.serverui.permissionsFor
@@ -64,7 +63,6 @@ internal class MainWindowScope(
     val root: AppRootState,
     val win: MainWindowState,
     val frame: FrameWindowScope,
-    val bannerModifier: Modifier,
     val calendarSync: CalendarSyncService,
     val effectiveAppSettings: AppSettings,
     val tunnelStatus: TunnelStatus,

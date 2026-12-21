@@ -3,7 +3,6 @@
 package org.churchpresenter.app.churchpresenter
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.window.ApplicationScope
@@ -78,7 +77,6 @@ class MainWindowScopeWiringTest {
             frame = object : FrameWindowScope {
                 override val window: ComposeWindow get() = error("no window in a headless test")
             },
-            bannerModifier = Modifier,
             calendarSync = CalendarSyncService(dir, null, { CalendarSyncSettings() }, {}),
             effectiveAppSettings = root.appSettings,
             tunnelStatus = TunnelStatus.Idle,

@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
-import org.churchpresenter.app.churchpresenter.composables.CrashGuardBanner
 import org.churchpresenter.sharedui.utils.rememberScreenDevices
 import androidx.compose.ui.window.rememberWindowState
 import org.churchpresenter.theme.LocalThemeCustomization
@@ -273,7 +272,6 @@ private fun AppRootState.MainWindow(
                     GuideSpotlightHost(modifier = Modifier.fillMaxSize(), wick = false) {
                     MainWindowContent(
                         frame = this@Window,
-                        bannerModifier = Modifier.align(Alignment.TopCenter),
                         helperModifier = Modifier.align(Alignment.BottomEnd),
                         effectiveAppSettings,
                         calendarSync,
@@ -291,7 +289,6 @@ private fun AppRootState.MainWindow(
 @Composable
 private fun AppRootState.MainWindowContent(
     frame: FrameWindowScope,
-    bannerModifier: Modifier,
     helperModifier: Modifier,
     effectiveAppSettings: AppSettings,
     calendarSync: CalendarSyncService,
@@ -325,14 +322,13 @@ private fun AppRootState.MainWindowContent(
     // Remembered, keyed on everything it holds: a new scope on every recomposition would hand the
     // pieces new lambdas each time, and a click handler keyed on its lambda would restart.
     val scope = remember(
-        root, win, frame, bannerModifier, calendarSync, effectiveAppSettings, tunnelStatus, tunnelUrl,
+        root, win, frame, calendarSync, effectiveAppSettings, tunnelStatus, tunnelUrl,
         onThemeCustomizationChange, calendarFolder, cueHost, serviceAutoLoader
     ) {
         MainWindowScope(
             root = root,
             win = win,
             frame = frame,
-            bannerModifier = bannerModifier,
             calendarSync = calendarSync,
             effectiveAppSettings = effectiveAppSettings,
             tunnelStatus = tunnelStatus,
@@ -361,10 +357,6 @@ private fun AppRootState.MainWindowContent(
         frame.ThemedMenuBar()
         ThemedTitleBars()
         MainDesktopHost()
-        // After MainDesktop, not before it: siblings in a Box draw in order and
-        // MainDesktop's root is an opaque fillMaxSize surface, so a banner
-        // emitted above this line is painted over and never seen.
-        CrashGuardBanner(bannerModifier)
         SettingsDialogs()
         InfoDialogs()
         ToolWindows()
