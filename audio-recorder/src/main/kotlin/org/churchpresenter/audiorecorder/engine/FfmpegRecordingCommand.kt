@@ -53,7 +53,17 @@ object FfmpegRecordingCommand {
         // quiet input still lands in a good range (the recording's own level is evened out). It sits
         // after the meter chain, so the green bars keep reading the raw input instead of always
         // looking full, and the level the operator sees is the level coming in.
-        if (request.autoGain) filters.add("dynaudnorm=framelen=500:peak=0.95:maxgain=15")
+        //
+        // speechnorm is used, not dynaudnorm: the latter truncates the file to one buffer on the
+        // app's stop path (it drops its buffered audio when ffmpeg quits on 'q', so a 4s take came
+        // out as 0.5s). speechnorm flushes cleanly and also tames loud passages instead of just
+        // boosting quiet ones. rms=0.12 targets a comfortable ~-18dB level; expansion caps the
+        // boost a genuinely quiet input gets and compression caps how far a loud one is pulled
+        // down, so neither extreme clips. link=1 keeps the stereo image (one gain for both
+        // channels).
+        if (request.autoGain) {
+            filters.add("speechnorm=peak=0.89:rms=0.12:expansion=30:compression=5:raise=0.05:fall=0.05:link=1")
+        }
         cmd.addAll(listOf("-af", filters.joinToString(",")))
         // audio encoding (the filter chain already fixed the sample rate and channel count)
         cmd.addAll(encodingArgs(request))

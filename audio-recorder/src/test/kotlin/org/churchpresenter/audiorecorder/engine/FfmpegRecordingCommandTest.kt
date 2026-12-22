@@ -147,9 +147,12 @@ class FfmpegRecordingCommandTest {
         // The meter (astats) reads the raw input; the normalizer sits after it, so a quiet input
         // still reads low on the bars while the saved audio is evened out to a comfortable level.
         val meter = filter.indexOf("astats=metadata=1")
-        val gain = filter.indexOf("dynaudnorm=")
+        val gain = filter.indexOf("speechnorm=")
         assertTrue(meter in 0 until gain, "the normalizer must follow the meter, got: $filter")
-        assertTrue(filter.contains("dynaudnorm=framelen=500:peak=0.95:maxgain=15"), "unexpected auto-gain: $filter")
+        assertTrue(
+            filter.contains("speechnorm=peak=0.89:rms=0.12:expansion=30:compression=5:raise=0.05:fall=0.05:link=1"),
+            "unexpected auto-gain: $filter",
+        )
     }
 
     @Test
@@ -161,7 +164,7 @@ class FfmpegRecordingCommandTest {
         )
         val cmd = FfmpegRecordingCommand.build("ffmpeg", req, osName = "Windows 10")
         val filter = cmd[cmd.indexOf("-af") + 1]
-        assertFalse(filter.contains("dynaudnorm"), "no normalizer expected, got: $filter")
+        assertFalse(filter.contains("speechnorm"), "no normalizer expected, got: $filter")
     }
 
     @Test
