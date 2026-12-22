@@ -30,6 +30,11 @@ data class AudioRecordingSettings(
     val title: String = "",
     /** How the level strip's waveform is drawn ([WAVEFORM_STYLE] names); the classic bars by default. */
     val waveformStyle: String = WAVEFORM_BARS,
+    /**
+     * Automatic gain control: normalizes the recorded audio toward a comfortable level, so a quiet
+     * input still lands in a good range. Off by default; the meter keeps reading the raw input.
+     */
+    val autoGain: Boolean = false,
 ) {
     companion object {
         const val SOURCE_INPUT = "INPUT"

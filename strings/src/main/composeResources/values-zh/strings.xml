@@ -1859,6 +1859,7 @@
     <string name="recorder_format">格式</string>
     <string name="recorder_bitrate">码率</string>
     <string name="recorder_gain">增益</string>
+    <string name="recorder_auto_gain">自动增益</string>
     <string name="recorder_output_folder">保存到</string>
     <string name="recorder_choose_folder">选择文件夹</string>
     <string name="recorder_waveform">波形</string>

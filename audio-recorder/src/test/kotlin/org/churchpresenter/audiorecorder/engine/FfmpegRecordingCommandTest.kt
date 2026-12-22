@@ -135,6 +135,36 @@ class FfmpegRecordingCommandTest {
     }
 
     @Test
+    fun `auto gain appends the normalizer after the meter chain`() {
+        val req = AudioRecordingRequest(
+            deviceId = "Mic (USB)",
+            format = AudioFormat.MP3,
+            outputFile = "C:/rec/out.mp3",
+            autoGain = true,
+        )
+        val cmd = FfmpegRecordingCommand.build("ffmpeg", req, osName = "Windows 10")
+        val filter = cmd[cmd.indexOf("-af") + 1]
+        // The meter (astats) reads the raw input; the normalizer sits after it, so a quiet input
+        // still reads low on the bars while the saved audio is evened out to a comfortable level.
+        val meter = filter.indexOf("astats=metadata=1")
+        val gain = filter.indexOf("dynaudnorm=")
+        assertTrue(meter in 0 until gain, "the normalizer must follow the meter, got: $filter")
+        assertTrue(filter.contains("dynaudnorm=framelen=500:peak=0.95:maxgain=15"), "unexpected auto-gain: $filter")
+    }
+
+    @Test
+    fun `auto gain off leaves no normalizer in the chain`() {
+        val req = AudioRecordingRequest(
+            deviceId = "Mic (USB)",
+            format = AudioFormat.MP3,
+            outputFile = "C:/rec/out.mp3",
+        )
+        val cmd = FfmpegRecordingCommand.build("ffmpeg", req, osName = "Windows 10")
+        val filter = cmd[cmd.indexOf("-af") + 1]
+        assertFalse(filter.contains("dynaudnorm"), "no normalizer expected, got: $filter")
+    }
+
+    @Test
     fun `concat command uses stream copy`() {
         val cmd = FfmpegRecordingCommand.buildConcat("ffmpeg", java.io.File("/tmp/list.txt"), "/tmp/out.mp3")
         assertTrue(cmd.contains("-f"))

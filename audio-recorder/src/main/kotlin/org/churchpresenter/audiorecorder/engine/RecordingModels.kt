@@ -43,6 +43,8 @@ data class AudioRecordingRequest(
     val outputFile: String,
     /** Gain applied to the recording, in dB: 0 = unchanged, positive boosts, negative attenuates. */
     val gainDb: Int = 0,
+    /** Automatic gain control: normalize the recorded audio toward a comfortable level. */
+    val autoGain: Boolean = false,
 )
 
 /**

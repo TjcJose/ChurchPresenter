@@ -29,7 +29,8 @@ object FfmpegRecordingCommand {
         cmd.add("-vn")
         // The operator's gain/attenuation is folded in first, so the level meter (the astats chain
         // below) reads the level that will actually be recorded: turning the gain up moves the
-        // green bar up, which is the feedback the operator is adjusting against.
+        // green bar up, which is the feedback the operator is adjusting against. (With auto-gain on,
+        // the meter still reads this pre-AGC input, so a quiet input stays visible on the bars.)
         val filters = mutableListOf<String>()
         if (request.gainDb != 0) filters.add("volume=${request.gainDb}dB")
         // Fold the sample-rate and channel conversion in before the meter, so the green level reads
@@ -48,6 +49,11 @@ object FfmpegRecordingCommand {
         filters.add("asetnsamples=n=1024:p=1")
         filters.add("astats=metadata=1:reset=1")
         filters.add("ametadata=mode=print")
+        // Automatic gain control: normalize the recorded audio toward a comfortable level, so a
+        // quiet input still lands in a good range (the recording's own level is evened out). It sits
+        // after the meter chain, so the green bars keep reading the raw input instead of always
+        // looking full, and the level the operator sees is the level coming in.
+        if (request.autoGain) filters.add("dynaudnorm=framelen=500:peak=0.95:maxgain=15")
         cmd.addAll(listOf("-af", filters.joinToString(",")))
         // audio encoding (the filter chain already fixed the sample rate and channel count)
         cmd.addAll(encodingArgs(request))

@@ -94,6 +94,10 @@ class AudioRecorderViewModel(
     var waveformStyle: WaveformStyle by mutableStateOf(WaveformStyle.BARS)
         private set
 
+    /** Automatic gain control on the next recording: normalize the recorded audio toward a good level. */
+    var autoGain: Boolean by mutableStateOf(false)
+        private set
+
     var lastSavedFile: String? by mutableStateOf(null)
         private set
 
@@ -120,6 +124,7 @@ class AudioRecorderViewModel(
         speaker = s.speaker
         title = s.title
         waveformStyle = WaveformStyle.fromName(s.waveformStyle)
+        autoGain = s.autoGain
     }
 
     fun refreshDevices() {
@@ -158,6 +163,7 @@ class AudioRecorderViewModel(
     fun updateTitle(value: String) { title = value; persist() }
     fun updateOutputDirectory(path: String) { outputDirectory = path; persist() }
     fun selectWaveformStyle(style: WaveformStyle) { waveformStyle = style; persist() }
+    fun selectAutoGain(enabled: Boolean) { autoGain = enabled; persist() }
 
     fun start() {
         val current = state
@@ -181,6 +187,7 @@ class AudioRecorderViewModel(
             bitrateKbps = bitrateKbps,
             outputFile = segFile.absolutePath,
             gainDb = gainDb,
+            autoGain = autoGain,
         )
         val cmd = FfmpegRecordingCommand.build(ff, req)
         launchProcess(cmd, segFile, segmentIndex = 1, segments = emptyList(), accumulatedNanos = 0L)
@@ -235,6 +242,7 @@ class AudioRecorderViewModel(
             bitrateKbps = bitrateKbps,
             outputFile = segFile.absolutePath,
             gainDb = gainDb,
+            autoGain = autoGain,
         )
         val cmd = FfmpegRecordingCommand.build(ff, req)
         launchProcess(
@@ -511,6 +519,7 @@ class AudioRecorderViewModel(
             speaker = speaker,
             title = title,
             waveformStyle = waveformStyle.name,
+            autoGain = autoGain,
         )
         saver { it.copy(audioRecordingSettings = s) }
     }

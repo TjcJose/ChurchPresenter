@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -35,6 +36,7 @@ import org.churchpresenter.audiorecorder.engine.AudioSource
 import org.churchpresenter.audiorecorder.engine.WaveformStyle
 import org.churchpresenter.strings.generated.resources.Res
 import org.churchpresenter.strings.generated.resources.recorder_bitrate
+import org.churchpresenter.strings.generated.resources.recorder_auto_gain
 import org.churchpresenter.strings.generated.resources.recorder_choose_folder
 import org.churchpresenter.strings.generated.resources.recorder_config
 import org.churchpresenter.strings.generated.resources.recorder_device_default
@@ -83,6 +85,13 @@ internal fun RecordingConfigDialog(
                             modifier = Modifier.width(130.dp),
                         )
                     }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Checkbox(
+                        checked = viewModel.autoGain,
+                        onCheckedChange = { viewModel.selectAutoGain(it) },
+                    )
+                    Text(stringResource(Res.string.recorder_auto_gain), style = MaterialTheme.typography.bodyMedium)
                 }
                 WaveformStylePicker(
                     selected = viewModel.waveformStyle,
