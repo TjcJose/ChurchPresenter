@@ -29,7 +29,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import org.churchpresenter.audiorecorder.engine.RecorderError
 import org.churchpresenter.audiorecorder.engine.RecorderState
 import org.churchpresenter.settings.AppSettings
@@ -73,7 +71,6 @@ import org.churchpresenter.strings.generated.resources.recorder_title
 import org.churchpresenter.strings.generated.resources.recorder_title_placeholder
 import org.churchpresenter.strings.generated.resources.recorder_speaker_placeholder
 import org.churchpresenter.strings.generated.resources.recorder_file_name_preview
-import org.churchpresenter.strings.generated.resources.recorder_gain
 import org.churchpresenter.strings.generated.resources.recorder_err_failed
 import org.churchpresenter.strings.generated.resources.recorder_err_merge
 import org.churchpresenter.strings.generated.resources.recorder_err_no_device
@@ -162,10 +159,6 @@ fun AudioRecorderTab(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-
-                // Recording level: the operator boosts a quiet input or tames a loud one. Applied
-                // when the next recording starts (the ffmpeg volume filter is fixed for a run).
-                GainControl(viewModel = viewModel, enabled = canEdit)
 
                 // Who is speaking and on what -- both become part of the file name.
                 Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
@@ -382,27 +375,6 @@ fun AudioRecorderTab(
         )
     }
 }
-
-/** The gain/attenuation slider: boost a quiet input, tame a loud one. Disabled while recording. */
-@Suppress("FunctionNaming")
-@Composable
-private fun GainControl(viewModel: AudioRecorderViewModel, enabled: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(Res.string.recorder_gain), modifier = Modifier.width(120.dp))
-        Slider(
-            value = viewModel.gainDb.toFloat(),
-            onValueChange = { viewModel.selectGain(it.roundToInt()) },
-            valueRange = AudioRecorderViewModel.MIN_GAIN_DB.toFloat()..AudioRecorderViewModel.MAX_GAIN_DB.toFloat(),
-            enabled = enabled,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(gainLabel(viewModel.gainDb), modifier = Modifier.width(52.dp))
-    }
-}
-
-private fun gainLabel(db: Int): String =
-    if (db > 0) "+$db dB" else if (db < 0) "$db dB" else "0 dB"
 
 /** The name the next recording is saved as, without any collision number. */
 private fun previewFileName(viewModel: AudioRecorderViewModel, enabled: Boolean): String {

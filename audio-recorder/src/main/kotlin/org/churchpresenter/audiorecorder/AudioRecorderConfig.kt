@@ -24,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import org.churchpresenter.audiorecorder.engine.AudioFormat
 import org.churchpresenter.audiorecorder.engine.AudioInputDevice
 import org.churchpresenter.audiorecorder.engine.AudioSource
@@ -48,6 +50,7 @@ import org.churchpresenter.strings.generated.resources.recorder_choose_folder
 import org.churchpresenter.strings.generated.resources.recorder_config
 import org.churchpresenter.strings.generated.resources.recorder_device_default
 import org.churchpresenter.strings.generated.resources.recorder_format
+import org.churchpresenter.strings.generated.resources.recorder_gain
 import org.churchpresenter.strings.generated.resources.recorder_output_folder
 import org.churchpresenter.strings.generated.resources.recorder_source_system
 import org.churchpresenter.strings.generated.resources.recorder_waveform
@@ -112,6 +115,22 @@ internal fun RecordingConfigDialog(
                         onCheckedChange = { viewModel.selectAutoGain(it) },
                     )
                     Text(stringResource(Res.string.recorder_auto_gain), style = MaterialTheme.typography.bodyMedium)
+                }
+                // Manual gain: boost a quiet input or tame a loud one. Persisted, so it survives a
+                // restart; applied when the next recording starts (the ffmpeg volume filter is fixed
+                // for a run).
+                val minGain = AudioRecorderViewModel.MIN_GAIN_DB.toFloat()
+                val maxGain = AudioRecorderViewModel.MAX_GAIN_DB.toFloat()
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(Res.string.recorder_gain), modifier = Modifier.width(110.dp))
+                    Slider(
+                        value = viewModel.gainDb.toFloat(),
+                        onValueChange = { viewModel.selectGain(it.roundToInt()) },
+                        valueRange = minGain..maxGain,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(gainLabel(viewModel.gainDb), modifier = Modifier.width(52.dp))
                 }
                 WaveformStylePicker(
                     selected = viewModel.waveformStyle,
@@ -315,3 +334,6 @@ private fun waveformStyleLabel(style: WaveformStyle): String = stringResource(
         WaveformStyle.THIN -> Res.string.recorder_waveform_thin
     },
 )
+
+private fun gainLabel(db: Int): String =
+    if (db > 0) "+$db dB" else if (db < 0) "$db dB" else "0 dB"
