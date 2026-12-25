@@ -1,6 +1,7 @@
 package org.churchpresenter.hymn
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollbarStyle
 import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.VerticalScrollbar
@@ -102,6 +103,13 @@ private val HEART_WIDTH = 36.dp
 private val ACTION_BUTTON_WIDTH = 40.dp
 
 /**
+ * The hymn list's scrollbar, wider and taller than the app-wide default so it is easy to grab and
+ * drag: the list is the church's whole hymnbook, so the thumb is small and a thin bar is fiddly.
+ */
+private val HYMN_SCROLLBAR_MIN_HEIGHT = 36.dp
+private val HYMN_SCROLLBAR_THICKNESS = 10.dp
+
+/**
  * The tab's left pane: the search bar (input, filter, query button), the VLC-missing warning, the
  * Number/Title/actions column header, and the list of hymns — one row per hymn with its Add to
  * Schedule, Piano and Vocal buttons.
@@ -185,6 +193,14 @@ internal fun HymnListPane(
                     VerticalScrollbar(
                         modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                         adapter = rememberScrollbarAdapter(listState),
+                        style = ScrollbarStyle(
+                            minimalHeight = HYMN_SCROLLBAR_MIN_HEIGHT,
+                            thickness = HYMN_SCROLLBAR_THICKNESS,
+                            shape = AppShape(5.dp),
+                            hoverDurationMillis = 150,
+                            unhoverColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                            hoverColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                        ),
                     )
                 }
             }
