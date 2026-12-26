@@ -66,6 +66,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.churchpresenter.core.models.presentation.AnimationType
 import org.churchpresenter.core.models.presentation.PresentationLoadError
 import org.churchpresenter.core.models.schedule.ScheduleItem
 import org.churchpresenter.icons.generated.resources.Res as IconRes
@@ -660,4 +661,12 @@ private fun HymnLiveSlideEffects(
     PresentationLiveSlideEffect(slidesViewModel, presenterManager, ownDeckOnly = true)
     // Hiding a slide is offered here too, so the stage monitor's "next" follows it.
     PresentationNextSlideEffect(slidesViewModel, presenterManager, ownDeckOnly = true)
+    // Hymn pages are image slides; the operator wants them to switch directly rather than animate
+    // (the shared presentation transition defaults to a 500ms crossfade). This tab drives that
+    // shared transition with a direct cut while it is the active tab; the Presentation and Pictures
+    // tabs set their own type when they are active.
+    LaunchedEffect(Unit) {
+        presenterManager?.setAnimationType(AnimationType.NONE)
+        presenterManager?.setTransitionDuration(0)
+    }
 }
