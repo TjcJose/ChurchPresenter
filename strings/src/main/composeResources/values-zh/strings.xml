@@ -2447,6 +2447,10 @@
     <string name="menu_zoom_in">放大</string>
     <string name="menu_zoom_out">缩小</string>
     <string name="menu_actual_size">实际大小</string>
+    <string name="zoom_confirm_title">更改界面大小？</string>
+    <string name="zoom_confirm_message">更改大小会重新绘制每个窗口。正在进行的录制和投影在重绘时会闪烁。</string>
+    <string name="zoom_confirm_apply">更改</string>
+    <string name="zoom_confirm_cancel">取消</string>
     <string name="customize_theme_title">自定义主题</string>
     <string name="customize_theme_colors">颜色</string>
     <string name="customize_theme_use_custom_colors">使用自定义颜色</string>
