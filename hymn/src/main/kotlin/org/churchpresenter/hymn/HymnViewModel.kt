@@ -75,6 +75,15 @@ class HymnViewModel(
     /** Called whenever [favorites] changes, so the owner can persist the new set. */
     var onFavoritesChange: ((List<String>) -> Unit)? = null
 
+    /**
+     * Called when the audio auto-advances from a finished hymn to a different one, so the owner can
+     * close the finished hymn's projection — playback moving on must not leave the previous hymn on
+     * screen. Receives the finished hymn's number, so the owner can match it against the deck that
+     * is on air. A manual selection (clicking a title) never fires it; only the automatic next-track
+     * transition does.
+     */
+    var onTrackAdvanced: ((String) -> Unit)? = null
+
     /** The folder a Schedule row asked for, kept until the library has scanned it in. */
     private var pendingFolderPath: String? = null
 
@@ -359,14 +368,20 @@ class HymnViewModel(
                 if (candidates.isEmpty()) return
                 val currentIndex = candidates.indexOfFirst { it.number == finished.hymnNumber }
                 val nextIndex = if (currentIndex < 0) 0 else (currentIndex + 1) % candidates.size
-                play(finished.kind, candidates[nextIndex])
+                val next = candidates[nextIndex]
+                // Only a move to a different hymn replaces what the operator was presenting; looping
+                // the same one keeps the projection as it is.
+                if (next.number != finished.hymnNumber) onTrackAdvanced?.invoke(finished.hymnNumber)
+                play(finished.kind, next)
             }
             HymnPlayMode.SHUFFLE -> {
                 val candidates = playableHymns(finished.kind)
                 if (candidates.isEmpty()) return
                 // Avoid an immediate repeat when there is more than one candidate to choose from.
                 val pool = if (candidates.size > 1) candidates.filter { it.number != finished.hymnNumber } else candidates
-                play(finished.kind, pool[random.nextInt(pool.size)])
+                val next = pool[random.nextInt(pool.size)]
+                if (next.number != finished.hymnNumber) onTrackAdvanced?.invoke(finished.hymnNumber)
+                play(finished.kind, next)
             }
         }
     }

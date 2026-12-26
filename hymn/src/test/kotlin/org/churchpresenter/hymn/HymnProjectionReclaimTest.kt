@@ -11,7 +11,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import org.churchpresenter.core.models.presentation.AnimationType
 import org.churchpresenter.presentationengine.model.Deck
 import org.churchpresenter.settings.AppSettings
-import org.churchpresenter.settings.HymnSettings
 import org.churchpresenter.sharedui.models.Presenting
 import org.churchpresenter.slides.SlidesOutput
 import org.churchpresenter.slides.presenter.PresentationFrame
@@ -22,21 +21,64 @@ import java.nio.file.Files
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /**
- * The hymn tab reclaims the projection when the hymn on air changes.
+ * The hymn tab's projection follows the operator, not the selection.
  *
  * Every hymn is its own presentation in the shared [PresentationViewModel], so switching hymns
- * changes the selected presentation's name. The output's own-deck gate ([SlidesOutput] reading
- * [DeckOutput.slideOnAir] against the selected presentation) therefore sees a "different deck" and
- * refuses to push the new hymn, leaving the previous hymn on the projection. The pane must re-point
- * the on-air deck at the new hymn before the live effect runs, so the gate admits it.
+ * changes the selected presentation's name. That switch must not drag the projection around: a
+ * manual selection (clicking a title) only loads the new hymn's slides and leaves the previous
+ * hymn's projection alone; only the audio auto-advancing to a different hymn closes the finished
+ * hymn's projection, so playback moving on never leaves the previous hymn on screen.
  */
 class HymnProjectionReclaimTest {
 
     @Test
-    fun `a hymn selected while another is on air reclaims the projection`() = runComposeUiTest {
+    fun `clicking another hymn while one is on air leaves the previous hymn on the projection`() =
+        runComposeUiTest {
+            val firstFolder = imageFolder("001")
+            val secondFolder = imageFolder("002")
+            val first = HymnItem("001", "Alpha", firstFolder, null, null)
+            val second = HymnItem("002", "Bravo", secondFolder, null, null)
+            val viewModel = HymnViewModel(library = { listOf(first, second) }).apply {
+                rescan()
+                select(first)
+            }
+            val slidesViewModel = PresentationViewModel(AppSettings())
+            val output = RecordingSlidesOutput()
+
+            setContent {
+                MaterialTheme {
+                    HymnSlidePane(
+                        hymn = viewModel.selectedHymn,
+                        slidesViewModel = slidesViewModel,
+                        presenterManager = output,
+                        viewModel = viewModel,
+                    )
+                }
+            }
+
+            // The first hymn loads, and its folder becomes the selected presentation.
+            waitUntil("the first hymn's slides load", 10_000) { slidesViewModel.slideFiles.isNotEmpty() }
+            assertEquals(firstFolder.name, slidesViewModel.selectedPresentation?.name)
+
+            // The first hymn goes live.
+            output.setLiveSlide(firstFolder.name, 0)
+            output.setPresentingMode(Presenting.PRESENTATION)
+
+            // The operator browses to the second hymn by clicking its title.
+            viewModel.select(second)
+
+            // Browsing must not push the new hymn over the projection: the previous hymn stays up,
+            // exactly as it was, and no slide of the new hymn is sent.
+            waitForIdle()
+            assertEquals(firstFolder.name, output.slideOnAir?.first, "the previous hymn stays on the projection")
+            assertNull(output.selectedSlide.value, "browsing does not push the new hymn's slide")
+        }
+
+    @Test
+    fun `auto-advancing to the next hymn closes the previous hymn's projection`() = runComposeUiTest {
         val firstFolder = imageFolder("001")
         val secondFolder = imageFolder("002")
         val first = HymnItem("001", "Alpha", firstFolder, null, null)
@@ -59,25 +101,17 @@ class HymnProjectionReclaimTest {
             }
         }
 
-        // The first hymn loads and its folder becomes the selected presentation.
         waitUntil("the first hymn's slides load", 10_000) { slidesViewModel.slideFiles.isNotEmpty() }
-        assertEquals(firstFolder.name, slidesViewModel.selectedPresentation?.name)
-
-        // The first hymn goes live.
         output.setLiveSlide(firstFolder.name, 0)
         output.setPresentingMode(Presenting.PRESENTATION)
 
-        // The operator switches to the second hymn.
-        viewModel.select(second)
+        // The audio moves on to the next hymn; the view model reports the finished hymn, and the
+        // pane responds by closing its projection rather than leaving it on screen.
+        viewModel.onTrackAdvanced?.invoke(first.number)
 
-        // The projection must follow: the on-air deck is re-pointed at the second hymn and its
-        // slide is pushed, instead of the gate refusing it and leaving the first hymn up.
-        waitUntil("the projection is reclaimed by the new hymn", 10_000) {
-            output.slideOnAir?.first == secondFolder.name
-        }
-        waitUntil("the new hymn's slide is pushed", 10_000) { output.selectedSlide.value != null }
-        assertEquals(secondFolder.name, output.slideOnAir?.first)
-        assertNotNull(output.selectedSlide.value, "the new hymn's slide is the one on screen")
+        waitForIdle()
+        assertNull(output.slideOnAir?.first, "the finished hymn's projection is closed")
+        assertNull(output.selectedSlide.value, "the finished hymn's slide is no longer displayed")
     }
 
     @Test
@@ -110,8 +144,8 @@ class HymnProjectionReclaimTest {
 
         // Nothing was on air, so the second hymn must not take over a screen by itself.
         waitForIdle()
-        assertEquals(null, output.slideOnAir)
-        assertEquals(null, output.selectedSlide.value)
+        assertNull(output.slideOnAir)
+        assertNull(output.selectedSlide.value)
     }
 
     // ── Fixtures ────────────────────────────────────────────────────────────────────────────────
@@ -122,10 +156,7 @@ class HymnProjectionReclaimTest {
             ImageIO.write(BufferedImage(16, 9, BufferedImage.TYPE_INT_RGB), "jpg", File(dir, "1.jpg"))
         }
 
-    /**
-     * Records what the hymn pane told the output, and reports the same state back, so the test
-     * asserts on the projection following the selection rather than on a silent stub.
-     */
+    /** Records what the hymn pane told the output, and reports the same state back. */
     private class RecordingSlidesOutput : SlidesOutput {
         private val mode = mutableStateOf(Presenting.NONE)
         private val locks = mutableStateOf<Map<Int, Presenting>>(emptyMap())

@@ -356,6 +356,45 @@ class HymnViewModelTest {
     }
 
     @Test
+    fun repeatListReportsTheFinishedHymnWhenItMovesToAnother() {
+        val fake = FakePlayer()
+        val viewModel = HymnViewModel(
+            audio = HymnAudioPlayer { fake },
+            library = { listOf(hymn("001", piano = "001 p.mp3"), hymn("129", piano = "129 p.mp3")) },
+        )
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.playMode = HymnPlayMode.REPEAT_LIST
+        val advanced = mutableListOf<String>()
+        viewModel.onTrackAdvanced = { advanced += it }
+        viewModel.playPiano(viewModel.hymns.first { it.number == "001" })
+
+        // Moving on to a different hymn reports the finished one, so its projection can be closed.
+        fake.fireFinished()
+        waitForSwing()
+        assertEquals(listOf("001"), advanced)
+        assertEquals(listOf("001 p.mp3", "129 p.mp3"), fake.played)
+    }
+
+    @Test
+    fun repeatOneDoesNotReportATrackAdvance() {
+        val fake = FakePlayer()
+        val viewModel = HymnViewModel(
+            audio = HymnAudioPlayer { fake },
+            library = { listOf(hymn("001", piano = "001 p.mp3")) },
+        )
+        viewModel.configure(HymnSettings(imagesDirectory = "x"))
+        viewModel.togglePlayMode(HymnPlayMode.REPEAT_ONE)
+        val advanced = mutableListOf<String>()
+        viewModel.onTrackAdvanced = { advanced += it }
+        viewModel.playPiano(viewModel.hymns.single())
+
+        // Looping the same hymn keeps what the operator is presenting; nothing is reported.
+        fake.fireFinished()
+        waitForSwing()
+        assertTrue(advanced.isEmpty())
+    }
+
+    @Test
     fun repeatListFollowsTheFavoritesOnlyFilter() {
         val fake = FakePlayer()
         val viewModel = HymnViewModel(
