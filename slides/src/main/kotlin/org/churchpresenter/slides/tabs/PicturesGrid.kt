@@ -359,7 +359,12 @@ private fun PicturesTabScope.PictureTileImage(viewModel: PicturesViewModel, imag
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
-        val thumbnail = viewModel.thumbnails[imageFile]
+        val thumbnail = viewModel.thumbnail(imageFile)
+        if (thumbnail == null && imageFile !in viewModel.thumbnailFailures) {
+            // A tile still decoding, or whose thumbnail the cache evicted: decode it on demand so a
+            // large folder never leaves a "Loading…" behind when the operator scrolls back to it.
+            LaunchedEffect(Unit) { viewModel.requestThumbnail(imageFile) }
+        }
         when {
             thumbnail != null -> Image(
                 bitmap = thumbnail,
@@ -428,7 +433,7 @@ private fun PicturesTabScope.PictureDragPreview(viewModel: PicturesViewModel, dr
     with(drag) {
         if (isDragActive) {
             draggingFile?.let { file ->
-                viewModel.thumbnails[file]?.let { bitmap ->
+                viewModel.thumbnail(file)?.let { bitmap ->
                     Box(
                         modifier = Modifier
                             .size(150.dp)

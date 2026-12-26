@@ -18,6 +18,7 @@ import org.churchpresenter.slides.data.HiddenItemsStore
 import org.churchpresenter.slides.data.firstVisibleIndex
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.io.path.Path
 import kotlin.io.path.absolutePathString
 
@@ -88,6 +89,37 @@ class PicturesViewModel private constructor(
 
     val images: List<File> get() = state.images
     val thumbnails: Map<File, ImageBitmap> get() = state.thumbnails
+
+    /**
+     * The decoded thumbnail for [file], or null when it is not cached.
+     *
+     * This is what the grid reads instead of [thumbnails][file]: the read also touches the thumbnail
+     * LRU, so the tiles actually on screen are never the ones evicted when the cache is over its cap.
+     */
+    fun thumbnail(file: File): ImageBitmap? = parts.thumbnails.thumbnail(file)
+
+    /** Files with a decode already running, so a tile and the initial load do not decode it twice. */
+    private val thumbnailsInFlight: MutableSet<File> = ConcurrentHashMap.newKeySet()
+
+    /**
+     * Decodes [file] on demand when its thumbnail was evicted from the cache (or is still loading),
+     * so a tile scrolled back into view gets its picture again rather than sitting on "Loading…".
+     *
+     * A no-op when the file is already decoded, already failed, or already being decoded.
+     */
+    fun requestThumbnail(file: File) {
+        if (file in state.thumbnails || file in state.thumbnailFailures) return
+        if (!thumbnailsInFlight.add(file)) return
+        scope.launch {
+            try {
+                parts.thumbnails.reportThumbnailFailures(
+                    listOfNotNull(parts.thumbnails.decodeThumbnail(file))
+                )
+            } finally {
+                thumbnailsInFlight.remove(file)
+            }
+        }
+    }
 
     /** Files whose thumbnail could not be decoded, against the reason; see [PicturesState]. */
     val thumbnailFailures: Map<File, String> get() = state.thumbnailFailures

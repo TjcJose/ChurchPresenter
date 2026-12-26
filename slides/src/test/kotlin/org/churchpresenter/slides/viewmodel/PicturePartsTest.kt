@@ -1,5 +1,6 @@
 package org.churchpresenter.slides.viewmodel
 
+import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.churchpresenter.core.models.schedule.ScheduleItem
@@ -170,5 +171,35 @@ class PicturePartsTest {
         assertNotNull(thumbs.decodeThumbnail(file, attempts = 2))
         assertEquals(2, calls)
         assertEquals("not a picture", state.thumbnailFailures[file])
+    }
+
+    @Test
+    fun `the thumbnail cache never grows past its cap and drops the oldest tile`() = runTest {
+        val thumbs = PictureThumbnails(state, Dispatchers.Unconfined) { ImageBitmap(1, 1) }
+        val files = (0 until MAX_THUMBNAILS + 5).map { i ->
+            File(dir, "img_$i.png").apply { writeText("x") }
+        }
+        files.forEach { thumbs.decodeThumbnail(it) }
+        // The map stays bounded even though every file was decoded...
+        assertEquals(MAX_THUMBNAILS, state.thumbnails.size)
+        // ...and the files decoded first (never touched since) were the ones evicted.
+        assertTrue(files.first() !in state.thumbnails, "the oldest tile was evicted")
+        assertTrue(files.last() in state.thumbnails, "the newest tile is still cached")
+    }
+
+    @Test
+    fun `a thumbnail read recently is kept when an older one is evicted`() = runTest {
+        val thumbs = PictureThumbnails(state, Dispatchers.Unconfined) { ImageBitmap(1, 1) }
+        val files = (0 until MAX_THUMBNAILS + 2).map { i ->
+            File(dir, "keep_$i.png").apply { writeText("x") }
+        }
+        files.forEach { thumbs.decodeThumbnail(it) }
+        // Decoding past the cap evicted files[0] and files[1]; files[2] is the oldest still cached.
+        assertTrue(files[2] in state.thumbnails, "the oldest retained tile is cached")
+        thumbs.thumbnail(files[2]) // reading it makes it the most recently used
+        thumbs.decodeThumbnail(File(dir, "overflow.png").apply { writeText("x") })
+        // The next eviction drops the new LRU head, not the tile that was just read.
+        assertTrue(files[2] in state.thumbnails, "a recently read tile is retained")
+        assertTrue(files[3] !in state.thumbnails, "the tile that became least recently used is evicted")
     }
 }

@@ -14,6 +14,16 @@ import java.io.IOException
 /** Grid tile size — the largest side a thumbnail is decoded to, never the display's resolution. */
 private const val THUMBNAIL_MAX_DIMENSION = 400
 
+/**
+ * How many decoded thumbnails the grid keeps before the least recently used one is evicted.
+ *
+ * A folder load decodes every image, so without a cap a large folder holds every 400px tile in
+ * memory at once (~0.5 MB each). A tile on screen reads its thumbnail every frame, which touches
+ * the LRU, so eviction never removes the window being looked at; a tile scrolled back into view
+ * re-decodes on demand (see [PicturesViewModel.requestThumbnail]).
+ */
+internal const val MAX_THUMBNAILS = 200
+
 /** How long to wait before re-reading a file whose first decode failed. */
 private const val THUMBNAIL_RETRY_MS = 120L
 
@@ -33,6 +43,28 @@ internal class PictureThumbnails(
     /** Reads one grid tile; a parameter so a test can make it fail the ways a decoder does. */
     private val loadImageBitmap: (File) -> ImageBitmap = ::decodeTile,
 ) {
+
+    /**
+     * Access-ordered LRU of which thumbnails were most recently used, so a tile on screen — which
+     * reads its thumbnail every frame through [thumbnail] — is never the one eviction removes.
+     * Only touched on the main thread: [publishThumbnail] writes it under [mainDispatcher], and
+     * [thumbnail] is read during composition. The folder watcher's own removal leaves a stale entry
+     * here, which [evictOldest] drops for free when it next evicts.
+     */
+    private val lru = LinkedHashMap<File, Unit>(MAX_THUMBNAILS, 0.75f, true)
+
+    /**
+     * The decoded thumbnail for [file], or null when it is not cached.
+     *
+     * Touches [lru] so the grid's visible tiles stay recent; the map itself is snapshot state and
+     * keeps driving recomposition exactly as `state.thumbnails[file]` did.
+     */
+    fun thumbnail(file: File): ImageBitmap? {
+        // remove + reinsert moves the entry to the end (most recent) without growing the LRU with
+        // files that are not in the map; a missing key is a no-op.
+        if (lru.remove(file) != null) lru[file] = Unit
+        return state.thumbnails[file]
+    }
 
     /**
      * Decodes [file] into [PicturesState.thumbnails], or records why it could not be in
@@ -105,6 +137,7 @@ internal class PictureThumbnails(
     fun clear() {
         state.thumbnails.clear()
         state.thumbnailFailures.clear()
+        lru.clear()
     }
 
     /**
@@ -128,6 +161,24 @@ internal class PictureThumbnails(
         withContext(mainDispatcher) {
             state.thumbnails[file] = bitmap
             state.thumbnailFailures.remove(file)
+            lru.remove(file)
+            lru[file] = Unit
+            evictOldest()
+        }
+    }
+
+    /**
+     * Drops the least recently used thumbnail while the map is over [MAX_THUMBNAILS].
+     *
+     * A stale LRU entry (a file the folder watcher removed from the map) is not in the map, so it
+     * is dropped from the LRU and the loop looks at the next entry until one real thumbnail is
+     * evicted. This keeps the map bounded even though the LRU itself can briefly hold stale entries.
+     */
+    private fun evictOldest() {
+        while (state.thumbnails.size > MAX_THUMBNAILS) {
+            val eldest = lru.keys.firstOrNull() ?: return
+            lru.remove(eldest)
+            if (state.thumbnails.remove(eldest) != null) return
         }
     }
 }
