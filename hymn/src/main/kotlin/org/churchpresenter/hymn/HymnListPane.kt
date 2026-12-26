@@ -6,6 +6,7 @@ import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +40,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -459,6 +463,14 @@ private fun HymnRow(
             .fillMaxWidth()
             .clip(BibleListRowShape)
             .background(rowColors.background)
+            // The selected hymn is framed red, like the live preview's border; hovering it shows
+            // the hand a clickable that goes on screen gets.
+            .border(
+                2.dp,
+                if (selected) Color.Red else Color.Transparent,
+                BibleListRowShape,
+            )
+            .pointerHoverIcon(PointerIcon.Hand)
             .clickable { viewModel.select(hymn) }
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,

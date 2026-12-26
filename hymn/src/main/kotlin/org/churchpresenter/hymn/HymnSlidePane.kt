@@ -41,9 +41,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
@@ -522,12 +525,15 @@ private fun HymnPictureTile(
     onClick: () -> Unit,
     onDoubleClick: () -> Unit,
 ) {
-    val borderColor = if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
+    // The selected page is framed red, like the live preview's border; hovering it shows the hand a
+    // clickable that goes on screen gets.
+    val borderColor = if (isSelected) Color.Red else MaterialTheme.colorScheme.outlineVariant
     Column(
         modifier = Modifier
             .hoverLift(AppShape(8.dp))
             .clip(AppShape(8.dp))
             .border(2.dp, borderColor, AppShape(8.dp))
+            .pointerHoverIcon(PointerIcon.Hand)
             .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick),
     ) {
         Box(

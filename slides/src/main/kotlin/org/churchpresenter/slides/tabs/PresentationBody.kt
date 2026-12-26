@@ -16,6 +16,7 @@ import org.churchpresenter.icons.generated.resources.ic_folder
 import org.churchpresenter.slides.viewmodel.PresentationViewModel
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,8 +46,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -109,9 +113,18 @@ internal fun PresentationTabScope.PresentationBody(viewModel: PresentationViewMo
                     viewModel.presentations.forEach { f ->
                         val palette = elevationPalette()
                         val openFill = if (viewModel.selectedPresentation == f) palette.selected else palette.key
+                        // The selected file is framed red, like the live preview's border; hovering it
+                        // shows the hand a clickable that goes on screen gets.
+                        val selectedChip = viewModel.selectedPresentation == f
                         Row(
                             modifier = Modifier
                                 .raisedHover(AppShape(8.dp), openFill, palette, lift = 2.dp)
+                                .border(
+                                    2.dp,
+                                    if (selectedChip) Color.Red else Color.Transparent,
+                                    AppShape(8.dp),
+                                )
+                                .pointerHoverIcon(PointerIcon.Hand)
                                 .clickable { viewModel.selectPresentation(f) }
                                 .padding(horizontal = 10.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,

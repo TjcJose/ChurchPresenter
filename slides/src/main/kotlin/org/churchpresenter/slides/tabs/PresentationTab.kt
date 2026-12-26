@@ -45,6 +45,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -295,12 +297,15 @@ fun SlideThumbnail(
     onClick: () -> Unit,
     onDoubleClick: () -> Unit = {}
 ) {
-    val borderColor = if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
+    // The selected page is framed red, like the live preview's border -- the operator's cue that
+    // this is the one that goes on screen. An unselected one keeps the ordinary outline.
+    val borderColor = if (isSelected) Color.Red else MaterialTheme.colorScheme.outlineVariant
     Column(
         modifier = Modifier
             .hoverLift(AppShape(8.dp))
             .clip(AppShape(8.dp))
             .border(2.dp, borderColor, AppShape(8.dp))
+            .pointerHoverIcon(PointerIcon.Hand)
             .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick)
     ) {
         Box(
