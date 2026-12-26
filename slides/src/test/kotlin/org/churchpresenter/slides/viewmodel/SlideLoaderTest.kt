@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import org.churchpresenter.core.models.presentation.PresentationLoadError
 import org.churchpresenter.diagnostics.CrashReporter
 import org.churchpresenter.presentationengine.LoadResult
+import org.churchpresenter.presentationengine.DeckRasterizer
 import org.churchpresenter.presentationengine.cache.SlideDiskCache
 import org.churchpresenter.presentationengine.model.DeckFormat
 import org.churchpresenter.presentationengine.model.DeckLoadError
@@ -21,6 +22,7 @@ import org.churchpresenter.presentationengine.model.Step
 import org.churchpresenter.presentationengine.model.Timeline
 import org.churchpresenter.presentationengine.model.pdfDeck
 import org.churchpresenter.settings.AppSettings
+import org.churchpresenter.settings.ScreenAssignment
 import org.churchpresenter.slides.data.HiddenItemsStore
 import org.churchpresenter.slides.pdfDeck as realPdf
 import org.churchpresenter.slides.tempDir
@@ -292,6 +294,24 @@ class SlideLoaderTest {
         val deck = pdfDeck(file("exposed.pdf"), listOf(slide(0)))
         assertSame(deck, p.loader.exposableDeck(deck))
         assertNull(p.loader.exposableDeck(null))
+    }
+
+    @Test
+    fun `static slides clamp their render width to 1920 even on a 4K first output`() {
+        val settings = AppSettings().let { base ->
+            base.copy(
+                projectionSettings = base.projectionSettings.withAssignment(
+                    0,
+                    ScreenAssignment(targetBoundsW = 3840, targetBoundsH = 2160),
+                )
+            )
+        }
+        assertEquals(DeckRasterizer.DEFAULT_TARGET_WIDTH_PX, parts(settings).loader.renderWidth())
+    }
+
+    @Test
+    fun `static slides fall back to 1920 wide when no output has a pixel size`() {
+        assertEquals(DeckRasterizer.DEFAULT_TARGET_WIDTH_PX, parts(AppSettings()).loader.renderWidth())
     }
 
     private companion object {

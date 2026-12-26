@@ -263,8 +263,15 @@ internal class SlideLoader(
         )
     }
 
-    private fun renderWidth(): Int =
-        appSettings?.projectionSettings?.getAssignment(0)?.targetBoundsW?.takeIf { it > 0 }
+    // The static path renders each slide at the first output's pixel width, which on a 4K output
+    // is 33 MB per page and up to ~132 MB of live bitmaps. The animated player is fixed at
+    // [DeckRasterizer.DEFAULT_TARGET_WIDTH_PX] (1920); clamping the static path to the same width
+    // keeps the two consistent and caps the worst case at ~8 MB per page. A projector that wants
+    // more than 1080p of slide detail is rare, and the live image is upscaled to the output anyway.
+    internal fun renderWidth(): Int =
+        appSettings?.projectionSettings?.getAssignment(0)?.targetBoundsW
+            ?.takeIf { it > 0 }
+            ?.coerceAtMost(DeckRasterizer.DEFAULT_TARGET_WIDTH_PX)
             ?: DeckRasterizer.DEFAULT_TARGET_WIDTH_PX
 
     /**

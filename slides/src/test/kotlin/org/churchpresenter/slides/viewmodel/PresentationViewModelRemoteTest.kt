@@ -292,12 +292,13 @@ class PresentationViewModelRemoteTest {
     // ── Render width from the output configuration ──────────────────────────────
 
     /**
-     * A 4K output must not be fed slides rendered for 1080p. The rasterizer fits the page's own
-     * aspect ratio rather than forcing the literal pixel width, so this compares the configured
-     * output against the default instead of asserting an exact size.
+     * The static path renders each slide at the first output's pixel width but caps it at the
+     * default, so a 4K output is not fed 33 MB pages. The rasterizer fits the page's own aspect
+     * ratio rather than forcing the literal pixel width, so this compares the configured output
+     * against the default instead of asserting an exact size.
      */
     @Test
-    fun `a larger configured output renders larger slides`() {
+    fun `a larger configured output does not render larger slides`() {
         val defaultVm = viewModel()
         val defaultFile = pdfFile(pages = 1)
         defaultVm.addPresentation(defaultFile)
@@ -317,9 +318,10 @@ class PresentationViewModelRemoteTest {
         val uhdWidth = javax.imageio.ImageIO.read(uhdVm.slideFiles.first()).width
 
         assertTrue(defaultWidth > 0, "a sensible default is used rather than zero")
-        assertTrue(
-            uhdWidth > defaultWidth,
-            "a 4K output should render bigger slides than the default (got $uhdWidth vs $defaultWidth)",
+        assertEquals(
+            defaultWidth,
+            uhdWidth,
+            "a 4K output is capped at the default slide width (got $uhdWidth vs $defaultWidth)",
         )
     }
 
