@@ -208,7 +208,21 @@ internal fun HymnSlidePane(
             // loaded — a row plays the hymn it names, never whatever the tab last showed. The flag
             // is reset once handled, so a later click or search never re-fires it.
             LaunchedEffect(folder.absolutePath, goLive) {
+                val previousPresentationName = slidesViewModel.selectedPresentation?.name
                 slidesViewModel.loadImageFolder(folder)
+                // The hymn deck is one deck family even though each hymn is a separate
+                // presentation, so when the hymn that is on air changes — the operator selects
+                // another, or the audio auto-advances to the next one — the new hymn must take over
+                // the projection. The own-deck gate compares the on-air name to the selected one,
+                // so re-name the on-air presentation to the new hymn first; otherwise the gate sees
+                // a different deck and the projection stays on the previous hymn. An explicit go-live
+                // (below) re-names it itself, so this only covers the selection-driven change.
+                val hymnWasOnAir = !goLive && previousPresentationName != null &&
+                    presenterManager?.slideOnAir?.first == previousPresentationName
+                if (hymnWasOnAir) presenterManager?.setLiveSlide(
+                    slidesViewModel.selectedPresentation?.name,
+                    slidesViewModel.selectedSlideIndex,
+                )
                 if (goLive && presenterManager != null && slidesViewModel.slideFiles.isNotEmpty()) {
                     hymnGoLiveRevealing(
                         viewModel, slidesViewModel, presenterManager,
