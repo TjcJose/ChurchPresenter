@@ -4,11 +4,6 @@ import org.churchpresenter.settings.TabLabelMargin
 import org.churchpresenter.settings.TabLabelStyle
 import org.churchpresenter.sharedui.guide.GuideTargets
 import org.churchpresenter.sharedui.guide.guideTarget
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,7 +44,6 @@ import org.churchpresenter.theme.AppShape
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val CONTENT_CROSSFADE_MS = 120
 private val TOOLBAR_KEY_SIZE = 40.dp
 private val TAB_MENU_WIDTH = 220.dp
 
@@ -96,15 +90,8 @@ internal fun MainTabArea(
             color = MaterialTheme.colorScheme.outlineVariant,
             thickness = 1.dp,
         )
-        AnimatedContent(
-            targetState = currentTab,
-            transitionSpec = {
-                fadeIn(tween(CONTENT_CROSSFADE_MS)) togetherWith fadeOut(tween(CONTENT_CROSSFADE_MS))
-            },
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            label = "tab_content"
-        ) { tab ->
-            tabContent(tab)
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            tabContent(currentTab)
         }
     }
 }
