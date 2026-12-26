@@ -69,8 +69,8 @@ class HymnViewModel(
     /** Whether the list shows favorites only; a play mode also filters the list to favorites. */
     var showFavoritesOnly by mutableStateOf(false)
 
-    /** The auto-advance mode; [HymnPlayMode.NONE] plays one track and stops. */
-    var playMode by mutableStateOf(HymnPlayMode.NONE)
+    /** The auto-advance mode; [HymnPlayMode.REPEAT_LIST] loops the list by default. */
+    var playMode by mutableStateOf(HymnPlayMode.REPEAT_LIST)
 
     /** Called whenever [favorites] changes, so the owner can persist the new set. */
     var onFavoritesChange: ((List<String>) -> Unit)? = null
@@ -300,7 +300,8 @@ class HymnViewModel(
         audioPosition = 0
         audioDuration = 0
         // Stopping ends the auto-advance session too: the next play starts a fresh one.
-        playMode = HymnPlayMode.NONE
+        // It resets to the default, which loops the list rather than playing one track and stopping.
+        playMode = HymnPlayMode.REPEAT_LIST
     }
 
     fun seekAudioTo(millis: Long) {
