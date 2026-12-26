@@ -56,8 +56,15 @@ class PresentationLiveDeckGateTest {
     // ── The Presentation tab (ownDeckOnly = false) ────────────────────────────────
 
     @Test
-    fun `any live presentation admits the Presentation tab`() {
-        assertTrue(onAir("other.pptx").showingPresentationFor(hymn, ownDeckOnly = false))
+    fun `the tab's own deck on air admits the Presentation tab`() {
+        assertTrue(onAir(folderName).showingPresentationFor(hymn, ownDeckOnly = false))
+    }
+
+    @Test
+    fun `a different deck on air is not taken over by the Presentation tab`() {
+        // A hymn plays as a presentation; opening a deck in the Presentation tab must not
+        // overwrite it. Only an explicit Enter / double-click / Go Live takes over.
+        assertFalse(onAir("other.pptx").showingPresentationFor(hymn, ownDeckOnly = false))
     }
 
     @Test

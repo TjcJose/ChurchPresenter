@@ -304,18 +304,28 @@ fun PresentationNextSlideEffect(
 
 /**
  * Whether [this] is showing a presentation the tab may drive -- the gate both live-slide effects
- * check before pushing. With [ownDeckOnly] false (the Presentation tab) any live, cued or
- * screen-locked presentation counts. With it true (the Hymn tab) only [viewModel]'s own deck does:
- * the deck on air must be the one the viewmodel holds, or it is cued on Preview -- never another
- * deck's screen, so switching to the Hymn tab while a presentation plays stays silent.
+ * check before pushing.
+ *
+ * The deck on air must be the one [viewModel] holds, or be cued on Preview, or a screen must be
+ * locked to a presentation. It is deliberately **not** "any presentation is live": the Hymn tab
+ * plays a hymn as a presentation too, so a tab whose own deck is not the one on air -- the
+ * Presentation tab with a different deck opened while a hymn plays, or the Hymn tab while a deck
+ * plays -- must stay silent rather than overwrite the live screen. A deck only takes over on an
+ * explicit Enter, double-click or Go Live ([goLive]), never merely because it was opened.
+ *
+ * [ownDeckOnly] narrows this further for the Hymn tab: a screen locked to a presentation is not its
+ * to drive, so switching to the Hymn tab never replaces a locked deck's screen.
  */
 internal fun SlidesOutput.showingPresentationFor(
     viewModel: PresentationViewModel,
     ownDeckOnly: Boolean,
-): Boolean = if (ownDeckOnly) {
-    slideOnAir?.first == viewModel.selectedPresentation?.name || presentationCued
-} else {
-    isLive(Presenting.PRESENTATION) ||
-        presentationCued ||
-        screenLocks?.value?.values?.any { it == Presenting.PRESENTATION } == true
+): Boolean {
+    val ownDeckOnAir = slideOnAir?.first == viewModel.selectedPresentation?.name
+    val lockedToPresentation =
+        screenLocks.value.values.any { it == Presenting.PRESENTATION }
+    return when {
+        ownDeckOnAir || presentationCued -> true
+        ownDeckOnly -> false
+        else -> lockedToPresentation
+    }
 }
