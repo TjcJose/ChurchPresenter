@@ -252,7 +252,10 @@ internal fun BibleFrame.TextContent(verses: List<SelectedVerse>, innerModifier: 
             // Clipped, unlike the single-language paths that never needed it: the fit search
             // below is measured against the bands, so anything it cannot get under would
             // otherwise draw through the configured margins and off the output.
-            val autoScroll = bs.autoScrollBibleRange && !isLowerThird
+            // Full screen is always scrollable now: the configured font size is kept and any
+            // overflow scrolls (on its own or by hand), never shrinks. Only the lower third fits to
+            // its band.
+            val autoScroll = !isLowerThird
             BoxWithConstraints(
                 modifier = if (autoScroll) innerModifier.fillMaxWidth().wrapContentHeight(unbounded = true).clipToBounds()
                 else innerModifier.fillMaxSize().clipToBounds(),

@@ -329,7 +329,10 @@ private fun BibleFrame.BibleTextArea() {
         }
         val scrollContent: @Composable (List<SelectedVerse>) -> Unit = { verses ->
             BibleAutoScrollBox(
-                enabled = appSettings.bibleSettings.autoScrollBibleRange && !isLowerThird,
+                // Full screen is always scrollable now; turning auto-scroll off only stops it from
+                // starting on its own -- the operator scrolls by hand instead of the verse shrinking.
+                enabled = !isLowerThird,
+                autoPlay = appSettings.bibleSettings.autoScrollBibleRange && !isLowerThird,
                 delaySeconds = appSettings.bibleSettings.bibleScrollDelaySeconds,
                 speedSecondsPerScreen = appSettings.bibleSettings.bibleScrollSpeedSecondsPerScreen,
                 override = style.look.scrollOverride,

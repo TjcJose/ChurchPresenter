@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
@@ -60,104 +59,24 @@ internal fun BoxWithConstraintsScope.BibleFullScreenStack(
         // grid means what it says.
         val slots = visible.size.coerceAtLeast(1)
         val gridCols = bilingualColumns(bs.bilingualLayout, slots)
-        val gridRows = ((slots + gridCols - 1) / gridCols).coerceAtLeast(1)
 
-        // The spacing between two translations plus the divider's own line, along one
-        // axis. It scales with the fit, so every scale the search probes has to
-        // recompute it -- and it is per axis now, because a grid has gaps on both.
-        fun gapsPx(count: Int, scale: Float): Int {
-            val gapCount = (count - 1).coerceAtLeast(0)
-            val gap = with(density) { (bs.multiTranslationSpacing * scale).dp.roundToPx() }
-            val divider = if (bs.multiTranslationDivider) {
-                with(density) { 1.dp.roundToPx() }
-            } else {
-                0
-            }
-            return gapCount * (gap + divider)
-        }
-
-        // One cell of the grid. The measurement below has to agree with what is drawn,
-        // or the fit search solves for a box the text is not laid out in.
-        fun itemWidth(scale: Float): Int =
-            ((constraints.maxWidth - gapsPx(gridCols, scale)) / gridCols).coerceAtLeast(1)
-        fun textHeight(verse: SelectedVerse, item: BibleTranslationSettings, scale: Float): Int {
-            val textSize = (item.textFontSize * scaleFactor * scale).sp
-            val textFont = systemFontFamilyOrDefault(item.textFontType)
-            return textMeasurer.measure(
-                itemText(item, verse.verseText),
-                textStyle(item).copy(fontFamily = textFont, fontSize = textSize),
-                constraints = Constraints(maxWidth = itemWidth(scale)),
-            ).size.height
-        }
-        fun refHeight(verse: SelectedVerse, item: BibleTranslationSettings, scale: Float): Int {
-            val refSize = (item.referenceFontSize * scaleFactor * scale).sp
-            val refFont = systemFontFamilyOrDefault(item.referenceFontType)
-            return textMeasurer.measure(
-                itemRefText(item, buildRefText(verse, item)),
-                referenceStyle(item).copy(fontFamily = refFont, fontSize = refSize),
-                constraints = Constraints(maxWidth = itemWidth(scale)),
-            ).size.height
-        }
-
-        // Only the halves still in the column add up: a boxed one is fitted in its box.
-        fun stackedHeight(verse: SelectedVerse, item: BibleTranslationSettings, scale: Float): Int {
-            val textH = if (bs.isBoxed(item, BibleStyleElement.TEXT, isLowerThird)) {
-                0
-            } else {
-                textHeight(verse, item, scale)
-            }
-            val refH = if (bs.isBoxed(item, BibleStyleElement.REFERENCE, isLowerThird)) {
-                0
-            } else {
-                refHeight(verse, item, scale)
-            }
-            return textH + refH
-        }
-
-        // What one translation has to fit in: the frame less this axis's gaps, split
-        // over the rows. One row and it is the whole height, which is what side by
-        // side has always given each column.
-        fun bandHeight(scale: Float): Int =
-            ((constraints.maxHeight - gapsPx(gridRows, scale)) / gridRows).coerceAtLeast(1)
-
-        // One scale for the whole stack, so every translation reads at the same size,
-        // and no floor: a full stack of six shrinks until the whole of every one of them
-        // is inside its band. Everything measured here scales with the argument bar the
-        // 1dp dividers, so a fitting scale always exists to be found.
-        //
-        // Per band rather than against the total, now that each has its own: a long
-        // verse can no longer borrow the slack of a short one beside it and push its
-        // own band's text out through the clip.
-        fun everyBlockFits(scale: Float): Boolean {
-            val band = bandHeight(scale)
-            return visible.all { (verse, item) -> stackedHeight(verse, item, scale) <= band }
-        }
-        // No full-size gate in front of the search: its own opening probe is that same
-        // measurement and returns 1f when it fits, so gating here measured every
-        // translation twice over.
-        // Auto-scroll mode keeps the configured font size and scrolls overflow instead of shrinking.
-        val fitScale = if (bs.autoScrollBibleRange && !isLowerThird) 1f else rememberFitScale(
-            visible, bs, isLowerThird, scaleFactor, density, textMeasurer, constraints.maxWidth, constraints.maxHeight,
-        ) { scale -> everyBlockFits(scale) }
+        // Full screen always keeps the configured font size and scrolls any overflow, whether the
+        // range scrolls on its own or by hand: turning auto-scroll off means the operator scrolls,
+        // not that the verse is shrunk to fit. A narrow band cannot usefully scroll, so only the
+        // lower third (its own grid below) still fits to its band.
         val dividerColor = if (isKey) Color.White else Color.White.copy(alpha = BIBLE_DIVIDER_ALPHA)
         // Half the spacing either side of the divider, so the rule sits on the centre line of
-        // the gap whether or not it is drawn -- as it did when this was one Column.
-        val halfGap = (bs.multiTranslationSpacing * fitScale / 2f).dp
+        // the gap whether or not it is drawn.
+        val halfGap = (bs.multiTranslationSpacing / 2f).dp
         // One grid covers all seven arrangements: side by side is a single row, top
         // and bottom a single column, and the rest are what they are named. A row
         // short of a full one pads with weighted spacers so its cells keep the
         // column width the rows above them set.
         val rowsOfVisible = visible.chunked(gridCols)
-        // Auto-scroll mode must let the stack grow past the viewport so the scroll box can move it.
-        val autoScroll = bs.autoScrollBibleRange && !isLowerThird
-        Column(
-            modifier = if (autoScroll) Modifier.fillMaxWidth().wrapContentHeight(unbounded = true) else Modifier.fillMaxSize(),
-        ) {
+        // The stack grows past the viewport so the scroll box can move it.
+        Column(modifier = Modifier.fillMaxWidth().wrapContentHeight(unbounded = true)) {
             rowsOfVisible.forEachIndexed { rowIndex, rowItems ->
-                Row(
-                    modifier = if (autoScroll) Modifier.fillMaxWidth().wrapContentHeight(unbounded = true)
-                    else Modifier.weight(1f).fillMaxWidth(),
-                ) {
+                Row(modifier = Modifier.fillMaxWidth().wrapContentHeight(unbounded = true)) {
                     // Every column position is laid out, filled or not, and the
                     // separators between them are laid out either way -- so a row
                     // that does not fill the grid still lines its cells up with the
@@ -167,8 +86,7 @@ internal fun BoxWithConstraintsScope.BibleFullScreenStack(
                     for (colIndex in 0 until gridCols) {
                         val cell = rowItems.getOrNull(colIndex)
                         Box(
-                            modifier = (if (autoScroll) Modifier.weight(1f).wrapContentHeight(unbounded = true)
-                            else Modifier.weight(1f).fillMaxHeight()).clipToBounds()
+                            modifier = Modifier.weight(1f).wrapContentHeight(unbounded = true).clipToBounds()
                                 // The cell clips what is moved out of it; a preview
                                 // keeps a dragged reference inside it.
                                 .then(
@@ -186,7 +104,7 @@ internal fun BoxWithConstraintsScope.BibleFullScreenStack(
                                             PresentedBlock(PresentedBlock.Kind.TRANSLATION, cell.second.fileName),
                                         ),
                                 ) {
-                                    TranslationBlock(cell.first, cell.second, fitScale)
+                                    TranslationBlock(cell.first, cell.second, 1f)
                                 }
                             }
                         }

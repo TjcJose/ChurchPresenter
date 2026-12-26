@@ -50,6 +50,11 @@ internal fun BibleAutoScrollBox(
     contentKey: Any?,
     modifier: Modifier = Modifier,
     contentAlignment: Alignment = Alignment.TopCenter,
+    /** Whether the range scrolls on its own. When false the box is still scrollable -- the operator
+     *  drives it with the up/down buttons -- but it never starts moving by itself. This is what
+     *  turning auto-scroll off means now: keep the configured font size and scroll by hand, rather
+     *  than shrink the verse to fit. */
+    autoPlay: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     var viewportHeight by remember { mutableIntStateOf(0) }
@@ -143,6 +148,9 @@ internal fun BibleAutoScrollBox(
         if (finished && offset.value >= maxOffset - 1f) return@LaunchedEffect
 
         if (override == BibleScrollOverride.AUTO && !playing && offset.value <= 0.5f) {
+            // Auto-scroll off: the range is still scrollable, but only by hand -- the up/down and
+            // play buttons drive it. Never start moving on its own.
+            if (!autoPlay) return@LaunchedEffect
             val delayMs = currentDelay * 1000L
             if (delayMs > 0) delay(delayMs)
             playing = true
