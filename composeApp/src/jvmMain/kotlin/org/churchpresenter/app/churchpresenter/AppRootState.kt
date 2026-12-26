@@ -243,6 +243,13 @@ internal class AppRootState(
     var showBibleEditorWindow by mutableStateOf(false)
     var showLogRetentionDialog by mutableStateOf(false)
 
+    /**
+     * A zoom the operator asked for, waiting on the confirm dialog. Changing the interface size
+     * redraws every window, which interrupts a recording and blinks the projector, so the View
+     * menu's zoom asks first instead of re-rendering on the menu click.
+     */
+    var pendingUiScale by mutableStateOf<Float?>(null)
+
     /** Goes up each time the Bible editor saves, for the Bible tab to load the corrections. */
     var bibleEditsRevision by mutableIntStateOf(0)
     var showMemoryMonitorWindow by mutableStateOf(false)

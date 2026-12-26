@@ -364,6 +364,7 @@ private fun AppRootState.MainWindowContent(
         MoreToolWindows()
 
         RemoteApprovalDialog()
+        ZoomConfirmDialog()
         ActivityToasts()
         root.HelperHost(helperModifier)
     }

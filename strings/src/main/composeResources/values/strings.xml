@@ -408,6 +408,10 @@
     <string name="menu_zoom_in">Zoom In</string>
     <string name="menu_zoom_out">Zoom Out</string>
     <string name="menu_actual_size">Actual Size</string>
+    <string name="zoom_confirm_title">Change the interface size?</string>
+    <string name="zoom_confirm_message">Changing the size redraws every window. A recording in progress and the projector will blink while it redraws.</string>
+    <string name="zoom_confirm_apply">Change</string>
+    <string name="zoom_confirm_cancel">Cancel</string>
     <string name="customize_theme_title">Customize Theme</string>
     <string name="customize_theme_colors">Colors</string>
     <string name="customize_theme_use_custom_colors">Use custom colors</string>

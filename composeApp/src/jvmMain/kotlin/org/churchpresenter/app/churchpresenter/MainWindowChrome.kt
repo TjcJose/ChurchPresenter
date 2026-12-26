@@ -60,7 +60,7 @@ internal fun MainWindowScope.AppMenuBar() {
             onCustomizeTheme = { showCustomizeThemeDialog = true },
             onZoomIn = { stepUiScale(zoomIn = true) },
             onZoomOut = { stepUiScale(zoomIn = false) },
-            onActualSize = { applyUiScale(1f) },
+            onActualSize = { actualSizeUiScale() },
             onAbout = { showAboutDialog = true },
             onContactUs = { showContactDialog = true },
             onGettingStarted = { showSetupWizard = true },

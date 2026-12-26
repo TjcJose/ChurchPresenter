@@ -42,7 +42,17 @@ internal fun MainWindowScope.applyUiScale(scale: Float) {
     }
 }
 
-/** View → Zoom In / Zoom Out: one step of [UI_SCALES], as far as the main window's screen allows. */
+/**
+ * View → Zoom In / Zoom Out: one step of [UI_SCALES], as far as the main window's screen allows.
+ *
+ * Queued rather than applied: changing the size redraws every window, which interrupts a recording
+ * and blinks the projector, so the operator confirms it first ([ZoomConfirmDialog]).
+ */
 internal fun MainWindowScope.stepUiScale(zoomIn: Boolean) {
-    applyUiScale(steppedUiScale(root.appSettings.uiScale, zoomIn, screenMaxUiScale(window)))
+    root.pendingUiScale = steppedUiScale(root.appSettings.uiScale, zoomIn, screenMaxUiScale(window))
+}
+
+/** View → Actual Size: the same, back to 100%. */
+internal fun MainWindowScope.actualSizeUiScale() {
+    root.pendingUiScale = 1f
 }
