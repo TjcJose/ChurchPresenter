@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalWindowInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.churchpresenter.core.models.camera.CameraDeviceRef
@@ -167,14 +166,39 @@ fun PresenterScreen(
 }
 
 /**
- * The Default card's picture, decoded off the composition thread and scaled to this output's own
- * size. Null while it is blanked or not an image, and briefly null again right after [imagePath]
- * changes, while the new one decodes.
+ * One decoded background image, shared by every output rather than decoded once per output.
+ *
+ * The background setting is global, so each output asks for the same path; decoding it once at
+ * [BACKGROUND_REFERENCE_WIDTH]×[REFERENCE_HEIGHT] — a background sits blurred and dimmed behind
+ * content, so reference resolution is plenty — and handing the same bitmap to every output removes
+ * the per-output copy that otherwise multiplied memory by the output count. Only the latest image is
+ * kept, so changing the background frees the previous one.
+ */
+private object SharedBackgroundBitmap {
+    private val lock = Any()
+    private var path: String? = null
+    private var bitmap: ImageBitmap? = null
+
+    fun get(imagePath: String): ImageBitmap? = synchronized(lock) {
+        if (path == imagePath) bitmap else null
+    }
+
+    fun put(imagePath: String, decoded: ImageBitmap) = synchronized(lock) {
+        path = imagePath
+        bitmap = decoded
+    }
+}
+
+/**
+ * The Default card's picture, decoded once at reference resolution off the composition thread and
+ * shared by every output. Null while it is blanked or not an image, and briefly null again right
+ * after [imagePath] changes, while the new one decodes.
  *
  * A stock/Pexels background is already a small, web-sized download, but an operator's own photo has
  * no such cap, and decoding one at full native resolution synchronously here froze every output
  * sharing this thread — the presenter windows, DeckLink, and the NDI/Browser Source scenes are all
- * confined to it by design (#549).
+ * confined to it by design (#549). Decoding once on [Dispatchers.IO] and sharing the bitmap is what
+ * keeps that thread clear and memory from multiplying by the output count.
  */
 @Composable
 private fun rememberDefaultBackgroundBitmap(
@@ -182,11 +206,8 @@ private fun rememberDefaultBackgroundBitmap(
     imagePath: String,
     showBackground: Boolean,
 ): ImageBitmap? {
-    val containerSize = LocalWindowInfo.current.containerSize
-    val maxWidth = containerSize.width.takeIf { it > 0 } ?: BACKGROUND_REFERENCE_WIDTH.toInt()
-    val maxHeight = containerSize.height.takeIf { it > 0 } ?: REFERENCE_HEIGHT.toInt()
     var bitmap by remember(bgType, imagePath, showBackground) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(bgType, imagePath, showBackground, maxWidth, maxHeight) {
+    LaunchedEffect(bgType, imagePath, showBackground) {
         bitmap = if (showBackground && bgType == Constants.BACKGROUND_IMAGE && imagePath.isNotEmpty()) {
             // Through PictureDecoder, not Skia directly: a background is a file the operator
             // chose, so it can be a CMYK JPEG, a TIFF, or a HEIC named .jpg — all of which Skia
@@ -194,7 +215,14 @@ private fun rememberDefaultBackgroundBitmap(
             val file = File(imagePath)
             withContext(Dispatchers.IO) {
                 if (file.exists()) {
-                    PictureDecoder.decodeScaledOrNull(file, maxWidth, maxHeight)?.toComposeImageBitmap()
+                    SharedBackgroundBitmap.get(imagePath) ?: PictureDecoder
+                        .decodeScaledOrNull(
+                            file,
+                            BACKGROUND_REFERENCE_WIDTH.toInt(),
+                            REFERENCE_HEIGHT.toInt(),
+                        )
+                        ?.toComposeImageBitmap()
+                        ?.also { SharedBackgroundBitmap.put(imagePath, it) }
                 } else {
                     null
                 }
