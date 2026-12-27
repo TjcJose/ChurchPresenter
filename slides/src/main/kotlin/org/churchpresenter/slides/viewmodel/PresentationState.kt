@@ -75,7 +75,7 @@ internal class PresentationState(appSettings: AppSettings?) {
             Constants.ANIMATION_SLIDE_LEFT -> AnimationType.SLIDE_LEFT
             Constants.ANIMATION_SLIDE_RIGHT -> AnimationType.SLIDE_RIGHT
             Constants.ANIMATION_NONE -> AnimationType.NONE
-            else -> AnimationType.CROSSFADE
+            else -> AnimationType.NONE
         }
     )
 

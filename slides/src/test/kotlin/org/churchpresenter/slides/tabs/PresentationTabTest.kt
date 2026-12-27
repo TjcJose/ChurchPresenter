@@ -68,7 +68,7 @@ class PresentationTabTest {
         // Caption and value are merged into one node, so these are substring checks.
         assertTrue(showsContainingText("AUTO-SCROLL INTERVAL:5 s"), renderedText().toString())
         assertTrue(showsContainingText("TRANSITION DURATION:500 ms"), renderedText().toString())
-        assertTrue(showsContainingText("ANIMATION TYPE:Crossfade"), renderedText().toString())
+        assertTrue(showsContainingText("ANIMATION TYPE:None"), renderedText().toString())
     }
 
     @Test

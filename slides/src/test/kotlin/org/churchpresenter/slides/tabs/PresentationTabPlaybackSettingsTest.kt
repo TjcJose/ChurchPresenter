@@ -69,7 +69,10 @@ class PresentationTabPlaybackSettingsTest {
     }
 
     @Test
-    fun `selecting None applies it now and asks for it to be remembered`() = presentationTab { vm, reports ->
+    fun `selecting None applies it now and asks for it to be remembered`() = presentationTab(
+        settings =
+            { it.copy(presentationSettings = it.presentationSettings.copy(animationType = Constants.ANIMATION_FADE)) },
+    ) { vm, reports ->
         onNodeWithText("ANIMATION TYPE", substring = true).performClick()
         waitForIdle()
         onNodeWithText("None").performClick()

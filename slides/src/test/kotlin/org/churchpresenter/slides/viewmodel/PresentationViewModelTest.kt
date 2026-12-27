@@ -433,7 +433,7 @@ class PresentationViewModelTest {
         val vm = viewModel()
         assertTrue(vm.isLooping)
         assertEquals(500f, vm.transitionDuration)
-        assertEquals(AnimationType.CROSSFADE, vm.animationType)
+        assertEquals(AnimationType.NONE, vm.animationType)
     }
 
     @Test
@@ -451,9 +451,9 @@ class PresentationViewModelTest {
     }
 
     @Test
-    fun `an unrecognised animation name falls back to crossfade`() {
+    fun `an unrecognised animation name falls back to none`() {
         val vm = viewModel(AppSettings(presentationSettings = PresentationSettings(animationType = "not-a-type")))
-        assertEquals(AnimationType.CROSSFADE, vm.animationType)
+        assertEquals(AnimationType.NONE, vm.animationType)
     }
 
     @Test

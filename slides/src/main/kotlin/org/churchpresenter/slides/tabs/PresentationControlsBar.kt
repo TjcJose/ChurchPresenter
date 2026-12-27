@@ -475,7 +475,7 @@ private fun PresentationTabScope.PresentationAnimationDropdown(viewModel: Presen
         Constants.ANIMATION_SLIDE_LEFT -> slideLeftText
         Constants.ANIMATION_SLIDE_RIGHT -> slideRightText
         Constants.ANIMATION_NONE -> noneText
-        else -> crossfadeText
+        else -> noneText
     }
     DropdownSelector(
         label = stringResource(Res.string.animation_type),

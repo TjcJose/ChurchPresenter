@@ -294,7 +294,7 @@ class PresentationViewModelEdgeTest {
             Constants.ANIMATION_SLIDE_LEFT to AnimationType.SLIDE_LEFT,
             Constants.ANIMATION_SLIDE_RIGHT to AnimationType.SLIDE_RIGHT,
             Constants.ANIMATION_NONE to AnimationType.NONE,
-            "something else" to AnimationType.CROSSFADE,
+            "something else" to AnimationType.NONE,
         ).forEach { (stored, expected) ->
             assertEquals(expected, vm(PresentationSettings(animationType = stored)).animationType, stored)
         }
@@ -306,6 +306,6 @@ class PresentationViewModelEdgeTest {
         assertEquals(5f, vm.autoScrollInterval)
         assertTrue(vm.isLooping)
         assertEquals(500f, vm.transitionDuration)
-        assertEquals(AnimationType.CROSSFADE, vm.animationType)
+        assertEquals(AnimationType.NONE, vm.animationType)
     }
 }
