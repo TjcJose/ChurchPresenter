@@ -30,8 +30,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.foundation.VerticalScrollbar
 import org.churchpresenter.theme.AppShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -39,11 +42,13 @@ import org.churchpresenter.theme.components.KeyIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -178,19 +183,45 @@ private fun PresentationTabScope.PresentationSlideGrid(viewModel: PresentationVi
     // key handler while something inside the tab holds keyboard focus AND the
     // window itself is focused. One click on the banner brings both back.
     FocusLostBanner(focusRescue, stringResource(Res.string.presentation_focus_lost))
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 200.dp),
+    // The tab's composition is disposed when another tab is shown, so the grid state is seeded from
+    // the view model's saved position (and written back) to keep the scroll where the operator left
+    // it. Only the same deck restores; a different one starts back at the top.
+    val gridState = remember(viewModel.selectedPresentation) {
+        val sameDeck = viewModel.selectedPresentation?.absolutePath == viewModel.gridScrollPath
+        LazyGridState(
+            firstVisibleItemIndex = if (sameDeck) viewModel.gridScrollIndex else 0,
+            firstVisibleItemScrollOffset = if (sameDeck) viewModel.gridScrollOffset else 0,
+        )
+    }
+    LaunchedEffect(gridState) {
+        snapshotFlow { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                viewModel.gridScrollPath = viewModel.selectedPresentation?.absolutePath
+                viewModel.gridScrollIndex = index
+                viewModel.gridScrollOffset = offset
+            }
+    }
+    Box(
         modifier = gridModifier
             .padding(start = 4.dp, end = 4.dp, bottom = 4.dp)
             .bibleListCard()
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-        contentPadding = PaddingValues(vertical = 18.dp)
     ) {
-        itemsIndexed(viewModel.slideFiles) { index, slideFile ->
-            PresentationSlideCell(viewModel, index, slideFile)
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 200.dp),
+            state = gridState,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(vertical = 18.dp)
+        ) {
+            itemsIndexed(viewModel.slideFiles) { index, slideFile ->
+                PresentationSlideCell(viewModel, index, slideFile)
+            }
         }
+        VerticalScrollbar(
+            adapter = rememberScrollbarAdapter(gridState),
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 8.dp),
+        )
     }
 }
 

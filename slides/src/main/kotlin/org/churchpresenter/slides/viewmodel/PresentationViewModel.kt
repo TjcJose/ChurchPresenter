@@ -107,6 +107,16 @@ class PresentationViewModel private constructor(
         get() = state.selectedSlideIndex.value
 
     /**
+     * Where the Presentation tab's slide grid is scrolled, kept across tab switches — the tab's
+     * composition is disposed when another tab is shown, so a grid state remembered inside it
+     * would start back at the top. [gridScrollPath] is the deck the position belongs to, so a
+     * different deck restored into the tab starts back at the top rather than a stale offset.
+     */
+    var gridScrollPath: String? = null
+    var gridScrollIndex: Int = 0
+    var gridScrollOffset: Int = 0
+
+    /**
      * The slides of the selected presentation the operator has hidden (#676): Next, Previous and the
      * slideshow pass over them, but a click still shows one. Remembered per file.
      */
