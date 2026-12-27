@@ -79,6 +79,7 @@ internal fun PreviewStageMonitor(
     val songPosition by presenterManager.displayedSongPosition
     val displayedImagePath by presenterManager.displayedImagePath
     val displayedSlide by presenterManager.displayedSlide
+    val nextSlide by presenterManager.nextSlide
     val displayedAnnouncementText by presenterManager.displayedAnnouncementText
     val activeScene by presenterManager.activeScene
     val displayedQuestion by presenterManager.displayedQuestion
@@ -100,6 +101,7 @@ internal fun PreviewStageMonitor(
             announcementText = displayedAnnouncementText,
             displayedImagePath = displayedImagePath,
             displayedSlide = displayedSlide,
+            nextSlide = nextSlide,
             presenterNotes = presenterNotes,
             activeScene = activeScene,
             displayedQuestion = displayedQuestion,

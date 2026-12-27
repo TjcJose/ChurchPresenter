@@ -117,6 +117,7 @@ fun PresenterOutputContent(
                     announcementText = displayedAnnouncementText,
                     displayedImagePath = displayedImagePath,
                     displayedSlide = displayedSlide,
+                    nextSlide = presenterManager.nextSlide.value,
                     presenterNotes = presenterNotes,
                     activeScene = activeScene,
                     displayedQuestion = displayedQuestion,

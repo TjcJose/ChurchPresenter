@@ -195,6 +195,7 @@ internal fun ZoneContent(
                 else ZoneChordChart(style, data.chordLines, data.songInfo)
             }
         StageMonitorContentType.PRESENTATION -> SlideContent(data.displayedSlide)
+        StageMonitorContentType.PRESENTATION_NEXT -> SlideContent(data.nextSlide)
         StageMonitorContentType.PRESENTATION_NOTES ->
             ZoneTextTransition(sm, data.presenterNotes) { ScrollingTextContent(style, it) }
         StageMonitorContentType.PICTURES -> SlideContent(data.currentImageBitmap)

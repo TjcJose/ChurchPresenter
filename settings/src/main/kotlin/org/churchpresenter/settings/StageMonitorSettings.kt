@@ -19,7 +19,10 @@ enum class StageMonitorContentType {
     ANNOUNCEMENT_TEXT,
 
     /** Next Bible verse (when presenting Bible) or next song line/section (when presenting Songs). */
-    NEXT
+    NEXT,
+
+    /** The next slide of a presentation, when a deck (PPT or hymn) is live. */
+    PRESENTATION_NEXT,
 }
 
 /**
@@ -243,7 +246,10 @@ data class StageMonitorSettings(
                 StageMonitorContentType.SONGS to StageMonitorZone.A,
                 StageMonitorContentType.NEXT to StageMonitorZone.B,
                 StageMonitorContentType.CLOCK to StageMonitorZone.D,
-                StageMonitorContentType.ANNOUNCEMENT_TEXT to StageMonitorZone.C
+                StageMonitorContentType.ANNOUNCEMENT_TEXT to StageMonitorZone.C,
+                // Off by default: a next-slide preview needs an operator to decide where it belongs,
+                // and the existing stage-monitor layouts were arranged without it.
+                StageMonitorContentType.PRESENTATION_NEXT to StageMonitorZone.NONE,
             )
 
         @Suppress("MagicNumber")

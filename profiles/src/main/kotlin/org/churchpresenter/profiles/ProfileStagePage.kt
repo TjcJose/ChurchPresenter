@@ -62,6 +62,7 @@ private val BASIC_CONTENT = listOf(
 private val NO_FULL_SCREEN = setOf(
     StageMonitorContentType.SONGS,
     StageMonitorContentType.NEXT,
+    StageMonitorContentType.PRESENTATION_NEXT,
 )
 
 private val ZONE_PICKER_WIDTH = 170.dp

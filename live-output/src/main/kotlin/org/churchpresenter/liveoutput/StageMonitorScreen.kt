@@ -119,7 +119,11 @@ internal fun activeStageTypes(
         Presenting.BIBLE -> { add(StageMonitorContentType.BIBLE); add(StageMonitorContentType.NEXT) }
         Presenting.LYRICS -> { add(StageMonitorContentType.SONGS); add(StageMonitorContentType.NEXT) }
         Presenting.PRESENTATION ->
-            { add(StageMonitorContentType.PRESENTATION); add(StageMonitorContentType.PRESENTATION_NOTES) }
+            {
+                add(StageMonitorContentType.PRESENTATION)
+                add(StageMonitorContentType.PRESENTATION_NOTES)
+                add(StageMonitorContentType.PRESENTATION_NEXT)
+            }
         Presenting.PICTURES -> add(StageMonitorContentType.PICTURES)
         Presenting.MEDIA -> add(StageMonitorContentType.MEDIA)
         Presenting.LOWER_THIRD -> add(StageMonitorContentType.LOWER_THIRD)
@@ -168,6 +172,7 @@ fun StageMonitorScreen(
     announcementText: String = "",
     displayedImagePath: String? = null,
     displayedSlide: ImageBitmap? = null,
+    nextSlide: ImageBitmap? = null,
     presenterNotes: String = "",
     activeScene: Scene? = null,
     displayedQuestion: Question? = null,
@@ -242,6 +247,7 @@ fun StageMonitorScreen(
         nextText = nextText,
         currentImageBitmap = currentImageBitmap,
         displayedSlide = displayedSlide,
+        nextSlide = nextSlide,
         clockText = clockText,
         timerText = timerText,
         presenterNotes = presenterNotes,
@@ -393,6 +399,7 @@ internal data class ZoneRenderData(
     val nextText: String,
     val currentImageBitmap: ImageBitmap?,
     val displayedSlide: ImageBitmap?,
+    val nextSlide: ImageBitmap?,
     val clockText: String,
     val timerText: String,
     val presenterNotes: String,

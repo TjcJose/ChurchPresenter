@@ -50,9 +50,13 @@ class StageMonitorContentTest {
     }
 
     @Test
-    fun `a presentation brings its notes with it`() {
+    fun `a presentation brings its notes and next slide with it`() {
         assertEquals(
-            setOf(StageMonitorContentType.PRESENTATION, StageMonitorContentType.PRESENTATION_NOTES),
+            setOf(
+                StageMonitorContentType.PRESENTATION,
+                StageMonitorContentType.PRESENTATION_NOTES,
+                StageMonitorContentType.PRESENTATION_NEXT,
+            ),
             activeStageTypes(Presenting.PRESENTATION, announcementActive = false),
         )
     }
@@ -115,7 +119,7 @@ class StageMonitorContentTest {
     @Test
     fun `every presenting mode is answered without throwing`() {
         Presenting.entries.forEach { mode ->
-            assertTrue(activeStageTypes(mode, announcementActive = false).size <= 2, mode.name)
+            assertTrue(activeStageTypes(mode, announcementActive = false).size <= 3, mode.name)
         }
     }
 

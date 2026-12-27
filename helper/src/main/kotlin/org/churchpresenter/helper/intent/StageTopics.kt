@@ -36,6 +36,7 @@ import org.churchpresenter.strings.generated.resources.profile_nav_stage_layout
 import org.churchpresenter.strings.generated.resources.profile_stage_arrangement
 import org.churchpresenter.strings.generated.resources.profile_stage_zones
 import org.churchpresenter.strings.generated.resources.songs
+import org.churchpresenter.strings.generated.resources.shortcut_description_next_slide
 import org.churchpresenter.strings.generated.resources.stage_monitor_quadrant_clock
 import org.churchpresenter.strings.generated.resources.stage_monitor_quadrant_next
 import org.churchpresenter.strings.generated.resources.stage_monitor_quadrant_notes
@@ -134,6 +135,7 @@ internal object StageTours {
     private fun contentLabel(kind: StageMonitorContentType): StringResource = when (kind) {
         StageMonitorContentType.SONGS -> Res.string.songs
         StageMonitorContentType.NEXT -> Res.string.stage_monitor_quadrant_next
+        StageMonitorContentType.PRESENTATION_NEXT -> Res.string.shortcut_description_next_slide
         StageMonitorContentType.CLOCK -> Res.string.stage_monitor_quadrant_clock
         StageMonitorContentType.PRESENTATION_NOTES -> Res.string.stage_monitor_quadrant_notes
         StageMonitorContentType.ANNOUNCEMENT_TEXT -> Res.string.content_announcements

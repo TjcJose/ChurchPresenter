@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import org.churchpresenter.settings.DictionarySettings
@@ -25,10 +27,12 @@ class StageZoneContentRenderTest {
         next: String = "",
         notes: String = "",
         nextChords: List<String> = emptyList(),
+        nextSlide: ImageBitmap? = null,
     ) =
         ZoneRenderData(
             currentText = current, chordLines = emptyList(), nextChordLines = nextChords, songInfo = null,
-            nextText = next, currentImageBitmap = null, displayedSlide = null, clockText = "10:30",
+            nextText = next, currentImageBitmap = null, displayedSlide = null, nextSlide = nextSlide,
+            clockText = "10:30",
             timerText = "Coffee after the service", presenterNotes = notes, activeScene = null,
             displayedQuestion = null, qaSettings = QASettings(), displayedDictionaryEntry = null,
             dictionarySettings = DictionarySettings(),
@@ -112,6 +116,41 @@ class StageZoneContentRenderTest {
                 waitForIdle()
                 assertTrue(onAllNodesWithText("10:30").fetchSemanticsNodes().isEmpty(), "$type draws no clock")
             }
+        }
+    }
+
+    @Test
+    fun `a next-slide zone draws the next page, and nothing without one`() {
+        val next = ImageBitmap(64, 36)
+        runComposeUiTest {
+            setContent {
+                Box(Modifier.size(400.dp, 200.dp)) {
+                    ZoneContent(
+                        StageMonitorSettings(), StageMonitorContentType.PRESENTATION_NEXT,
+                        StageMonitorZoneStyle(), data(nextSlide = next), mediaViewModel = null,
+                    )
+                }
+            }
+            waitForIdle()
+            assertTrue(
+                onAllNodesWithTag("stage_slide").fetchSemanticsNodes().isNotEmpty(),
+                "the next slide is drawn",
+            )
+        }
+        runComposeUiTest {
+            setContent {
+                Box(Modifier.size(400.dp, 200.dp)) {
+                    ZoneContent(
+                        StageMonitorSettings(), StageMonitorContentType.PRESENTATION_NEXT,
+                        StageMonitorZoneStyle(), data(), mediaViewModel = null,
+                    )
+                }
+            }
+            waitForIdle()
+            assertTrue(
+                onAllNodesWithTag("stage_slide").fetchSemanticsNodes().isEmpty(),
+                "no next slide draws nothing",
+            )
         }
     }
 }

@@ -24,6 +24,7 @@ import org.churchpresenter.strings.generated.resources.obs_mode_lower_third
 import org.churchpresenter.strings.generated.resources.pictures
 import org.churchpresenter.strings.generated.resources.presentation
 import org.churchpresenter.strings.generated.resources.songs
+import org.churchpresenter.strings.generated.resources.shortcut_description_next_slide
 import org.churchpresenter.strings.generated.resources.stage_monitor_position_center
 import org.churchpresenter.strings.generated.resources.stage_monitor_position_middle_left
 import org.churchpresenter.strings.generated.resources.stage_monitor_position_middle_right
@@ -131,6 +132,7 @@ internal fun contentTypeLabel(type: StageMonitorContentType): String = when (typ
     StageMonitorContentType.BIBLE -> stringResource(Res.string.bible)
     StageMonitorContentType.SONGS -> stringResource(Res.string.songs)
     StageMonitorContentType.PRESENTATION -> stringResource(Res.string.presentation)
+    StageMonitorContentType.PRESENTATION_NEXT -> stringResource(Res.string.shortcut_description_next_slide)
     StageMonitorContentType.PRESENTATION_NOTES -> stringResource(Res.string.stage_monitor_quadrant_notes)
     StageMonitorContentType.PICTURES -> stringResource(Res.string.pictures)
     StageMonitorContentType.MEDIA -> stringResource(Res.string.media)

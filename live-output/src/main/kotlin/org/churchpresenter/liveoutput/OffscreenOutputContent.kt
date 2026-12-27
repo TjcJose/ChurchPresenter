@@ -251,6 +251,7 @@ private fun OffscreenStageMonitor(
         announcementText = presenterManager.displayedAnnouncementText.value,
         displayedImagePath = presenterManager.displayedImagePath.value,
         displayedSlide = presenterManager.displayedSlide.value,
+        nextSlide = presenterManager.nextSlide.value,
         presenterNotes = presenterManager.presenterNotes.value,
         activeScene = presenterManager.activeScene.value,
         displayedQuestion = presenterManager.displayedQuestion.value,
