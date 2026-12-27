@@ -21,7 +21,10 @@ import java.nio.file.Files
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 
 /**
  * The hymn tab's projection follows the operator, not the selection.
@@ -29,8 +32,8 @@ import kotlin.test.assertNull
  * Every hymn is its own presentation in the shared [PresentationViewModel], so switching hymns
  * changes the selected presentation's name. That switch must not drag the projection around: a
  * manual selection (clicking a title) only loads the new hymn's slides and leaves the previous
- * hymn's projection alone; only the audio auto-advancing to a different hymn closes the finished
- * hymn's projection, so playback moving on never leaves the previous hymn on screen.
+ * hymn's projection alone. Only going live with a new hymn puts it up, and that replaces the
+ * previous hymn's projection rather than leaving the two side by side.
  */
 class HymnProjectionReclaimTest {
 
@@ -78,40 +81,54 @@ class HymnProjectionReclaimTest {
         }
 
     @Test
-    fun `auto-advancing to the next hymn closes the previous hymn's projection`() = runComposeUiTest {
-        val firstFolder = imageFolder("001")
-        val secondFolder = imageFolder("002")
-        val first = HymnItem("001", "Alpha", firstFolder, null, null)
-        val second = HymnItem("002", "Bravo", secondFolder, null, null)
-        val viewModel = HymnViewModel(library = { listOf(first, second) }).apply {
-            rescan()
-            select(first)
-        }
-        val slidesViewModel = PresentationViewModel(AppSettings())
-        val output = RecordingSlidesOutput()
-
-        setContent {
-            MaterialTheme {
-                HymnSlidePane(
-                    hymn = viewModel.selectedHymn,
-                    slidesViewModel = slidesViewModel,
-                    presenterManager = output,
-                    viewModel = viewModel,
-                )
+    fun `going live on a new hymn closes the previous hymn's projection`() {
+        runBlocking {
+            val firstFolder = imageFolder("001")
+            val secondFolder = imageFolder("002")
+            val first = HymnItem("001", "Alpha", firstFolder, null, null)
+            val second = HymnItem("002", "Bravo", secondFolder, null, null)
+            val viewModel = HymnViewModel(library = { listOf(first, second) }).apply {
+                rescan()
+                select(first)
             }
+            val slidesViewModel = PresentationViewModel(AppSettings())
+            val output = RecordingSlidesOutput()
+
+            // The first hymn loads and goes live: its folder is the projection.
+            slidesViewModel.loadImageFolder(firstFolder)
+            hymnGoLiveAtSlide(slidesViewModel, output, 0, {}, this)
+            output.awaitOnAir(firstFolder.name)
+            assertEquals(firstFolder.name, output.slideOnAir?.first, "the first hymn is on the projection")
+            assertNotNull(output.selectedSlide.value, "the first hymn's slide is shown")
+
+            // The operator goes live with the second hymn while the first is still up.
+            viewModel.select(second)
+            slidesViewModel.loadImageFolder(secondFolder)
+            hymnGoLiveAtSlide(slidesViewModel, output, 0, {}, this)
+            output.awaitOnAir(secondFolder.name)
+
+            // Going live with a new hymn closes the previous one: the new hymn is on air instead, and
+            // its slide is what the projection shows.
+            assertEquals(
+                secondFolder.name,
+                output.slideOnAir?.first,
+                "the new hymn replaces the previous one on the projection",
+            )
+            assertNotNull(output.selectedSlide.value, "the new hymn's slide is shown")
         }
+    }
 
-        waitUntil("the first hymn's slides load", 10_000) { slidesViewModel.slideFiles.isNotEmpty() }
-        output.setLiveSlide(firstFolder.name, 0)
-        output.setPresentingMode(Presenting.PRESENTATION)
-
-        // The audio moves on to the next hymn; the view model reports the finished hymn, and the
-        // pane responds by closing its projection rather than leaving it on screen.
-        viewModel.onTrackAdvanced?.invoke(first.number)
-
-        waitForIdle()
-        assertNull(output.slideOnAir?.first, "the finished hymn's projection is closed")
-        assertNull(output.selectedSlide.value, "the finished hymn's slide is no longer displayed")
+    /**
+     * Waits for [RecordingSlidesOutput.slideOnAir] to be [folderName] with a slide shown, the way
+     * the go-live helper applies its bitmaps after naming the deck.
+     */
+    private suspend fun RecordingSlidesOutput.awaitOnAir(folderName: String) {
+        val deadline = System.currentTimeMillis() + 5_000
+        while ((slideOnAir?.first != folderName || selectedSlide.value == null) &&
+            System.currentTimeMillis() < deadline
+        ) {
+            delay(10)
+        }
     }
 
     @Test

@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -146,24 +145,6 @@ internal fun HymnSlidePane(
     }
 
     HymnLiveSlideEffects(slidesViewModel, presenterManager)
-
-    // When the audio auto-advances to the next hymn, the finished hymn is no longer what the
-    // operator is presenting, so its projection must go — while a manual selection (clicking a
-    // title) is only a browse and leaves the previous hymn's projection alone. The callback is set
-    // here so the view model never reaches for the output.
-    DisposableEffect(presenterManager) {
-        viewModel.onTrackAdvanced = { finishedNumber ->
-            val finishedFolder = viewModel.allHymns()
-                .firstOrNull { it.number == finishedNumber }?.imageFolder?.name
-            if (finishedFolder != null && presenterManager?.slideOnAir?.first == finishedFolder) {
-                presenterManager?.setLiveSlide(null, 0)
-                presenterManager?.setSelectedSlide(null)
-                presenterManager?.setNextSlide(null)
-                presenterManager?.setPresenterNotes("")
-            }
-        }
-        onDispose { viewModel.onTrackAdvanced = null }
-    }
 
     Column(
         modifier = modifier
