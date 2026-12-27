@@ -269,7 +269,7 @@ internal class KernedParagraph(paragraph: TextParagraph<*, *, *>) : DrawTextPara
         if (text.isEmpty()) {
             text.append(" ")
             val att = mutableMapOf<Attribute, Any>(
-                TextAttribute.SIZE to paragraph.defaultFontSize.toFloat(),
+                TextAttribute.SIZE to emptyParagraphSize(paragraph).toFloat(),
                 TextAttribute.FAMILY to mappedFamily(graphics, fonts, PlainFontInfo(paragraph.defaultFontFamily)),
                 TextAttribute.KERNING to TextAttribute.KERNING_ON,
             )
@@ -385,6 +385,24 @@ internal class KernedParagraph(paragraph: TextParagraph<*, *, *>) : DrawTextPara
 
 /** A run's text and where it starts in its paragraph's. */
 private class PlacedRun(val run: TextRun, val text: String, val begin: Int)
+
+/**
+ * The size (pt) a paragraph with no runs renders at. POI's `defaultFontSize` falls back to its
+ * 18pt default when the paragraph carries no size of its own (no `endParaRPr` and the shape's
+ * default text style sets none), but PowerPoint gives an empty paragraph the size of the text
+ * around it — a blank line between 40pt lyric lines is a 40pt line. Without this the blank line
+ * shrinks to 18pt and the gap it makes all but disappears. Use the nearest run's size (the
+ * previous paragraph's last run, as a break inherits from it; otherwise the next paragraph's
+ * first), and only then POI's own default.
+ */
+private fun emptyParagraphSize(paragraph: TextParagraph<*, *, *>): Double {
+    val paragraphs = paragraph.parentShape?.textParagraphs.orEmpty()
+    val index = paragraphs.indexOf(paragraph)
+    if (index < 0) return paragraph.defaultFontSize
+    val previous = paragraphs.getOrNull(index - 1)?.textRuns?.asReversed()?.firstNotNullOfOrNull { it.fontSize }
+    val next = paragraphs.getOrNull(index + 1)?.textRuns?.firstNotNullOfOrNull { it.fontSize }
+    return previous ?: next ?: paragraph.defaultFontSize
+}
 
 /**
  * The next line, wrapped on its visible width: the spaces that end it may run past [width], by up

@@ -121,6 +121,27 @@ class PptxLineStackingTest {
     }
 
     @Test
+    fun `a blank paragraph between lines still takes a line's worth of space`() {
+        withTextBox({ box ->
+            box.addLines("First line")
+            box.addNewTextParagraph() // a blank line, with no size of its own
+            box.addLines("Second line")
+        }) { box ->
+            assertEquals(3 * 1.2 * size, textHeight(box, SlideDrawFactory), 0.5)
+        }
+    }
+
+    @Test
+    fun `a leading blank paragraph still takes a line's worth of space`() {
+        withTextBox({ box ->
+            box.addNewTextParagraph() // a blank line first, inheriting the next line's size
+            box.addLines("First line", "Second line")
+        }) { box ->
+            assertEquals(3 * 1.2 * size, textHeight(box, SlideDrawFactory), 0.5)
+        }
+    }
+
+    @Test
     fun `text in a freeform shape stacks like text in a text box`() {
         XMLSlideShow().use { ppt ->
             val shape = ppt.createSlide().createFreeform()
