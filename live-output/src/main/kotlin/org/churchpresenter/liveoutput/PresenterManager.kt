@@ -77,7 +77,7 @@ class PresenterManager private constructor(
         context.onOverlaysDropped = { dropped ->
             if (Presenting.ANNOUNCEMENTS in dropped) announcements.forgetAnnouncementText()
         }
-        context.suspendPresentationForNewSlide = { presentationRestore.suspend() }
+        context.suspendPresentationForNewSlide = { newFileName -> presentationRestore.suspendForNewSlide(newFileName) }
     }
 
     /** The song page the last [setLyricSection] put out -- see [SongPage]. */

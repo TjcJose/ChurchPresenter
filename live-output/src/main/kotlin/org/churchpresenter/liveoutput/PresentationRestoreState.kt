@@ -58,6 +58,22 @@ internal class PresentationRestoreState(
         slides.clearLiveSlide()
     }
 
+    /**
+     * [suspend] for another item's slide taking over within PRESENTATION mode -- a hymn folder, or
+     * a different deck. [newFileName] is the incoming item's identity, so returning to the
+     * presentation held under the first cover drops the stale hold: it is live again, and the next
+     * cover must re-capture the current state (and park the fresh player) rather than leaving the
+     * re-created player running over the covering content.
+     */
+    fun suspendForNewSlide(newFileName: String?) {
+        if (!enabled || context.slideMode.value != Presenting.PRESENTATION) return
+        if (suspended?.slide?.fileName == newFileName) {
+            drop()
+            return
+        }
+        suspend()
+    }
+
     /** Lets go of a held presentation, e.g. when the display is blacked or the setting is turned off. */
     fun drop() {
         suspended = null

@@ -60,9 +60,10 @@ internal class PresenterContext {
     /**
      * Called before another deck's slide overwrites the one currently live, so the presentation
      * underneath can be held for the next Clear. The check belongs here because [LiveSlidesState]
-     * sees the new file name before any of the old slide's bitmaps are replaced.
+     * sees the new file name before any of the old slide's bitmaps are replaced; the new file name
+     * is passed so returning to the presentation held under the first cover can drop the stale hold.
      */
-    var suspendPresentationForNewSlide: () -> Unit = {}
+    var suspendPresentationForNewSlide: (String?) -> Unit = {}
 
     /** Puts [next] up as the overlays, telling [onOverlaysDropped] which of the old ones went. */
     fun setOverlays(next: Set<Presenting>) {

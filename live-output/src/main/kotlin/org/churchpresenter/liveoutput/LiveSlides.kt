@@ -86,7 +86,7 @@ internal class LiveSlidesState(private val context: PresenterContext) : LiveSlid
         if (context.slideMode.value == Presenting.PRESENTATION &&
             previous != null && previous.fileName != fileName
         ) {
-            context.suspendPresentationForNewSlide()
+            context.suspendPresentationForNewSlide(fileName)
         }
         _liveSlide.value = LiveSlide(fileName, index)
         if (context.slideMode.value == Presenting.PRESENTATION) context.notify(Presenting.PRESENTATION)

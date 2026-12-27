@@ -159,6 +159,38 @@ class PresenterManagerPresentationRestoreTest {
     }
 
     @Test
+    fun `returning to the held presentation lets the next cover re-capture the fresh player`() {
+        val pm = manager()
+        val (slide, _, _) = livePresentation(pm)
+        val first = parkedPlayer()
+        pm.playback.presentationPlayer = first
+
+        // First cover: the presentation is held and its player parked.
+        pm.setLiveSlide("hymn-folder", 0)
+        pm.setSelectedSlide(ImageBitmap(2, 2))
+        assertSame(first, pm.playback.suspendedPlayer)
+        assertNull(pm.playback.presentationPlayer)
+
+        // Return to the same presentation: a fresh player is created, as presentationShowSlide would.
+        val reshown = parkedPlayer()
+        pm.playback.presentationPlayer = reshown
+        pm.setLiveSlide("sermon.pptx", 5)
+        pm.setSelectedSlide(slide)
+        assertNull(pm.presentationRestore.suspended, "the stale hold is dropped when the presentation returns")
+        assertSame(reshown, pm.playback.presentationPlayer, "the fresh player keeps running")
+
+        // Second cover: the fresh player must be parked so its frame does not draw over the hymn.
+        pm.setLiveSlide("hymn-folder", 1)
+        pm.setSelectedSlide(ImageBitmap(2, 2))
+
+        assertEquals(LiveSlide("sermon.pptx", 5), pm.presentationRestore.suspended?.slide)
+        assertSame(reshown, pm.playback.suspendedPlayer, "the fresh player is parked on the second cover")
+        assertNull(pm.playback.presentationPlayer)
+        assertNull(pm.presentationFrame.value, "the re-shown frame must not keep drawing")
+        verify(exactly = 1) { first.close() }
+    }
+
+    @Test
     fun `a second cover does not replace the presentation held under the first`() {
         val pm = manager()
         val (slide, _, _) = livePresentation(pm)
