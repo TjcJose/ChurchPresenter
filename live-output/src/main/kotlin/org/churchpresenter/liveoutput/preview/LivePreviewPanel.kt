@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.testTag
 import org.churchpresenter.strings.generated.resources.preview_layout_done
 import org.churchpresenter.strings.generated.resources.preview_layout_edit
 import org.churchpresenter.sharedui.utils.rememberScreenDevices
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -38,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -186,6 +189,9 @@ internal const val LIVE_TILE_TAG = "live_preview_tile"
 
 /** Test handle for the Done button that ends editing the layout. */
 internal const val PREVIEW_LAYOUT_DONE_TAG = "preview_layout_done"
+
+/** Test handle on the look-ahead screen showing the next slide under a tile. */
+internal const val NEXT_SLIDE_PREVIEW_TAG = "preview_next_slide"
 
 /** The height a preview's name line takes above its picture, for fitting a preview to an area's height. */
 private val PREVIEW_HEADER_ALLOWANCE = 26.dp
@@ -352,6 +358,54 @@ internal fun SingleDisplayPreview(
         )
         if (profileLabelShown) PreviewProfileLabel(profiles, rawAssignment.activeProfileId)
         }
+
+        // The operator's look-ahead: the next slide drawn on a screen the same size as this
+        // output's own picture, so what is coming can be prepared for without stepping off the
+        // live frame. Only while this output is showing a presentation with another slide to
+        // follow -- the projector's tile never reveals the next slide to the congregation.
+        NextSlideLookAhead(
+            presenterManager = presenterManager,
+            effectiveMode = effectiveMode,
+            showsContent = showsContent,
+            outputSize = outputSize,
+        )
+        }
+    }
+}
+
+/**
+ * The operator's look-ahead: the next slide drawn on a screen the same size as this output's own
+ * picture, so what is coming can be prepared for without stepping off the live frame.
+ *
+ * Only while this output is actually drawing a presentation ([effectiveMode] is PRESENTATION and the
+ * profile shows its pictures) with another slide to follow. The projector's tile never reveals the
+ * next slide to the congregation -- this is the operator's private preview, which the panel already
+ * is.
+ */
+@Composable
+private fun NextSlideLookAhead(
+    presenterManager: PresenterManager,
+    effectiveMode: Presenting,
+    showsContent: Boolean,
+    outputSize: OutputSize,
+) {
+    val nextSlide = presenterManager.nextSlide.value
+    if (effectiveMode == Presenting.PRESENTATION && showsContent && nextSlide != null) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+                .aspectRatio(outputSize.aspectRatio)
+                .clip(AppShape(6.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, AppShape(6.dp))
+                .testTag(NEXT_SLIDE_PREVIEW_TAG),
+        ) {
+            Image(
+                bitmap = nextSlide,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
