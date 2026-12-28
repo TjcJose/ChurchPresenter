@@ -4,15 +4,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.unit.dp
+import org.churchpresenter.sharedui.models.Tabs
 import org.churchpresenter.statistics.StatisticsManager
 import org.churchpresenter.theme.noteTabNavigation
 import org.churchpresenter.theme.LocalFocusVisibility
@@ -175,6 +179,15 @@ fun MainDesktop(
                 .onPreviewKeyEvent { keyEvent -> handleMainDesktopKey(keyEvent, keyContext()) }
         ) {
             MainDesktopPanels(appSettings, onSettingsChange, remember(scope) { panelSlots() })
+            // While a recording is running, a floating bar chart sits above the Wick lamp in the
+            // corner so the operator can see at a glance that audio is being captured (and how
+            // loudly) without opening the Recording tab. Clicking it opens that tab.
+            RecordingLevelIndicatorOverlay(
+                state = audioRecorderViewModel.state,
+                levels = audioRecorderViewModel.recentLevels,
+                onClick = { selectTab(Tabs.RECORDING) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 76.dp),
+            )
         }
 
         MainDesktopDialogs()

@@ -2452,6 +2452,7 @@
     <string name="recorder_waveform_thin">Line</string>
     <string name="recorder_level_left">L</string>
     <string name="recorder_level_right">R</string>
+    <string name="recorder_level_indicator">Recording level</string>
     <string name="recorder_open_folder">Open folder</string>
     <string name="recorder_start">Record</string>
     <string name="recorder_pause">Pause</string>
