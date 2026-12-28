@@ -325,7 +325,7 @@ compose.desktop {
 
         jvmArgs(
             // Memory
-            "-Xms512m",
+            "-Xms128m",
             "-Xmx3072m",
             // GC
             "-XX:+UseG1GC",
