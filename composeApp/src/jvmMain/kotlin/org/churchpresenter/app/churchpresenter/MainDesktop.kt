@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.dp
+import org.churchpresenter.audiorecorder.engine.WaveformStyle
 import org.churchpresenter.sharedui.models.Tabs
 import org.churchpresenter.statistics.StatisticsManager
 import org.churchpresenter.theme.noteTabNavigation
@@ -179,14 +180,19 @@ fun MainDesktop(
                 .onPreviewKeyEvent { keyEvent -> handleMainDesktopKey(keyEvent, keyContext()) }
         ) {
             MainDesktopPanels(appSettings, onSettingsChange, remember(scope) { panelSlots() })
-            // While a recording is running, a floating bar chart sits above the Wick lamp in the
-            // corner so the operator can see at a glance that audio is being captured (and how
-            // loudly) without opening the Recording tab. Clicking it opens that tab.
+            // While a recording is running, a round level disc sits to the left of the Wick lamp,
+            // drawing the live level in the operator's chosen waveform; with the "always" switch it
+            // stays even when idle. Clicking it opens the Recording tab.
             RecordingLevelIndicatorOverlay(
                 state = audioRecorderViewModel.state,
                 levels = audioRecorderViewModel.recentLevels,
+                // Read the waveform and the "always" switch straight from the persisted settings
+                // rather than the ViewModel's copy, which only loads once the Recording tab is first
+                // opened: the indicator has to respect them from the moment the app starts.
+                style = WaveformStyle.fromName(appSettings.audioRecordingSettings.waveformStyle),
+                always = appSettings.audioRecordingSettings.showLevelIndicatorAlways,
                 onClick = { selectTab(Tabs.RECORDING) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 76.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 92.dp, bottom = 16.dp),
             )
         }
 

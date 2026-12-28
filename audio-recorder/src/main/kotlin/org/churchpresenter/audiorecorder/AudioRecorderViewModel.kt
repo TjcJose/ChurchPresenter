@@ -98,6 +98,10 @@ class AudioRecorderViewModel(
     var autoGain: Boolean by mutableStateOf(false)
         private set
 
+    /** Keep the floating level indicator visible even when no recording is running. */
+    var showLevelIndicatorAlways: Boolean by mutableStateOf(false)
+        private set
+
     var lastSavedFile: String? by mutableStateOf(null)
         private set
 
@@ -125,6 +129,7 @@ class AudioRecorderViewModel(
         title = s.title
         waveformStyle = WaveformStyle.fromName(s.waveformStyle)
         autoGain = s.autoGain
+        showLevelIndicatorAlways = s.showLevelIndicatorAlways
     }
 
     fun refreshDevices() {
@@ -164,6 +169,7 @@ class AudioRecorderViewModel(
     fun updateOutputDirectory(path: String) { outputDirectory = path; persist() }
     fun selectWaveformStyle(style: WaveformStyle) { waveformStyle = style; persist() }
     fun selectAutoGain(enabled: Boolean) { autoGain = enabled; persist() }
+    fun selectShowLevelIndicatorAlways(enabled: Boolean) { showLevelIndicatorAlways = enabled; persist() }
 
     fun start() {
         val current = state
@@ -520,6 +526,7 @@ class AudioRecorderViewModel(
             title = title,
             waveformStyle = waveformStyle.name,
             autoGain = autoGain,
+            showLevelIndicatorAlways = showLevelIndicatorAlways,
         )
         saver { it.copy(audioRecordingSettings = s) }
     }

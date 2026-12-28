@@ -51,6 +51,7 @@ import org.churchpresenter.strings.generated.resources.recorder_config
 import org.churchpresenter.strings.generated.resources.recorder_device_default
 import org.churchpresenter.strings.generated.resources.recorder_format
 import org.churchpresenter.strings.generated.resources.recorder_gain
+import org.churchpresenter.strings.generated.resources.recorder_level_indicator_always
 import org.churchpresenter.strings.generated.resources.recorder_output_folder
 import org.churchpresenter.strings.generated.resources.recorder_source_system
 import org.churchpresenter.strings.generated.resources.recorder_waveform
@@ -137,6 +138,16 @@ internal fun RecordingConfigDialog(
                     onSelect = { viewModel.selectWaveformStyle(it) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Checkbox(
+                        checked = viewModel.showLevelIndicatorAlways,
+                        onCheckedChange = { viewModel.selectShowLevelIndicatorAlways(it) },
+                    )
+                    Text(
+                        stringResource(Res.string.recorder_level_indicator_always),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 Text(stringResource(Res.string.recorder_output_folder), style = MaterialTheme.typography.bodySmall)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(

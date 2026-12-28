@@ -45,7 +45,6 @@ private const val METER_MAX_SEGMENTS = 48
 private val METER_SEGMENT_PITCH = 3.dp
 
 private val WAVE_GREEN = Color(0xFF4CAF50)
-private val WAVE_GREEN_EDGE = WAVE_GREEN.copy(alpha = 0.55f)
 private val WAVE_TRACK = Color(0xFF2E7D32).copy(alpha = 0.25f)
 private const val MIN_WAVE_HALF_HEIGHT = 1.5f
 
@@ -84,7 +83,7 @@ internal fun RecordingLevelDisplay(
             stringResource(Res.string.recorder_level_right), right, rightPeakHold,
         )
         Spacer(Modifier.width(12.dp))
-        WaveformBar(levels, style, Modifier.weight(1f).height(48.dp))
+        RecordingWaveform(levels, style, Modifier.weight(1f).height(48.dp))
     }
 }
 
@@ -164,15 +163,34 @@ private fun segmentColor(index: Int, count: Int): Color {
 /**
  * The waveform, in the chosen [style]. Each sample is drawn at a fixed slot width, newest on the
  * right, so the strip scrolls left as recording proceeds instead of re-scaling into thinner bars.
+ * Public so the main window's floating level indicator can draw the same waveform the operator
+ * picked in the config dialog ([style]), in the same [color] the strip uses.
  */
 @Suppress("FunctionNaming")
 @Composable
-private fun WaveformBar(levels: List<Float>, style: WaveformStyle, modifier: Modifier = Modifier) {
-    val slots = AudioRecorderViewModel.WAVEFORM_SAMPLES
+fun RecordingWaveform(
+    levels: List<Float>,
+    style: WaveformStyle,
+    modifier: Modifier = Modifier,
+    color: Color = WAVE_GREEN,
+    showTrack: Boolean = true,
+    slots: Int = AudioRecorderViewModel.WAVEFORM_SAMPLES,
+    /**
+     * Pad leading slots so the strip fills from the right (newest flush to the edge) even before the
+     * buffer is full.
+     */
+    fillFromRight: Boolean = false,
+) {
     Canvas(modifier = modifier) {
-        drawWaveformTrack()
+        if (showTrack) drawWaveformTrack()
         if (levels.isEmpty()) return@Canvas
-        drawWaveform(levels, style, slotWidth = size.width / slots)
+        val shown = levels.takeLast(slots)
+        val padded = if (fillFromRight && shown.size < slots) {
+            List(slots - shown.size) { 0f } + shown
+        } else {
+            shown
+        }
+        drawWaveform(padded, style, slotWidth = size.width / slots, color = color)
     }
 }
 
@@ -183,7 +201,7 @@ internal fun WaveformPreview(style: WaveformStyle, modifier: Modifier = Modifier
     Canvas(modifier = modifier) {
         drawWaveformTrack()
         val levels = WAVEFORM_PREVIEW_LEVELS
-        drawWaveform(levels, style, slotWidth = size.width / levels.size)
+        drawWaveform(levels, style, slotWidth = size.width / levels.size, color = WAVE_GREEN)
     }
 }
 
@@ -199,7 +217,7 @@ private fun DrawScope.drawWaveformTrack() {
 }
 
 /** Draws the sample strip in [style], one sample per [slotWidth], mirrored around the centre. */
-private fun DrawScope.drawWaveform(levels: List<Float>, style: WaveformStyle, slotWidth: Float) {
+private fun DrawScope.drawWaveform(levels: List<Float>, style: WaveformStyle, slotWidth: Float, color: Color) {
     val mid = size.height / 2f
     val xAt = { index: Int -> index * slotWidth + slotWidth / 2f }
     val halfHeightAt = { index: Int ->
@@ -216,7 +234,7 @@ private fun DrawScope.drawWaveform(levels: List<Float>, style: WaveformStyle, sl
                 val halfHeight = halfHeightAt(index)
                 val x = xAt(index)
                 drawLine(
-                    color = WAVE_GREEN,
+                    color = color,
                     start = Offset(x, mid - halfHeight),
                     end = Offset(x, mid + halfHeight),
                     strokeWidth = barWidth,
@@ -229,6 +247,7 @@ private fun DrawScope.drawWaveform(levels: List<Float>, style: WaveformStyle, sl
             // envelope right-to-left, closed into one shape (an audio editor's solid view). A
             // vertical gradient keeps the centre line solid and fades the loud extremes slightly,
             // so the fill reads as one body instead of a flat slab.
+            val edge = color.copy(alpha = 0.55f)
             val path = Path()
             levels.indices.forEach { index ->
                 val x = xAt(index)
@@ -240,7 +259,7 @@ private fun DrawScope.drawWaveform(levels: List<Float>, style: WaveformStyle, sl
             }
             path.close()
             val fill = Brush.verticalGradient(
-                colors = listOf(WAVE_GREEN_EDGE, WAVE_GREEN, WAVE_GREEN_EDGE),
+                colors = listOf(edge, color, edge),
                 startY = 0f,
                 endY = size.height,
             )
@@ -259,7 +278,7 @@ private fun DrawScope.drawWaveform(levels: List<Float>, style: WaveformStyle, sl
             }
             drawPath(
                 path,
-                color = WAVE_GREEN,
+                color = color,
                 style = Stroke(width = 2f, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
         }

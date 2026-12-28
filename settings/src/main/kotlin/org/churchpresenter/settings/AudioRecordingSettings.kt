@@ -31,6 +31,12 @@ data class AudioRecordingSettings(
     /** How the level strip's waveform is drawn ([WAVEFORM_STYLE] names); the classic bars by default. */
     val waveformStyle: String = WAVEFORM_BARS,
     /**
+     * Keep the floating level indicator in the main window's corner visible even when no recording
+     * is running, so the operator always knows at a glance where the recorder is. Off by default:
+     * the indicator appears only while a recording is in progress or paused.
+     */
+    val showLevelIndicatorAlways: Boolean = false,
+    /**
      * Automatic gain control: normalizes the recorded audio toward a comfortable level, so a quiet
      * input still lands in a good range. Off by default; the meter keeps reading the raw input.
      */

@@ -1868,6 +1868,8 @@
     <string name="recorder_waveform_thin">线条</string>
     <string name="recorder_level_left">左</string>
     <string name="recorder_level_right">右</string>
+    <string name="recorder_level_indicator">录音电平</string>
+    <string name="recorder_level_indicator_always">常显电平指示器</string>
     <string name="recorder_open_folder">打开文件夹</string>
     <string name="recorder_start">录制</string>
     <string name="recorder_pause">暂停</string>
