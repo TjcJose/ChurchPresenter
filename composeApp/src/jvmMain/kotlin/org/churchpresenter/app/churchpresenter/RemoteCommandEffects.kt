@@ -38,7 +38,7 @@ import org.churchpresenter.bibletab.logLiveReference
 @Composable
 internal fun RemoteCommandEffects(
     appSettings: AppSettings,
-    picturesViewModel: PicturesViewModel,
+    picturesViewModel: PicturesViewModel?,
     presentationViewModel: PresentationViewModel,
     bibleViewModel: BibleViewModel,
     presenterManager: PresenterManager,
@@ -208,50 +208,39 @@ private fun RemotePresentationEffects(
  */
 @Composable
 private fun RemotePictureEffects(
-    picturesViewModel: PicturesViewModel,
+    picturesViewModel: PicturesViewModel?,
     presenterManager: PresenterManager,
     resolveImageFile: ((folderId: String, index: Int) -> File?)?,
     selectPictureImageFlow: Flow<Pair<String, Int>>?,
     nextPictureFlow: Flow<Unit>?,
     previousPictureFlow: Flow<Unit>?,
 ) {
-    LaunchedEffect(selectPictureImageFlow) {
+    LaunchedEffect(selectPictureImageFlow, picturesViewModel) {
+        val vm = picturesViewModel ?: return@LaunchedEffect
         selectPictureImageFlow?.collect { (folderId, index) ->
-            // Derive the folderId of the currently loaded Pictures-tab folder (same hash as
-            // CompanionServer.updatePictures and the LaunchedEffect(pictureFolder, …) above).
-            val activeFolderId = picturesViewModel.selectedFolder?.let { stableFileId(it) }
-
-            // Resolve the file from the server's file map so selections from any folder
-            // (including session-only device_uploads) go to the correct image.
+            val activeFolderId = vm.selectedFolder?.let { stableFileId(it) }
             val imageFile = resolveImageFile?.invoke(folderId, index)
             if (isUsableImageFile(imageFile) && imageFile != null) {
-                // When the selection is from a DIFFERENT folder (e.g. device_uploads), load
-                // that folder into picturesViewModel NOW, before changing the presenting mode.
-                // This prevents PicturesTab's syncWithPresenter LaunchedEffect from firing with
-                // stale files and overwriting the correct image path in the presenter.
                 if (shouldSwitchPictureFolder(folderId, activeFolderId)) {
-                    picturesViewModel.selectFolder(imageFile.parentFile)
+                    vm.selectFolder(imageFile.parentFile)
                 }
-                // Set the selected index (images are synchronously populated by selectFolder).
-                if (index in picturesViewModel.images.indices) {
-                    picturesViewModel.selectedImageIndex = index
+                if (index in vm.images.indices) {
+                    vm.selectedImageIndex = index
                 }
-                // Now syncWithPresenter will read the correct file via getCurrentImageFile().
                 presenterManager.setSelectedImagePath(imageFile.absolutePath)
-                val nextIdx = nextImageIndex(index, picturesViewModel.images.size)
-                presenterManager.setNextImagePath(picturesViewModel.images.getOrNull(nextIdx)?.absolutePath)
+                val nextIdx = nextImageIndex(index, vm.images.size)
+                presenterManager.setNextImagePath(vm.images.getOrNull(nextIdx)?.absolutePath)
                 presenterManager.setPresentingMode(Presenting.PICTURES)
                 presenterManager.setShowPresenterWindow(true)
             } else {
-                // Fallback: resolveImageFile not wired or file not found — use VM directly.
-                val images = picturesViewModel.images
+                val images = vm.images
                 if (index in images.indices) {
-                    picturesViewModel.selectedImageIndex = index
-                    val currentImage = picturesViewModel.getCurrentImageFile()
+                    vm.selectedImageIndex = index
+                    val currentImage = vm.getCurrentImageFile()
                     if (currentImage != null) {
                         presenterManager.setSelectedImagePath(currentImage.absolutePath)
                         presenterManager.setNextImagePath(
-                            picturesViewModel.images.getOrNull(nextImageIndex(index, images.size))?.absolutePath
+                            vm.images.getOrNull(nextImageIndex(index, images.size))?.absolutePath
                         )
                         presenterManager.setPresentingMode(Presenting.PICTURES)
                         presenterManager.setShowPresenterWindow(true)
@@ -260,16 +249,18 @@ private fun RemotePictureEffects(
             }
         }
     }
-    LaunchedEffect(nextPictureFlow) {
+    LaunchedEffect(nextPictureFlow, picturesViewModel) {
+        val vm = picturesViewModel ?: return@LaunchedEffect
         nextPictureFlow?.collect {
-            picturesViewModel.nextImage()
-            picturesViewModel.syncWithPresenter(presenterManager.slidesOutput)
+            vm.nextImage()
+            vm.syncWithPresenter(presenterManager.slidesOutput)
         }
     }
-    LaunchedEffect(previousPictureFlow) {
+    LaunchedEffect(previousPictureFlow, picturesViewModel) {
+        val vm = picturesViewModel ?: return@LaunchedEffect
         previousPictureFlow?.collect {
-            picturesViewModel.previousImage()
-            picturesViewModel.syncWithPresenter(presenterManager.slidesOutput)
+            vm.previousImage()
+            vm.syncWithPresenter(presenterManager.slidesOutput)
         }
     }
 }

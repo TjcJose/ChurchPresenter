@@ -41,8 +41,8 @@ internal fun AppRootState.SettingsDrivenEffects() {
     LaunchedEffect(appSettings.projectionSettings.restorePresentationOnClear) {
         presenterManager.presentationRestoreEnabled = appSettings.projectionSettings.restorePresentationOnClear
     }
-    LaunchedEffect(appSettings.bibleEngineSettings.helpDevMode) {
-        sttManager.helpDevModeEnabled = appSettings.bibleEngineSettings.helpDevMode
+    LaunchedEffect(appSettings.bibleEngineSettings.helpDevMode, appSettings.hiddenTabs) {
+        sttManagerIfEnabled()?.helpDevModeEnabled = appSettings.bibleEngineSettings.helpDevMode
     }
     LaunchedEffect(appSettings.companionSatelliteConnections.map { it.id }) {
         for (connection in appSettings.companionSatelliteConnections) {
@@ -98,8 +98,10 @@ internal fun AppRootState.InstanceLinkFollowerWiring() {
                 localPrimaryBible = primaryBibleForInstanceLink,
                 localScenes = scenesForInstanceLink,
                 onPlayRemoteMedia = { url, type ->
-                    mediaViewModel.loadMedia(url, type)
-                    mediaViewModel.play()
+                    mediaViewModelIfEnabled()?.let { vm ->
+                        vm.loadMedia(url, type)
+                        vm.play()
+                    }
                 },
                 followedLayers = appSettings.instanceLink.followedLayers,
             )
@@ -233,7 +235,7 @@ internal fun AppRootState.CompanionServerWiring(tunnelStatus: TunnelStatus) {
         screenCountForUsage = screenCountForUsage,
         deckLinkCountForUsage = deckLinkCountForUsage,
     )
-    ObsSceneWiring(appSettings, companionServer, obsManager, presenterManager)
+    obsManagerIfEnabled()?.let { ObsSceneWiring(appSettings, companionServer, it, presenterManager) }
     LaunchedEffect(tunnelStatus) {
         val isConnected = isTunnelConnected(tunnelStatus)
         if (tunnelJustDropped(prevTunnelWasConnected.value, isConnected)) {
@@ -267,7 +269,7 @@ internal fun AppRootState.CompanionServerWiring(tunnelStatus: TunnelStatus) {
             presenterManager.setSlideFrozen(presentationFrozen)
         }
     }
-    MediaRemoteWiring(companionServer, mediaViewModel, presenterManager)
+    mediaViewModelIfEnabled()?.let { MediaRemoteWiring(companionServer, it, presenterManager) }
     val slideContentValue = presenterManager.slideContent.value
     LiveStatusWiring(appSettings, companionServer, slideContentValue)
     LaunchedEffect(Unit) {

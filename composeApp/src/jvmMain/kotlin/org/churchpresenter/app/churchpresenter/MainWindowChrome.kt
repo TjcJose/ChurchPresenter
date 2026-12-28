@@ -187,7 +187,7 @@ internal fun MainWindowScope.MainDesktopHost() {
                     settingsManager.saveSettings(appSettings)
                 },
                 theme = theme,
-                qaManager = qaManager,
+                qaManager = qaManagerIfEnabled(),
                 onOpenLottieGen = { outputDir, onSaved ->
                     if (isUsableOutputDir(outputDir)) {
                         lottieGenOutputDir = File(outputDir)
@@ -202,7 +202,7 @@ internal fun MainWindowScope.MainDesktopHost() {
                         )
                     }
                 },
-                sttManager = sttManager,
+                sttManager = sttManagerIfEnabled(),
                 dialogDismissSignal = dialogDismissSignal,
                 companionSatelliteViewModel = companionSatelliteViewModel,
                 onRequestDeveloperMenuUnlock = { developerMenuUnlocked = true },

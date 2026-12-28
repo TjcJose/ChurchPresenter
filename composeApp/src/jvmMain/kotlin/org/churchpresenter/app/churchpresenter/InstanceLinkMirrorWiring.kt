@@ -7,6 +7,7 @@ import org.churchpresenter.bibletab.setInstanceLinkSource
 import org.churchpresenter.app.churchpresenter.remote.applyRemoteSchedule
 import org.churchpresenter.app.churchpresenter.viewmodel.toRawLyrics
 import org.churchpresenter.app.churchpresenter.viewmodel.toSongItems
+import org.churchpresenter.sharedui.models.Tabs
 
 /**
  * Mirrors the primary's songs, Bible and schedule into this instance's ViewModels while it follows
@@ -17,13 +18,18 @@ import org.churchpresenter.app.churchpresenter.viewmodel.toSongItems
 internal fun MainDesktopScope.InstanceLinkMirrorWiring() {
     // Mirrors the primary's song catalog — see SongsViewModel.setInstanceLinkSource for the lazy
     // per-song lyric fetch.
-    LaunchedEffect(link.connectionStatus, link.remoteSongCatalog, link.role) {
-        songsViewModel.setInstanceLinkSource(
-            active = shouldMirrorFromPrimary(link.connectionStatus, link.role),
-            catalog = link.remoteSongCatalog?.toSongItems(),
-            fetchLyrics = link.fetchSongDetail?.let { fetch ->
-                { number, songbook -> fetch(number, songbook)?.toRawLyrics() }
-            },
+    // Mirrors the primary's song catalog only when the Songs module is enabled.
+    LaunchedEffect(link.connectionStatus, link.remoteSongCatalog, link.role, isTabEnabled(Tabs.SONGS)) {
+        val songsEnabled = isTabEnabled(Tabs.SONGS)
+        val songsVm = if (songsEnabled) songsViewModel() else songsViewModelIfCreated()
+        songsVm?.setInstanceLinkSource(
+            active = songsEnabled && shouldMirrorFromPrimary(link.connectionStatus, link.role),
+            catalog = if (songsEnabled) link.remoteSongCatalog?.toSongItems() else null,
+            fetchLyrics = if (songsEnabled) {
+                link.fetchSongDetail?.let { fetch ->
+                    { number, songbook -> fetch(number, songbook)?.toRawLyrics() }
+                }
+            } else null,
         )
     }
 

@@ -1,6 +1,7 @@
 package org.churchpresenter.app.churchpresenter
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import org.churchpresenter.settings.utils.AppDataDir
@@ -25,47 +26,33 @@ import org.churchpresenter.settings.AppSettings
 /**
  * The ViewModels the main screen owns, created once and disposed with it.
  *
- * They are hoisted here, above the tabs, so they outlive a tab switch or a collapsed panel â€?the
- * schedule survives collapsing its panel, and the Bible engine survives leaving the Bible tab. This
- * holder goes only to MainDesktop's own wiring and layout files â€?the standing exception AGENT.md
- * records for the root screen â€?and never leaves them.
- *
- * [publish], [link] and [settings] are read through [State] so a callback handed to a ViewModel once always
- * reaches the latest one MainDesktop was given.
+ * Core modules (Bible, Presentation, Hymn, Recording, Schedule) are created eagerly. Non-core
+ * modules are created lazily on first access so hidden/unused tabs do not load their data or
+ * native resources. This holder stays only in MainDesktop's own wiring/layout files.
  */
 internal class MainDesktopViewModels(
-    appSettings: AppSettings,
-    publish: State<MainDesktopPublishers>,
-    link: State<InstanceLinkBridge>,
-    settings: State<AppSettings>,
-    devMode: State<Boolean>,
+    private val appSettings: AppSettings,
+    private val publish: State<MainDesktopPublishers>,
+    private val link: State<InstanceLinkBridge>,
+    private val settings: State<AppSettings>,
+    private val devMode: State<Boolean>,
 ) {
-    val picturesViewModel = PicturesViewModel(appSettings)
+    // Core modules: always available.
     val presentationViewModel = PresentationViewModel(appSettings)
 
-    // The Hymn tab keeps its own presentation model, separate from the Presentation tab's, so
-    // loading a hymn never clobbers what the Presentation tab has open. Hoisted like the rest, so
-    // the hymn selected and the track playing survive a switch to another tab.
     val hymnViewModel = HymnViewModel()
     val hymnPresentationViewModel = PresentationViewModel(appSettings)
-    val sceneViewModel = SceneViewModel()
-    val songsViewModel = SongsViewModel(
-        appSettings,
-        onSongsLoaded = { songs -> publish.value.onSongsLoaded?.invoke(songs) },
-        remoteSyncLog = { event, fields -> InstanceLinkLogger.log(InstanceLinkLogSide.FOLLOWER, event, fields) },
-    )
+
     val bibleViewModel = BibleViewModel(
         appSettings,
         onBibleLoaded = { bible, translation -> publish.value.onBibleLoaded?.invoke(bible, translation) },
         onSecondaryBibleFilePathChanged = { path -> link.value.onSecondaryBibleFilePathChanged?.invoke(path) },
         onBibleFilePathsChanged = { paths -> link.value.onBibleFilePathsChanged?.invoke(paths) },
         remoteSyncLog = { event, fields -> InstanceLinkLogger.log(InstanceLinkLogSide.FOLLOWER, event, fields) },
-        // The Bible editor's corrections are dev mode only, like the editor itself.
         verseEditsFolder = { if (devMode.value) AppDataDir.resolvedThisRun() else null },
     )
 
-    /** The Bible Lookup Engine client â€?feeds detected scripture into the Bible tab and forwards the
-     *  reverse-lookup level to the engine. */
+    /** The Bible Lookup Engine client - feeds detected scripture into the Bible tab. */
     val bibleEngineClient = BibleEngineClient(onScripture = { e ->
         bibleViewModel.onEngineScripture(e)
     }, onVersion = { version ->
@@ -75,25 +62,53 @@ internal class MainDesktopViewModels(
         bibleViewModel.onContinuationSpeedChanged = { speed -> client.setContinuationSpeed(speed.name.lowercase()) }
     }
 
-    val dictionaryViewModel = DictionaryViewModel()
     val audioRecorderViewModel = AudioRecorderViewModel()
     val scheduleViewModel = ScheduleViewModel(
         onScheduleChanged = { items -> publish.value.onScheduleChanged?.invoke(items) },
         scheduleFolder = { settings.value.scheduleStorageDirectory },
     )
 
+    // Non-core modules: created only when first used (visible tab opened / feature invoked). A
+    // snapshot-state slot so the wiring that reads *IfCreated recomposes the moment a tab opens.
+    private var picturesViewModelOrNull = mutableStateOf<PicturesViewModel?>(null)
+    private var sceneViewModelOrNull = mutableStateOf<SceneViewModel?>(null)
+    private var songsViewModelOrNull = mutableStateOf<SongsViewModel?>(null)
+    private var dictionaryViewModelOrNull = mutableStateOf<DictionaryViewModel?>(null)
+
+    fun picturesViewModel(): PicturesViewModel =
+        picturesViewModelOrNull.value ?: PicturesViewModel(appSettings)
+            .also { picturesViewModelOrNull.value = it }
+
+    fun sceneViewModel(): SceneViewModel =
+        sceneViewModelOrNull.value ?: SceneViewModel().also { sceneViewModelOrNull.value = it }
+
+    fun songsViewModel(): SongsViewModel =
+        songsViewModelOrNull.value ?: SongsViewModel(
+            appSettings,
+            onSongsLoaded = { songs -> publish.value.onSongsLoaded?.invoke(songs) },
+            remoteSyncLog = { event, fields -> InstanceLinkLogger.log(InstanceLinkLogSide.FOLLOWER, event, fields) },
+        ).also { songsViewModelOrNull.value = it }
+
+    fun dictionaryViewModel(): DictionaryViewModel =
+        dictionaryViewModelOrNull.value ?: DictionaryViewModel().also { dictionaryViewModelOrNull.value = it }
+
+    fun picturesViewModelIfCreated(): PicturesViewModel? = picturesViewModelOrNull.value
+    fun sceneViewModelIfCreated(): SceneViewModel? = sceneViewModelOrNull.value
+    fun songsViewModelIfCreated(): SongsViewModel? = songsViewModelOrNull.value
+    fun dictionaryViewModelIfCreated(): DictionaryViewModel? = dictionaryViewModelOrNull.value
+
     /** Disposes them newest first, the order their separate disposal effects used to run in. */
     fun dispose() {
         scheduleViewModel.dispose()
         audioRecorderViewModel.dispose()
-        dictionaryViewModel.dispose()
+        dictionaryViewModelOrNull.value?.dispose()
         bibleEngineClient.dispose()
         bibleViewModel.dispose()
-        songsViewModel.dispose()
+        songsViewModelOrNull.value?.dispose()
         hymnPresentationViewModel.dispose()
         hymnViewModel.dispose()
         presentationViewModel.dispose()
-        picturesViewModel.dispose()
+        picturesViewModelOrNull.value?.dispose()
     }
 }
 

@@ -138,7 +138,22 @@ data class AppSettings(
     val windowHeight: Int = 800,
     val windowX: Int = -1,
     val windowY: Int = -1,
-    val hiddenTabs: Set<String> = setOf("QA", "STT", "SIGNAGE"),
+    // First launch shows only the core tabs (Bible, Presentation, Hymn, Recording). Others stay
+    // hidden until the operator enables them; existing saved settings keep their own selection.
+    val hiddenTabs: Set<String> = setOf(
+        "SONGS",
+        "PICTURES",
+        "MEDIA",
+        "LOWER_THIRD",
+        "ANNOUNCEMENTS",
+        "CANVAS",
+        "QA",
+        "STT",
+        "CROSSWORD",
+        "DICTIONARY",
+        "COMPANION_SURFACE",
+        "SIGNAGE",
+    ),
     /**
      * The top bar's tab order, by Tabs name, first to last. Empty keeps the enum's own order.
      * Hidden tabs are still listed here, so un-hiding one puts it back where the operator left it;

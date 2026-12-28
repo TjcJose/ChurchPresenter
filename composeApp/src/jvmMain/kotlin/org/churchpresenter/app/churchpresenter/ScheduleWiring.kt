@@ -113,8 +113,9 @@ internal fun MainDesktopScope.ScheduleTabPane() {
 
 /** Puts a Canvas scene live and shows it in its tab — from a Schedule row or the menu. */
 internal fun MainDesktopScope.presentScene(sceneId: String) {
-    sceneViewModel.selectScene(sceneId)
-    presenterManager.setActiveScene(sceneViewModel.scenes.find { it.id == sceneId })
+    val sceneVm = sceneViewModel()
+    sceneVm.selectScene(sceneId)
+    presenterManager.setActiveScene(sceneVm.scenes.find { it.id == sceneId })
     selectTab(Tabs.CANVAS)
     live.presenting(Presenting.CANVAS)
 }
@@ -125,7 +126,7 @@ private fun MainDesktopScope.playSlideshow(item: ScheduleItem, plays: Int) {
         is ScheduleItem.MediaItem ->
             mediaViewModel?.cue?.requestPlayback(plays, item.mediaUrl)
         is ScheduleItem.PictureItem ->
-            picturesViewModel.requestPlayback(plays, item.folderPath)
+            picturesViewModel().requestPlayback(plays, item.folderPath)
         is ScheduleItem.PresentationItem ->
             presentationViewModel.requestPlayback(plays, item.filePath)
         else -> Unit
@@ -145,10 +146,10 @@ internal fun MainDesktopScope.openScheduleItem(item: ScheduleItem) {
             onSettingsChange { settings -> withAnnouncementFrom(settings, item) }
         }
         is ScheduleItem.SceneItem -> {
-            sceneViewModel.selectScene(item.sceneId)
+            sceneViewModel().selectScene(item.sceneId)
         }
         is ScheduleItem.DictionaryItem -> {
-            dictionaryViewModel.selectByNumber(item.number)
+            dictionaryViewModel().selectByNumber(item.number)
         }
         // Planned time that never goes on screen; nothing to open.
         else -> Unit

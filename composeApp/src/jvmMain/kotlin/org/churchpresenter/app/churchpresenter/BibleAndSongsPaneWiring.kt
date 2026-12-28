@@ -60,7 +60,7 @@ internal fun MainDesktopScope.SongsTabPane() {
     SongsTab(
         modifier = Modifier.fillMaxSize(),
         hostWindow = hostWindow,
-        viewModel = songsViewModel,
+        viewModel = songsViewModel(),
         appSettings = appSettings,
         typicalSongSeconds = service.typicalSongSeconds,
         // Counted when the song reaches the air: on Take, while preview mode cues it.

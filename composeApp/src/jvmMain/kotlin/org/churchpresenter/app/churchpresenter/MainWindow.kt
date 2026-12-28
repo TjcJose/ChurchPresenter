@@ -2,6 +2,8 @@ package org.churchpresenter.app.churchpresenter
 
 import org.churchpresenter.server.clearPresentationState
 import org.churchpresenter.server.preloadData
+import org.churchpresenter.server.CompanionServer
+import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.server.updateApiKey
 import org.churchpresenter.server.updateAtemConfig
 import org.churchpresenter.server.updateClientPlaybackSettings
@@ -40,7 +42,6 @@ import org.churchpresenter.icons.generated.resources.ic_app_icon
 import org.jetbrains.compose.resources.painterResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.settings.withWindowGeometry
 import org.churchpresenter.app.churchpresenter.utils.windowPlacementFromSettings
 import org.churchpresenter.app.churchpresenter.utils.windowPlacementToSettings
@@ -79,6 +80,16 @@ import kotlin.system.exitProcess
 import org.churchpresenter.sharedui.guide.LocalSpotlightHost
 import androidx.compose.foundation.layout.BoxScope
 
+/** Preloads only the libraries whose modules are enabled (not hidden in settings). */
+internal fun CompanionServer.preloadEnabledData(settings: AppSettings) = preloadData(
+    songStorageDir = settings.songSettings.storageDirectory.takeIf { TABS_SONGS !in settings.hiddenTabs }.orEmpty(),
+    bibleStorageDir = settings.bibleSettings.storageDirectory.takeIf { TABS_BIBLE !in settings.hiddenTabs }.orEmpty(),
+    primaryBibleFileName = settings.bibleSettings.primaryBible.takeIf { TABS_BIBLE !in settings.hiddenTabs }.orEmpty(),
+)
+
+private const val TABS_SONGS = "SONGS"
+private const val TABS_BIBLE = "BIBLE"
+
 /** The work done once the window is up: the server's first start, the update check and the story prompt. */
 @Composable
 internal fun AppRootState.StartupEffect() {
@@ -88,11 +99,7 @@ internal fun AppRootState.StartupEffect() {
         // data serve phones.
         appReady = true
         withContext(Dispatchers.IO) {
-            companionServer.preloadData(
-                songStorageDir = appSettings.songSettings.storageDirectory,
-                bibleStorageDir = appSettings.bibleSettings.storageDirectory,
-                primaryBibleFileName = appSettings.bibleSettings.primaryBible
-            )
+            companionServer.preloadEnabledData(appSettings)
             companionServer.updateApiKey(
                 enabled = appSettings.serverSettings.apiKeyEnabled,
                 key = appSettings.serverSettings.apiKey
@@ -202,7 +209,7 @@ private fun AppRootState.MainWindow(
             y = state.position.y.value.toInt(),
         )
         settingsManager.saveSettings(appSettings)
-        if (qaManager.sessionActive) qaManager.toggleSession()
+        if (qaManagerIfEnabled()?.sessionActive == true) qaManager.toggleSession()
         companionServer.clearPresentationState()
         companionServer.tunnelManager.shutdown()
         exitApplication()
@@ -243,7 +250,7 @@ private fun AppRootState.MainWindow(
             withContext(Dispatchers.IO) { warmIcons() }
             // Then the classes behind the settings pages, profiles, outputs and server, loaded off
             // it at the lowest priority so their first opening does not read the jar.
-            startClassWarmUp()
+            startClassWarmUp(appSettings.hiddenTabs)
         }
         MacMenuBarActivationFix()
         LanguageProvider(language = currentLanguage) {

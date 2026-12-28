@@ -1,7 +1,6 @@
 package org.churchpresenter.app.churchpresenter
 
 import org.churchpresenter.app.churchpresenter.utils.appTelemetryIdentity
-import org.churchpresenter.server.preloadData
 import org.churchpresenter.server.updateApiKey
 import org.churchpresenter.server.updateAtemConfig
 import org.churchpresenter.server.updateFileUploadEnabled
@@ -67,11 +66,7 @@ internal fun MainWindowScope.SettingsDialogs() {
             onSave = { updated ->
                 appSettings = updated
                 settingsManager.saveSettings(updated)
-                companionServer.preloadData(
-                    songStorageDir = updated.songSettings.storageDirectory,
-                    bibleStorageDir = updated.bibleSettings.storageDirectory,
-                    primaryBibleFileName = updated.bibleSettings.primaryBible
-                )
+                companionServer.preloadEnabledData(updated)
                 companionServer.updateApiKey(
                     enabled = updated.serverSettings.apiKeyEnabled,
                     key = updated.serverSettings.apiKey

@@ -51,7 +51,7 @@ internal fun AppRootState.appShowHost(): ShowHost = AppShowHost(
             )
         },
         media = mediaOutlet(mediaViewModel::play, mediaViewModel::pause, mediaViewModel::stop),
-        obsScene = obsManager::setScene,
+        obsScene = obsManagerIfEnabled()?.let { it::setScene } ?: {},
         companion = ::pressCompanionButton,
         atem = { block -> runOnAtem(appSettings.atemSettings, block) },
         macro = { name -> appSettings.macros.macroNamed(name)?.actions },
@@ -115,9 +115,9 @@ internal fun MainWindowScope.rememberActionChoices(): ActionChoices {
     val lowerThirds by produceState(emptyList<String>(), folder) {
         value = withContext(Dispatchers.IO) { lowerThirdPresetNames(File(folder)) }
     }
-    val obsScenes = root.obsManager.scenes.value
+    val obsScenes = root.obsManagerIfEnabled()?.scenes?.value ?: emptyList()
     return remember(settings, lowerThirds, obsScenes) {
-        actionChoices(settings, lowerThirds, obsScenes, root.obsManager::requestScenes)
+        actionChoices(settings, lowerThirds, obsScenes, root.obsManagerIfEnabled()?.let { it::requestScenes } ?: {})
     }
 }
 

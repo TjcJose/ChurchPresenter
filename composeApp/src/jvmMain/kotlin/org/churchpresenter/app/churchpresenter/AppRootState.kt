@@ -119,10 +119,29 @@ internal class AppRootState(
     var identifyingScreen by mutableStateOf(false)
     var theme by mutableStateOf(themeFromSettings(appSettings.theme))
     val companionServer = CompanionServer(appVersion = BuildConfig.APP_VERSION)
-    val qaManager = QAManager().also { companionServer.qaManager = it }
-    val sttManager = STTManager()
-    val obsManager = OBSWebSocketManager()
+
+    // QA and OBS are optional integrations: constructed only when their module is used, so an
+    // unchecked tab never loads their client or starts their threads.
+    val qaManager by lazy { QAManager().also { companionServer.qaManager = it } }
+    val sttManager by lazy { STTManager() }
+    val obsManager by lazy { OBSWebSocketManager() }
     val companionSatelliteViewModel = CompanionSatelliteViewModel()
+
+    /** The media ViewModel, only when the Media module is enabled (not hidden). */
+    fun mediaViewModelIfEnabled(): MediaViewModel? =
+        if (Tabs.MEDIA.name in appSettings.hiddenTabs) null else mediaViewModel
+
+    /** The QA manager, only when the QA module is enabled (not hidden). */
+    fun qaManagerIfEnabled(): QAManager? =
+        if (Tabs.QA.name in appSettings.hiddenTabs) null else qaManager
+
+    /** The STT manager, only when the STT module is enabled (not hidden). */
+    fun sttManagerIfEnabled(): STTManager? =
+        if (Tabs.STT.name in appSettings.hiddenTabs) null else sttManager
+
+    /** The OBS manager, only when OBS is enabled in its settings. */
+    fun obsManagerIfEnabled(): OBSWebSocketManager? =
+        if (!appSettings.obsSettings.enabled) null else obsManager
 
     /** Runs show-control action lists -- calendar cues today, cue actions and macros later. */
     // Under a supervisor of its own, so a run that fails cannot take the root scope down with it.

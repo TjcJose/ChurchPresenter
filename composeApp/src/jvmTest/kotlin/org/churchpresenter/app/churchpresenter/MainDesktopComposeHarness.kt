@@ -83,7 +83,10 @@ abstract class MainDesktopComposeHarness {
     }
 
     protected fun settings(): AppSettings =
+        // The app's first-launch default shows only the core tabs; the harness shows them all so the
+        // tab-wiring tests exercise every pane unless a test hides one itself.
         AppSettings(songSettings = SongSettings(storageDirectory = dir.absolutePath))
+            .copy(hiddenTabs = emptySet())
 
     /** A folder of real images, so the picture paths do their work instead of exiting early. */
     protected fun pictureFolder(): File {

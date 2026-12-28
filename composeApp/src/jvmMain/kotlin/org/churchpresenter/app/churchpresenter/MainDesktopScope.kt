@@ -14,7 +14,6 @@ import org.churchpresenter.qa.QAManager
 import org.churchpresenter.stt.STTManager
 import org.churchpresenter.settings.AppSettings
 import org.churchpresenter.settings.QuickBackground
-import org.churchpresenter.audiorecorder.AudioRecorderViewModel
 import org.churchpresenter.theme.ThemeMode
 import java.awt.Window as AwtWindow
 
@@ -32,15 +31,8 @@ internal class MainDesktopOwned(
 /**
  * Everything MainDesktop's pieces read, for one composition: its parameters, its state and its
  * ViewModels, under the names the screen has always used for them.
- *
- * Remembered, keyed on every constructor argument: a changed argument builds a new scope, so a lambda
- * built inside one of the pieces still captures the current parameters, while unchanged arguments
- * keep the pieces' lambdas stable across recompositions. The state and the ViewModels it forwards to
- * are the remembered ones.
  */
-// Wide by design: it stands in for the parameter list and locals of the one function it was split
-// out of, so every piece reads them under the same names.
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "TooManyFunctions")
 internal class MainDesktopScope(
     val hostWindow: AwtWindow?,
     val appSettings: AppSettings,
@@ -68,9 +60,7 @@ internal class MainDesktopScope(
     val dialogDismissSignal: Int,
     val companionSatelliteViewModel: CompanionSatelliteViewModel,
     val onRequestDeveloperMenuUnlock: () -> Unit,
-    /** Whether a client currently drives the playback controller -- the sidebar's cast toggle reads it. */
     val clientPlaybackControlling: State<Boolean>,
-    /** The Signage tab's input; null while the tab is hidden and signage is off. */
     val signage: SignageTabInput?,
     private val owned: MainDesktopOwned,
 ) {
@@ -86,17 +76,27 @@ internal class MainDesktopScope(
     val slideContent: Presenting get() = presenterManager.slideContent.value
     val mainFocusRequester = state.mainFocusRequester
 
-    val picturesViewModel = owned.vms.picturesViewModel
+    // Core modules (eager).
     val presentationViewModel = owned.vms.presentationViewModel
     val hymnViewModel = owned.vms.hymnViewModel
     val hymnPresentationViewModel = owned.vms.hymnPresentationViewModel
-    val sceneViewModel = owned.vms.sceneViewModel
-    val songsViewModel = owned.vms.songsViewModel
     val bibleViewModel = owned.vms.bibleViewModel
     val bibleEngineClient = owned.vms.bibleEngineClient
-    val dictionaryViewModel = owned.vms.dictionaryViewModel
     val audioRecorderViewModel = owned.vms.audioRecorderViewModel
     val scheduleViewModel = owned.vms.scheduleViewModel
+
+    // Non-core modules (lazy): accessors create on first use, *IfCreated accessors never create.
+    fun picturesViewModel() = owned.vms.picturesViewModel()
+    fun sceneViewModel() = owned.vms.sceneViewModel()
+    fun songsViewModel() = owned.vms.songsViewModel()
+    fun dictionaryViewModel() = owned.vms.dictionaryViewModel()
+    fun picturesViewModelIfCreated() = owned.vms.picturesViewModelIfCreated()
+    fun sceneViewModelIfCreated() = owned.vms.sceneViewModelIfCreated()
+    fun songsViewModelIfCreated() = owned.vms.songsViewModelIfCreated()
+    fun dictionaryViewModelIfCreated() = owned.vms.dictionaryViewModelIfCreated()
+
+    /** True when a tab is enabled (not hidden) in settings. */
+    fun isTabEnabled(tab: Tabs): Boolean = tab.name !in appSettings.hiddenTabs
 
     /** The Schedule tab's actions as they stand now, for a toolbar lambda built earlier. */
     val currentScheduleActions get() = state.scheduleActions
@@ -105,15 +105,9 @@ internal class MainDesktopScope(
         state.selectedTabIndex = resolveTabSelection(tab, visibleTabs, state.selectedTabIndex)
     }
 
-    /**
-     * Pushes the presentation's current slide to the presenter â€?shared by the clicker keys and the
-     * next/previous slide Instance Link commands. Only pushes when Presentation is actually the live
-     * content, same gate PresentationTab's own slide-push effect uses.
-     */
     suspend fun pushCurrentSlideIfLive() =
         pushPresentationSlideIfLive(presentationViewModel.slideCursor(link), presenterManager)
 
-    /** Clears every output, including a "Send to Stage Monitor" lock, from the Clear shortcut. */
     fun clearOutput() =
         clearAllOutputs(presenterManager, appSettings.projectionSettings, link, mediaViewModel?.let { it::pause })
 }

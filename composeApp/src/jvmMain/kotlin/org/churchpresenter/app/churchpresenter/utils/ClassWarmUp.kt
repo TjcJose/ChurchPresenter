@@ -81,16 +81,33 @@ internal fun classNamesUnder(location: File, prefix: String): List<String> = try
     emptyList()
 }
 
-/** Runs [warmClasses] on a daemon thread of its own at the lowest priority, so it never competes with drawing. */
-internal fun startClassWarmUp() {
+/**
+ * Runs [warmClasses] on a daemon thread of its own at the lowest priority, so it never competes
+ * with drawing. Packages and classes belonging to hidden modules are skipped so an unchecked
+ * module does not load thousands of its classes into metaspace.
+ */
+internal fun startClassWarmUp(hiddenTabs: Set<String> = emptySet()) {
+    val classes = WARM_CLASSES.filter { name -> !isHiddenClass(name, hiddenTabs) }
+    val packages = WARM_PACKAGES.filter { pkg -> !isHiddenPackage(pkg, hiddenTabs) }
     Thread({
-        warmClasses()
-        warmClasses(classesUnder(WARM_PACKAGES))
+        warmClasses(classes)
+        warmClasses(classesUnder(packages))
     }, "class-warm-up").apply {
         isDaemon = true
         priority = Thread.MIN_PRIORITY
         start()
     }
+}
+
+private fun isHiddenPackage(pkg: String, hiddenTabs: Set<String>): Boolean = when {
+    pkg.startsWith("org/churchpresenter/songs/") -> "SONGS" in hiddenTabs
+    pkg.startsWith("org/churchpresenter/announcements/") -> "ANNOUNCEMENTS" in hiddenTabs
+    else -> false
+}
+
+private fun isHiddenClass(name: String, hiddenTabs: Set<String>): Boolean = when {
+    name.startsWith("org.churchpresenter.songs.") -> "SONGS" in hiddenTabs
+    else -> false
 }
 
 /** The class whose loader [warmClasses] loads through: the app's own, which sees every module's jar. */

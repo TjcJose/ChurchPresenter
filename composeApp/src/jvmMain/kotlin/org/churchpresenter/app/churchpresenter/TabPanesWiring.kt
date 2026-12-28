@@ -32,7 +32,6 @@ import org.churchpresenter.sharedui.utils.UsageEvents
 import org.churchpresenter.core.models.schedule.ScheduleItem
 import org.churchpresenter.settings.utils.Constants
 import java.util.UUID
-import org.churchpresenter.audiorecorder.AudioRecorderTab
 
 /*
  * The content tabs as the main screen composes them, one pane each, wired to its state, its view
@@ -134,7 +133,7 @@ internal fun MainDesktopScope.PicturesTabPane() {
         selectedPictureItemVersion = state.selectedPictureItemVersion,
         presenterManager = presenterManager.slidesOutput,
         onSettingsChange = onSettingsChange,
-        viewModel = picturesViewModel
+        viewModel = picturesViewModel()
     )
 }
 
@@ -299,7 +298,7 @@ internal fun MainDesktopScope.CanvasTabPane() {
             presenterManager.setPresentingMode(Presenting.CANVAS)
             presenterManager.setShowPresenterWindow(true)
         },
-        sceneViewModel = sceneViewModel,
+        sceneViewModel = sceneViewModel(),
         liveSceneId = presenterManager.activeScene.value?.id?.takeIf { presenterManager.isLive(Presenting.CANVAS) },
         onAddToSchedule = { sceneId, sceneName ->
             currentScheduleActions.addScene(sceneId, sceneName)
@@ -319,7 +318,7 @@ internal fun MainDesktopScope.CanvasTabPane() {
 internal fun MainDesktopScope.DictionaryTabPane() {
     DictionaryTab(
         modifier = Modifier.fillMaxSize(),
-        viewModel = dictionaryViewModel,
+        viewModel = dictionaryViewModel(),
         appSettings = appSettings,
         onSettingsChange = onSettingsChange,
         onAddToSchedule = { number, word, transliteration, definition ->
@@ -333,16 +332,16 @@ internal fun MainDesktopScope.DictionaryTabPane() {
             live.presenting(Presenting.DICTIONARY)
         },
         getVerseText = { bookId, chapter, verse ->
-            val bible = dictionaryViewModel.dictBible ?: bibleViewModel.primaryBible.value
+            val bible = dictionaryViewModel().dictBible ?: bibleViewModel.primaryBible.value
             bible?.getVerseDetails(bookId, chapter, verse)?.second
         },
         getBookName = { bookId ->
-            val bible = dictionaryViewModel.dictBible ?: bibleViewModel.primaryBible.value
+            val bible = dictionaryViewModel().dictBible ?: bibleViewModel.primaryBible.value
             bible?.getBookName(bookId)
         },
         onWordClick = { strongsNumber ->
             UsageEvents.record(UsageEvent.STRONGS_LOOKUP)
-            dictionaryViewModel.selectByNumber(strongsNumber)
+            dictionaryViewModel().selectByNumber(strongsNumber)
         },
         onVerseClick = { bookId, chapter, verseNumber ->
             selectTab(Tabs.BIBLE)

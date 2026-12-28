@@ -109,7 +109,7 @@ internal fun MainDesktopScope.TrailingEffects() {
 
     RemoteCommandEffects(
         appSettings = appSettings,
-        picturesViewModel = picturesViewModel,
+        picturesViewModel = picturesViewModelIfCreated(),
         presentationViewModel = presentationViewModel,
         bibleViewModel = bibleViewModel,
         presenterManager = presenterManager,

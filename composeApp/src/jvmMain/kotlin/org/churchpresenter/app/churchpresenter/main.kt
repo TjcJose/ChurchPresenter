@@ -49,6 +49,7 @@ import org.churchpresenter.settings.utils.AppDataDir
 import org.churchpresenter.signage.hub.SignageHub
 import org.churchpresenter.settings.utils.Constants
 import org.churchpresenter.telemetry.LibraryTally
+import org.churchpresenter.sharedui.models.Tabs
 import org.churchpresenter.appsettings.AutoStartManager
 import org.churchpresenter.diagnostics.CrashReporter
 import org.churchpresenter.diagnostics.EventThreadIoMonitor
@@ -304,7 +305,9 @@ fun main(args: Array<String>) {
                 sessionMinutes = previousRun.sessionMinutes,
                 liveMinutes = previousRun.liveMinutes,
                 liveStalls = previousRun.liveStalls,
-                signageScreens = SignageHub.pairedScreensByPlatform(startupSettings.signageFolder().toPath()),
+                signageScreens = if (Tabs.SIGNAGE.name !in startupSettings.hiddenTabs) {
+                    SignageHub.pairedScreensByPlatform(startupSettings.signageFolder().toPath())
+                } else emptyMap(),
             )
         },
         events = pendingUsageEvents,
@@ -316,16 +319,7 @@ fun main(args: Array<String>) {
         }
     )
 
-    // One camera enumeration at startup, so a capture that fails before any picker has been opened
-    // can still report what the machine had. A fifth of camera reports arrived carrying
-    // `camera.enumerator=not_run` — nothing had looked, because only a picker enumerates and the
-    // presenter restores a scene without one.
-    //
-    // Its own daemon thread, like the font warm-up above: this shells out to ffmpeg, and on Windows
-    // to PowerShell as well, so it must not be on the path that opens the window.
-    Thread {
-        runCatching { runBlocking { CameraDeviceCatalog.refresh() } }
-    }.apply { isDaemon = true }.start()
+    warmOptionalStartupModules(startupSettings)
 
     val startedAt = System.currentTimeMillis()
     recordRunAtShutdown(startedAt)
@@ -356,21 +350,40 @@ fun main(args: Array<String>) {
         }
     }.apply { isDaemon = true }.start()
 
-    vlcCustomPath = startupSettings.projectionSettings.vlcPath
-    // Loading VLC takes a second or more on Windows; done here, off the event thread, the first
-    // composition that asks whether it is there and the first video opened find it loaded.
-    warmVlcInBackground()
-    FfmpegBinary.customPath = startupSettings.projectionSettings.ffmpegPath
-
-    LottieRenderCache.ensureForFolder(
-        startupSettings.streamingSettings.lowerThirdFolder,
-        startupSettings.atemSettings
-    )
-
     exitIfSystemFontsUnavailable(olderThanWindows10 = false)
     runApplication(
         startupSettings, coroutineExceptionHandler, relaunchedByGuard = RELAUNCHED_ARGUMENT in args, libraryTally,
     )
+}
+
+/**
+ * Warms the optional modules the operator has enabled: camera, media and lower-third. Each is its
+ * own cost (a ffmpeg/ffprobe probe, VLC's native library, Lottie's render cache), so a module the
+ * operator has hidden in Settings is left unloaded.
+ */
+private fun warmOptionalStartupModules(settings: AppSettings) {
+    // One camera enumeration at startup, so a capture that fails before any picker has been opened
+    // can still report what the machine had. Its own daemon thread: this shells out to ffmpeg, and on
+    // Windows to PowerShell as well, so it must not be on the path that opens the window.
+    if (Tabs.CANVAS.name !in settings.hiddenTabs) {
+        Thread {
+            runCatching { runBlocking { CameraDeviceCatalog.refresh() } }
+        }.apply { isDaemon = true }.start()
+    }
+
+    FfmpegBinary.customPath = settings.projectionSettings.ffmpegPath
+    if (Tabs.MEDIA.name !in settings.hiddenTabs) {
+        vlcCustomPath = settings.projectionSettings.vlcPath
+        // Loading VLC takes a second or more on Windows; done here, off the event thread, the first
+        // composition that asks whether it is there and the first video opened find it loaded.
+        warmVlcInBackground()
+    }
+    if (Tabs.LOWER_THIRD.name !in settings.hiddenTabs) {
+        LottieRenderCache.ensureForFolder(
+            settings.streamingSettings.lowerThirdFolder,
+            settings.atemSettings
+        )
+    }
 }
 
 /** Opens the windows, once [main] has done everything that comes before them. */
