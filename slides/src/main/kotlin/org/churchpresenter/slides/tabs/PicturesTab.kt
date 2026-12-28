@@ -228,8 +228,10 @@ private fun PicturesEffects(
         }
     }
 
-    // Sync presenter image when selection or presenting mode changes
-    LaunchedEffect(viewModel.selectedImageIndex, presenterManager) {
+    // Sync presenter image when selection or presenting mode changes. Images is a key too: the
+    // folder-loading effect above suspends on an IO hop before selectFolder populates the list, so
+    // without it the sync below can run on an empty folder and never see the first image.
+    LaunchedEffect(viewModel.selectedImageIndex, viewModel.images.size, presenterManager) {
         presenterManager?.let { viewModel.syncWithPresenter(it) }
     }
 
