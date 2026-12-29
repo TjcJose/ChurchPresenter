@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.OpenInNew
@@ -45,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import org.churchpresenter.audiorecorder.engine.RecorderError
 import org.churchpresenter.audiorecorder.engine.RecorderState
 import org.churchpresenter.settings.AppSettings
-import org.churchpresenter.sharedui.utils.FfmpegBinary
 import org.churchpresenter.strings.generated.resources.Res
 import org.churchpresenter.strings.generated.resources.recorder_config
 import org.churchpresenter.strings.generated.resources.recorder_device
@@ -57,6 +57,8 @@ import org.churchpresenter.strings.generated.resources.recorder_open_file
 import org.churchpresenter.strings.generated.resources.recorder_open_folder
 import org.churchpresenter.strings.generated.resources.recorder_pause
 import org.churchpresenter.strings.generated.resources.recorder_refresh_devices
+import org.churchpresenter.strings.generated.resources.recorder_rename_failed
+import org.churchpresenter.strings.generated.resources.recorder_rename_file
 import org.churchpresenter.strings.generated.resources.recorder_resume
 import org.churchpresenter.strings.generated.resources.recorder_sermon_title
 import org.churchpresenter.strings.generated.resources.recorder_speaker
@@ -70,6 +72,8 @@ import org.churchpresenter.strings.generated.resources.recorder_stop
 import org.churchpresenter.strings.generated.resources.recorder_title
 import org.churchpresenter.strings.generated.resources.recorder_title_placeholder
 import org.churchpresenter.strings.generated.resources.recorder_speaker_placeholder
+import org.churchpresenter.strings.generated.resources.recorder_upload_failed
+import org.churchpresenter.strings.generated.resources.recorder_uploaded_to
 import org.churchpresenter.strings.generated.resources.recorder_file_name_preview
 import org.churchpresenter.strings.generated.resources.recorder_err_failed
 import org.churchpresenter.strings.generated.resources.recorder_err_merge
@@ -111,7 +115,10 @@ fun AudioRecorderTab(
     val isIdle = state is RecorderState.Idle || state is RecorderState.Error
     val isRecording = state is RecorderState.Recording
     val isPaused = state is RecorderState.Paused
+    // The device and the config stay locked while a recording runs, but the speaker and title stay
+    // editable: they only name the file, and the recording takes the latest names when it ends.
     val canEdit = isIdle
+    val canEditNames = state !is RecorderState.Stopping
 
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp),
@@ -160,41 +167,52 @@ fun AudioRecorderTab(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
-                // Who is speaking and on what -- both become part of the file name.
-                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        OutlinedTextField(
-                            value = viewModel.speaker,
-                            onValueChange = { viewModel.updateSpeaker(it) },
-                            label = { Text(stringResource(Res.string.recorder_speaker)) },
-                            placeholder = { Text(stringResource(Res.string.recorder_speaker_placeholder)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            enabled = canEdit,
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        OutlinedTextField(
-                            value = viewModel.title,
-                            onValueChange = { viewModel.updateTitle(it) },
-                            label = { Text(stringResource(Res.string.recorder_sermon_title)) },
-                            placeholder = { Text(stringResource(Res.string.recorder_title_placeholder)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            enabled = canEdit,
-                        )
-                    }
-                }
+                // Who is speaking and on what -- both become part of the file name, and the rename
+                // button beside the title renames the last recording on disk to match what is typed.
+                RecordingNameRow(viewModel = viewModel, namesEditable = canEditNames)
 
-                // The file name the next recording will be saved as.
+                // The file name the next recording will be saved as. Shown even while recording: the
+                // speaker and title stay editable then, so the name the operator sees is the name
+                // the finished recording takes (the auto-rename applies it at the end).
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.recorder_file_name_preview), modifier = Modifier.width(120.dp))
                     Text(
-                        previewFileName(viewModel, canEdit),
+                        previewFileName(viewModel),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f),
                     )
+                }
+
+                // Whether the last finished recording reached the shared folder, and where it now
+                // lives. Fixed-height so the card does not grow and push the status card down.
+                Box(modifier = Modifier.fillMaxWidth().height(18.dp)) {
+                    when (val upload = viewModel.sharedUpload) {
+                        is SharedUpload.Uploaded -> Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                stringResource(Res.string.recorder_uploaded_to),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                upload.path,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        SharedUpload.Failed -> Text(
+                            stringResource(Res.string.recorder_upload_failed),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        SharedUpload.NotConfigured, null -> Unit
+                    }
                 }
             }
         }
@@ -251,7 +269,7 @@ fun AudioRecorderTab(
                                 )
                             }
                         }
-                        if (!FfmpegBinary.isAvailable) {
+                        if (!viewModel.ffmpegAvailable) {
                             Text(
                                 stringResource(Res.string.recorder_no_ffmpeg),
                                 color = MaterialTheme.colorScheme.error,
@@ -275,7 +293,7 @@ fun AudioRecorderTab(
                     if (isIdle) {
                         Button(
                             onClick = { viewModel.start() },
-                            enabled = FfmpegBinary.isAvailable,
+                            enabled = viewModel.ffmpegAvailable,
                             colors = ButtonDefaults.buttonColors(containerColor = RECORD_RED),
                         ) {
                             Icon(Icons.Filled.FiberManualRecord, contentDescription = null)
@@ -376,9 +394,82 @@ fun AudioRecorderTab(
     }
 }
 
+/**
+ * The speaker and title fields plus the rename button, kept together because the button's enabled
+ * state and its failure line belong with the fields it works on. [namesEditable] is true whenever a
+ * recording is not mid-save: the fields may be edited during a recording, and the file takes the
+ * latest names when it ends.
+ */
+@Suppress("FunctionNaming")
+@Composable
+private fun RecordingNameRow(viewModel: AudioRecorderViewModel, namesEditable: Boolean) {
+    // The last rename attempt failed (usually the file is open elsewhere); cleared when the operator
+    // types again or the next rename succeeds.
+    var renameFailed by remember { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // The speaker gets the smaller share (names are short); beside the title, a button renames
+        // the last recording on disk to match what is typed: the file keeps the day it was recorded
+        // under, with its speaker/title segments replaced. It is offered only once a recording has
+        // finished and the name would actually change.
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.weight(1f)) {
+                OutlinedTextField(
+                    value = viewModel.speaker,
+                    onValueChange = {
+                        viewModel.updateSpeaker(it)
+                        renameFailed = false
+                    },
+                    label = { Text(stringResource(Res.string.recorder_speaker)) },
+                    placeholder = { Text(stringResource(Res.string.recorder_speaker_placeholder)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = namesEditable,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(2f)) {
+                OutlinedTextField(
+                    value = viewModel.title,
+                    onValueChange = {
+                        viewModel.updateTitle(it)
+                        renameFailed = false
+                    },
+                    label = { Text(stringResource(Res.string.recorder_sermon_title)) },
+                    placeholder = { Text(stringResource(Res.string.recorder_title_placeholder)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = namesEditable,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            OutlinedButton(
+                onClick = { renameFailed = viewModel.renameLastRecording() == null },
+                enabled = viewModel.state is RecorderState.Idle &&
+                    viewModel.lastSavedFile != null &&
+                    viewModel.renamePending,
+            ) {
+                Icon(
+                    Icons.Filled.DriveFileRenameOutline,
+                    contentDescription = null,
+                    modifier = Modifier.width(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(Res.string.recorder_rename_file))
+            }
+        }
+        if (renameFailed) {
+            Text(
+                stringResource(Res.string.recorder_rename_failed),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
 /** The name the next recording is saved as, without any collision number. */
-private fun previewFileName(viewModel: AudioRecorderViewModel, enabled: Boolean): String {
-    if (!enabled) return ""
+private fun previewFileName(viewModel: AudioRecorderViewModel): String {
     val dir = File(viewModel.outputDirectory.ifBlank {
         AudioRecorderViewModel.defaultRecordingsDir().absolutePath
     })

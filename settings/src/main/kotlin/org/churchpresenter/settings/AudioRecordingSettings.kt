@@ -24,6 +24,11 @@ data class AudioRecordingSettings(
     val sampleRate: Int = 48000,
     /** Directory to save recordings into; empty means the default app recordings folder. */
     val outputDirectory: String = "",
+    /**
+     * Shared/network folder a finished recording is copied into when the recording ends, so the
+     * worship team can pick it up without touching the machine. Empty disables the upload.
+     */
+    val sharedFolder: String = "",
     /** Speaker name to append to the recording file name; empty omits it. */
     val speaker: String = "",
     /** Sermon/topic title to append to the recording file name; empty omits it. */

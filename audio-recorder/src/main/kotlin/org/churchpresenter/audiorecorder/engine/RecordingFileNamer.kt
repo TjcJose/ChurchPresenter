@@ -19,6 +19,12 @@ import java.time.format.DateTimeFormatter
 object RecordingFileNamer {
     private val DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd")
 
+    // The leading date/weekday/period segment every recorded file name starts with, e.g. the
+    // "2026.12.14.周一上午" in "2026.12.14.周一上午.张三.讲道.mp3". Anchored so a name that merely
+    // contains one somewhere later is not mistaken for it.
+    private val DATE_PREFIX: Regex =
+        Regex("""^\d{4}\.\d{2}\.\d{2}\.(周一|周二|周三|周四|周五|周六|周日)(上午|下午|晚上)""")
+
     fun defaultBaseName(now: LocalDateTime): String {
         val date = DATE_FMT.format(now)
         val weekday = weekdayZh(now.dayOfWeek)
@@ -27,13 +33,54 @@ object RecordingFileNamer {
     }
 
     /** [defaultBaseName] plus the optional speaker and title segments, each sanitised for a file name. */
-    fun baseName(now: LocalDateTime, speaker: String, title: String): String {
-        val base = StringBuilder(defaultBaseName(now))
+    fun baseName(now: LocalDateTime, speaker: String, title: String): String =
+        baseNameWith(defaultBaseName(now), speaker, title)
+
+    /**
+     * [prefix] plus the optional speaker and title segments, each sanitised for a file name — the
+     * tail of [baseName] with a caller-supplied prefix, so renaming a recording keeps the day it was
+     * recorded under instead of taking today's.
+     */
+    fun baseNameWith(prefix: String, speaker: String, title: String): String {
+        val base = StringBuilder(prefix)
         val sp = sanitize(speaker)
         val ti = sanitize(title)
         if (sp.isNotEmpty()) base.append('.').append(sp)
         if (ti.isNotEmpty()) base.append('.').append(ti)
         return base.toString()
+    }
+
+    /**
+     * The leading date/weekday/period segment of a recording file name (e.g. "2026.12.14.周一上午"),
+     * or null when the name does not start with one — a file the operator renamed by hand — so the
+     * caller can fall back to today's segment.
+     */
+    fun datePrefix(fileName: String): String? = DATE_PREFIX.find(fileName)?.value
+
+    /**
+     * The file a rename of [renaming] lands on: [prefix] plus the speaker/title, then a collision
+     * number before the extension, in [renaming]'s own directory. [renaming] itself is the only
+     * existing file the target may be — the same name means there is nothing to do, and it is
+     * returned as-is rather than skipped.
+     */
+    fun resolveRename(
+        prefix: String,
+        extension: String,
+        speaker: String,
+        title: String,
+        renaming: File,
+    ): File {
+        val dir = renaming.parentFile ?: return renaming
+        val ext = extension.trim().trimStart('.').ifEmpty { "mp3" }
+        val base = baseNameWith(prefix, speaker, title)
+        val first = File(dir, "$base.$ext")
+        if (!first.exists() || first.absolutePath == renaming.absolutePath) return first
+        var n = 2
+        while (true) {
+            val candidate = File(dir, "$base$n.$ext")
+            if (!candidate.exists() || candidate.absolutePath == renaming.absolutePath) return candidate
+            n++
+        }
     }
 
     /**

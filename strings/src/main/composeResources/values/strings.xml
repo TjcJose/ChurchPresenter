@@ -2475,6 +2475,11 @@
     <string name="recorder_title_placeholder">e.g. Sunday sermon</string>
     <string name="recorder_open_file">Open file</string>
     <string name="recorder_file_name_preview">File name</string>
+    <string name="recorder_rename_file">Rename file</string>
+    <string name="recorder_rename_failed">Could not rename the file. It may be open in another program.</string>
+    <string name="recorder_shared_folder">Shared folder</string>
+    <string name="recorder_uploaded_to">Uploaded to:</string>
+    <string name="recorder_upload_failed">Could not copy the recording to the shared folder.</string>
     <string name="recorder_err_no_device">No audio input device found. Check that the mixer or USB audio interface is connected.</string>
     <string name="recorder_err_no_system_sound">No device can capture the computer's own sound. Enable "Stereo Mix" in Windows sound settings, or install a virtual audio cable.</string>
     <string name="recorder_err_segment">The recording could not be saved. Please try again.</string>

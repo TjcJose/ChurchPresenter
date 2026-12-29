@@ -1891,6 +1891,11 @@
     <string name="recorder_title_placeholder">例如 主日讲道</string>
     <string name="recorder_open_file">打开文件</string>
     <string name="recorder_file_name_preview">文件名</string>
+    <string name="recorder_rename_file">更新文件名</string>
+    <string name="recorder_rename_failed">无法重命名文件，可能正被其他程序占用。</string>
+    <string name="recorder_shared_folder">共享文件夹</string>
+    <string name="recorder_uploaded_to">已上传到：</string>
+    <string name="recorder_upload_failed">无法复制到共享文件夹。</string>
     <string name="recorder_err_no_device">未找到音频输入设备。请确认调音台或 USB 声卡已连接。</string>
     <string name="recorder_err_no_system_sound">没有可采集电脑自身声音的设备。请在 Windows 声音设置中启用"立体声混音"，或安装虚拟声卡。</string>
     <string name="recorder_err_segment">录音片段未能保存，请重试。</string>

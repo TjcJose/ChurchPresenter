@@ -30,6 +30,18 @@ import java.io.File
 import java.io.IOException
 import java.time.LocalDateTime
 
+/** The outcome of copying a finished recording into the configured [AudioRecorderViewModel.sharedFolder]. */
+sealed interface SharedUpload {
+    /** The recording was copied; [path] is where it now lives. */
+    data class Uploaded(val path: String) : SharedUpload
+
+    /** No shared folder was configured (left blank), so nothing was copied. */
+    data object NotConfigured : SharedUpload
+
+    /** The copy failed: the folder is missing/unwritable or the file is locked. */
+    data object Failed : SharedUpload
+}
+
 // One state holder for the whole recorder: device selection, naming, the recording state machine
 // (start/pause/resume/stop), the segment merge and the waveform envelope are one unit of behaviour,
 // so the class stays whole rather than splitting its 25 helpers across neighbours.
@@ -62,6 +74,14 @@ class AudioRecorderViewModel(
 
     var outputDirectory: String by mutableStateOf(defaultRecordingsDir().absolutePath)
         private set
+
+    /** Shared/network folder a finished recording is copied into; blank disables the upload. */
+    var sharedFolder: String by mutableStateOf("")
+        private set
+
+    /** Where the last finished recording was copied, or why it was not; null before any recording. */
+    var sharedUpload: SharedUpload? by mutableStateOf(null)
+        internal set
 
     var speaker: String by mutableStateOf("")
         private set
@@ -103,6 +123,11 @@ class AudioRecorderViewModel(
         private set
 
     var lastSavedFile: String? by mutableStateOf(null)
+        internal set
+
+    /** Whether the resolved ffmpeg runs, loaded off the UI thread so opening the tab never blocks
+     *  on the `ffmpeg -version` probe. */
+    var ffmpegAvailable: Boolean by mutableStateOf(false)
         private set
 
     var elapsedNanos: Long by mutableStateOf(0L)
@@ -111,6 +136,16 @@ class AudioRecorderViewModel(
     private var process: RecordingProcess? = null
     private var tickerJob: Job? = null
     private var settingsSaver: (((AppSettings) -> AppSettings) -> Unit)? = null
+
+    init {
+        // Resolve ffmpeg once at startup on a background thread: the `ffmpeg -version` probe can take
+        // a moment, and doing it now means opening the Recording tab is instant and the "no ffmpeg"
+        // line is already right when it first appears (the tab reads [ffmpegAvailable] as state).
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { FfmpegBinary.isAvailable }
+            withContext(Dispatchers.Main) { ffmpegAvailable = ok }
+        }
+    }
 
     /** When each channel's peak-hold marker was last touched, in nanos; drives [PEAK_HOLD_MS] expiry. */
     private var leftHoldAtNanos = 0L
@@ -125,6 +160,7 @@ class AudioRecorderViewModel(
         bitrateKbps = s.bitrateKbps
         gainDb = s.gainDb.coerceIn(MIN_GAIN_DB, MAX_GAIN_DB)
         outputDirectory = s.outputDirectory.ifBlank { defaultRecordingsDir().absolutePath }
+        sharedFolder = s.sharedFolder
         speaker = s.speaker
         title = s.title
         waveformStyle = WaveformStyle.fromName(s.waveformStyle)
@@ -134,15 +170,16 @@ class AudioRecorderViewModel(
 
     fun refreshDevices() {
         scope.launch {
-            val ff = FfmpegBinary.path ?: run {
-                withContext(Dispatchers.Main) { devices = emptyList() }
-                return@launch
-            }
+            // Resolve ffmpeg and probe it off the UI thread: the first `ffmpeg -version` can take a
+            // moment, and the tab reads the result as state instead of blocking the open.
+            val ok = withContext(Dispatchers.IO) { FfmpegBinary.isAvailable }
+            val ff = FfmpegBinary.path // already resolved by the probe above
             val list = withContext(Dispatchers.IO) {
                 runCatching { AudioDeviceCatalog.listInputDevices(ff, run = ::readCommandOutput) }
                     .getOrElse { emptyList() }
             }
             withContext(Dispatchers.Main) {
+                ffmpegAvailable = ok
                 devices = list
                 // Remember the first enumerated device (often the mixer/USB interface) as the default
                 // choice until the operator picks one.
@@ -167,13 +204,64 @@ class AudioRecorderViewModel(
     fun updateSpeaker(value: String) { speaker = value; persist() }
     fun updateTitle(value: String) { title = value; persist() }
     fun updateOutputDirectory(path: String) { outputDirectory = path; persist() }
+    fun updateSharedFolder(path: String) { sharedFolder = path; persist() }
     fun selectWaveformStyle(style: WaveformStyle) { waveformStyle = style; persist() }
     fun selectAutoGain(enabled: Boolean) { autoGain = enabled; persist() }
     fun selectShowLevelIndicatorAlways(enabled: Boolean) { showLevelIndicatorAlways = enabled; persist() }
 
+    /**
+     * Whether [renameLastRecording] would give the last recording a different name right now. Purely
+     * a name comparison (no disk access), so the tab can enable the rename button while the operator
+     * edits the speaker and title.
+     */
+    val renamePending: Boolean
+        get() {
+            val current = lastSavedFile ?: return false
+            val old = File(current)
+            val ext = old.extension.ifBlank { format.ext }
+            val prefix = RecordingFileNamer.datePrefix(old.name)
+                ?: RecordingFileNamer.defaultBaseName(LocalDateTime.now())
+            val base = RecordingFileNamer.baseNameWith(prefix, speaker, title)
+            return "$base.$ext" != old.name
+        }
+
+    /**
+     * Renames [lastSavedFile] on disk to match the current [speaker] and [title], keeping the
+     * date/weekday/period segment the file was recorded under (the name's leading segments), so a
+     * recording renamed a day later does not take today's date. Returns the new path, or null when
+     * there is no last file, the name is unchanged, or the move fails — usually because another
+     * program holds the file open.
+     */
+    fun renameLastRecording(): String? {
+        val current = lastSavedFile ?: return null
+        val renamed = renameToCurrentNames(current)
+        if (renamed != null) lastSavedFile = renamed
+        return renamed
+    }
+
+    /**
+     * Renames [path] on disk to match the current [speaker] and [title], keeping the
+     * date/weekday/period segment the file was recorded under (the name's leading segments), so a
+     * recording renamed later does not take today's date. Returns the new path, or null when the
+     * file is missing, the name is unchanged, or the move fails — usually because another program
+     * holds it open.
+     */
+    internal fun renameToCurrentNames(path: String): String? {
+        val old = File(path)
+        if (!old.exists()) return null
+        val ext = old.extension.ifBlank { format.ext }
+        val prefix = RecordingFileNamer.datePrefix(old.name)
+            ?: RecordingFileNamer.defaultBaseName(LocalDateTime.now())
+        val target = RecordingFileNamer.resolveRename(prefix, ext, speaker, title, old)
+        if (target.absolutePath == old.absolutePath || !old.renameTo(target)) return null
+        return target.absolutePath
+    }
+
     fun start() {
         val current = state
         if (current is RecorderState.Recording || current is RecorderState.Stopping) return
+        // A new recording invalidates the previous upload result, which belongs to the old file.
+        sharedUpload = null
         val ff = FfmpegBinary.path ?: run { state = RecorderState.Error(RecorderError.FFMPEG_NOT_FOUND); return }
         val dir = File(outputDirectory.ifBlank { defaultRecordingsDir().absolutePath })
         if (!dir.exists()) dir.mkdirs()
@@ -343,13 +431,23 @@ class AudioRecorderViewModel(
 
     private suspend fun finalizeRecording(segments: List<String>, finalTarget: String, accumulatedNanos: Long) {
         val result = withContext(Dispatchers.IO) {
-            runCatching { concatIfNeeded(segments, File(finalTarget)) }
+            runCatching {
+                val path = concatIfNeeded(segments, File(finalTarget))
+                // The operator may have edited the speaker or title while recording; give the file
+                // the latest names now, keeping the day it was recorded under. The manual rename
+                // button then covers a further edit after it has finished.
+                val renamed = renameToCurrentNames(path) ?: path
+                // Upload is best-effort and never fails the recording: a shared folder that is not
+                // writable must not lose the local copy, which is the source of truth.
+                renamed to uploadToSharedFolder(renamed)
+            }
         }
         withContext(Dispatchers.Main) {
             process = null
             elapsedNanos = accumulatedNanos
-            result.onSuccess { finalPath ->
+            result.onSuccess { (finalPath, upload) ->
                 lastSavedFile = finalPath
+                sharedUpload = upload
                 state = RecorderState.Idle
             }.onFailure { e ->
                 state = RecorderState.Error(
@@ -359,6 +457,23 @@ class AudioRecorderViewModel(
                 )
             }
         }
+    }
+
+    /**
+     * Copies [path] into [sharedFolder], creating the folder if needed, so the worship team can pick
+     * the recording up from the shared location. Never throws: a failure is a [SharedUpload.Failed],
+     * because it must not lose the local recording. Blank [sharedFolder] skips the copy.
+     */
+    internal fun uploadToSharedFolder(path: String): SharedUpload {
+        val folder = sharedFolder.trim()
+        if (folder.isBlank()) return SharedUpload.NotConfigured
+        return runCatching {
+            val dir = File(folder)
+            if (!dir.exists() && !dir.mkdirs()) return SharedUpload.Failed
+            val target = File(dir, File(path).name)
+            File(path).copyTo(target, overwrite = true)
+            SharedUpload.Uploaded(target.absolutePath)
+        }.getOrElse { SharedUpload.Failed }
     }
 
     private fun concatIfNeeded(segments: List<String>, finalTarget: File): String {
@@ -522,6 +637,7 @@ class AudioRecorderViewModel(
             gainDb = gainDb,
             sampleRate = 48000,
             outputDirectory = outputDirectory,
+            sharedFolder = sharedFolder,
             speaker = speaker,
             title = title,
             waveformStyle = waveformStyle.name,

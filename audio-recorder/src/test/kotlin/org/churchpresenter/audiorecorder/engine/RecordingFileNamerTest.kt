@@ -107,4 +107,70 @@ class RecordingFileNamerTest {
         )
         assertEquals("2026.12.14.周一上午.张三.主日讲道2.mp3", second.name)
     }
+
+    @Test
+    fun `datePrefix matches only the leading date weekday period segment`() {
+        assertEquals("2026.12.14.周一上午", RecordingFileNamer.datePrefix("2026.12.14.周一上午.张三.讲道.mp3"))
+        // A name that merely contains a date-like run later is not mistaken for the prefix.
+        assertEquals(null, RecordingFileNamer.datePrefix("张三.2026.12.14.周一上午.mp3"))
+        assertEquals(null, RecordingFileNamer.datePrefix("讲道.mp3"))
+        assertEquals("2026.12.13.周日下午", RecordingFileNamer.datePrefix("2026.12.13.周日下午.mp3"))
+    }
+
+    @Test
+    fun `baseNameWith appends speaker and title to a caller supplied prefix`() {
+        assertEquals("2026.12.14.周一上午.张三.讲道", RecordingFileNamer.baseNameWith("2026.12.14.周一上午", "张三", "讲道"))
+        assertEquals("2026.12.14.周一上午.张三", RecordingFileNamer.baseNameWith("2026.12.14.周一上午", "张三", ""))
+        assertEquals("2026.12.14.周一上午", RecordingFileNamer.baseNameWith("2026.12.14.周一上午", "", ""))
+    }
+
+    @Test
+    fun `resolveRename keeps the recorded date prefix and appends speaker and title`() {
+        val dir = File("build/tmp/namer-rename")
+        dir.mkdirs()
+        val old = File(dir, "2026.12.14.周一上午.张三.旧题目.mp3")
+        old.writeText("data")
+        val target = RecordingFileNamer.resolveRename(
+            "2026.12.14.周一上午", "mp3", "张三", "新题目", old,
+        )
+        assertEquals("2026.12.14.周一上午.张三.新题目.mp3", target.name)
+    }
+
+    @Test
+    fun `resolveRename returns the file itself when the name is unchanged`() {
+        val dir = File("build/tmp/namer-rename-same")
+        dir.mkdirs()
+        val old = File(dir, "2026.12.14.周一上午.张三.讲道.mp3")
+        old.writeText("data")
+        val target = RecordingFileNamer.resolveRename(
+            "2026.12.14.周一上午", "mp3", "张三", "讲道", old,
+        )
+        assertEquals(old.absolutePath, target.absolutePath)
+    }
+
+    @Test
+    fun `resolveRename avoids an existing target by adding a collision number`() {
+        val dir = File("build/tmp/namer-rename-collide")
+        dir.mkdirs()
+        val old = File(dir, "2026.12.14.周一上午.张三.旧题目.mp3")
+        old.writeText("data")
+        val existing = File(dir, "2026.12.14.周一上午.张三.新题目.mp3")
+        existing.writeText("occupied")
+        val target = RecordingFileNamer.resolveRename(
+            "2026.12.14.周一上午", "mp3", "张三", "新题目", old,
+        )
+        assertEquals("2026.12.14.周一上午.张三.新题目2.mp3", target.name)
+    }
+
+    @Test
+    fun `resolveRename normalises a dotted extension and defaults to mp3`() {
+        val dir = File("build/tmp/namer-rename-ext")
+        dir.mkdirs()
+        val old = File(dir, "2026.12.14.周一上午.张三.旧题目.wav")
+        old.writeText("data")
+        val target = RecordingFileNamer.resolveRename(
+            "2026.12.14.周一上午", ".wav", "张三", "新题目", old,
+        )
+        assertEquals("2026.12.14.周一上午.张三.新题目.wav", target.name)
+    }
 }

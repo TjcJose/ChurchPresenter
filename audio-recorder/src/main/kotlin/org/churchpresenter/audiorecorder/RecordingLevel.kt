@@ -83,7 +83,7 @@ internal fun RecordingLevelDisplay(
             stringResource(Res.string.recorder_level_right), right, rightPeakHold,
         )
         Spacer(Modifier.width(12.dp))
-        RecordingWaveform(levels, style, Modifier.weight(1f).height(48.dp))
+        RecordingWaveform(levels, style, Modifier.weight(1f).height(84.dp))
     }
 }
 
@@ -102,7 +102,7 @@ private fun VerticalLevelMeter(
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(14.dp))
         Spacer(Modifier.width(4.dp))
-        LevelMeterBar(level, peakHold, Modifier.width(14.dp).height(48.dp))
+        LevelMeterBar(level, peakHold, Modifier.width(18.dp).height(84.dp))
     }
 }
 

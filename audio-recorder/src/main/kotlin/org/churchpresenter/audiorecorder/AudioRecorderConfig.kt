@@ -53,6 +53,7 @@ import org.churchpresenter.strings.generated.resources.recorder_format
 import org.churchpresenter.strings.generated.resources.recorder_gain
 import org.churchpresenter.strings.generated.resources.recorder_level_indicator_always
 import org.churchpresenter.strings.generated.resources.recorder_output_folder
+import org.churchpresenter.strings.generated.resources.recorder_shared_folder
 import org.churchpresenter.strings.generated.resources.recorder_source_system
 import org.churchpresenter.strings.generated.resources.recorder_waveform
 import org.churchpresenter.strings.generated.resources.recorder_waveform_bars
@@ -93,6 +94,42 @@ internal fun RecordingConfigDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                // The two behaviour toggles share a line so the dialog is not a stack of single
+                // checkboxes; the second (level indicator) was its own row before.
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Checkbox(
+                        checked = viewModel.autoGain,
+                        onCheckedChange = { viewModel.selectAutoGain(it) },
+                    )
+                    Text(stringResource(Res.string.recorder_auto_gain), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.width(24.dp))
+                    Checkbox(
+                        checked = viewModel.showLevelIndicatorAlways,
+                        onCheckedChange = { viewModel.selectShowLevelIndicatorAlways(it) },
+                    )
+                    Text(
+                        stringResource(Res.string.recorder_level_indicator_always),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                // Manual gain: boost a quiet input or tame a loud one. Persisted, so it survives a
+                // restart; applied when the next recording starts (the ffmpeg volume filter is fixed
+                // for a run).
+                val minGain = AudioRecorderViewModel.MIN_GAIN_DB.toFloat()
+                val maxGain = AudioRecorderViewModel.MAX_GAIN_DB.toFloat()
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(Res.string.recorder_gain), modifier = Modifier.width(110.dp))
+                    Slider(
+                        value = viewModel.gainDb.toFloat(),
+                        onValueChange = { viewModel.selectGain(it.roundToInt()) },
+                        valueRange = minGain..maxGain,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(gainLabel(viewModel.gainDb), modifier = Modifier.width(52.dp))
+                }
+                // Format and bitrate sit below the gain: the recording choices read better grouped
+                // under the level controls than at the top.
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.recorder_format), modifier = Modifier.width(110.dp))
                     FormatDropdown(
@@ -111,59 +148,23 @@ internal fun RecordingConfigDialog(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Checkbox(
-                        checked = viewModel.autoGain,
-                        onCheckedChange = { viewModel.selectAutoGain(it) },
-                    )
-                    Text(stringResource(Res.string.recorder_auto_gain), style = MaterialTheme.typography.bodyMedium)
-                }
-                // Manual gain: boost a quiet input or tame a loud one. Persisted, so it survives a
-                // restart; applied when the next recording starts (the ffmpeg volume filter is fixed
-                // for a run).
-                val minGain = AudioRecorderViewModel.MIN_GAIN_DB.toFloat()
-                val maxGain = AudioRecorderViewModel.MAX_GAIN_DB.toFloat()
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(Res.string.recorder_gain), modifier = Modifier.width(110.dp))
-                    Slider(
-                        value = viewModel.gainDb.toFloat(),
-                        onValueChange = { viewModel.selectGain(it.roundToInt()) },
-                        valueRange = minGain..maxGain,
+                    Text(stringResource(Res.string.recorder_waveform), modifier = Modifier.width(110.dp))
+                    WaveformStylePicker(
+                        selected = viewModel.waveformStyle,
+                        onSelect = { viewModel.selectWaveformStyle(it) },
                         modifier = Modifier.weight(1f),
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text(gainLabel(viewModel.gainDb), modifier = Modifier.width(52.dp))
                 }
-                WaveformStylePicker(
-                    selected = viewModel.waveformStyle,
-                    onSelect = { viewModel.selectWaveformStyle(it) },
-                    modifier = Modifier.fillMaxWidth(),
+                FolderFieldRow(
+                    label = stringResource(Res.string.recorder_output_folder),
+                    value = viewModel.outputDirectory,
+                    onValueChange = { viewModel.updateOutputDirectory(it) },
                 )
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Checkbox(
-                        checked = viewModel.showLevelIndicatorAlways,
-                        onCheckedChange = { viewModel.selectShowLevelIndicatorAlways(it) },
-                    )
-                    Text(
-                        stringResource(Res.string.recorder_level_indicator_always),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                Text(stringResource(Res.string.recorder_output_folder), style = MaterialTheme.typography.bodySmall)
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = viewModel.outputDirectory,
-                        onValueChange = { viewModel.updateOutputDirectory(it) },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    OutlinedButton(onClick = {
-                        val chosen = pickDirectory(viewModel.outputDirectory)
-                        if (chosen != null) viewModel.updateOutputDirectory(chosen)
-                    }) {
-                        Text(stringResource(Res.string.recorder_choose_folder))
-                    }
-                }
+                FolderFieldRow(
+                    label = stringResource(Res.string.recorder_shared_folder),
+                    value = viewModel.sharedFolder,
+                    onValueChange = { viewModel.updateSharedFolder(it) },
+                )
             }
         },
         confirmButton = {
@@ -173,6 +174,33 @@ internal fun RecordingConfigDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
         },
     )
+}
+
+/**
+ * A label on the left with a folder field and a "choose" button on the right, the layout every
+ * folder setting in the dialog shares so the label column lines up (the old layout had the output
+ * label above its field, which looked different from the rows beside it).
+ */
+@Suppress("FunctionNaming")
+@Composable
+private fun FolderFieldRow(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(label, modifier = Modifier.width(110.dp))
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+        )
+        Spacer(Modifier.width(8.dp))
+        OutlinedButton(onClick = { pickDirectory(value)?.let(onValueChange) }) {
+            Text(stringResource(Res.string.recorder_choose_folder))
+        }
+    }
 }
 
 @Suppress("FunctionNaming")
@@ -289,6 +317,10 @@ internal fun pickDirectory(current: String): String? {
     } else null
 }
 
+/**
+ * The three clickable waveform choices, labelled by the dialog's row so the label column lines up
+ * with the other settings. One of them is always selected.
+ */
 @Suppress("FunctionNaming")
 @Composable
 internal fun WaveformStylePicker(
@@ -296,17 +328,14 @@ internal fun WaveformStylePicker(
     onSelect: (WaveformStyle) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(Res.string.recorder_waveform), style = MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            WaveformStyle.entries.forEach { style ->
-                WaveformStyleOption(
-                    style = style,
-                    selected = style == selected,
-                    onClick = { onSelect(style) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        WaveformStyle.entries.forEach { style ->
+            WaveformStyleOption(
+                style = style,
+                selected = style == selected,
+                onClick = { onSelect(style) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
