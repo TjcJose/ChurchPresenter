@@ -23,4 +23,13 @@ data class KeyboardShortcutSettings(
      * on what is live there, so the step keys keep working.
      */
     val focusSearchOnTabOpen: Boolean = true,
+    /**
+     * Hand keyboard focus back to the active tab when the operator has been idle: if the window is
+     * in front and the tab is active but does not hold focus (the operator clicked the preview panel
+     * or the schedule, for instance), then after [refocusIdleSeconds] of no key or mouse input the
+     * tab is focused again, so its arrow keys and Go Live key work without clicking first.
+     */
+    val refocusOnIdle: Boolean = true,
+    /** How long the operator can be idle before [refocusOnIdle] re-focuses the active tab. */
+    val refocusIdleSeconds: Int = 20,
 )

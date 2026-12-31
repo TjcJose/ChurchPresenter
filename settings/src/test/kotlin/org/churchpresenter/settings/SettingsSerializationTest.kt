@@ -102,6 +102,14 @@ class SettingsSerializationTest {
     }
 
     @Test
+    fun `keyboard shortcut settings round-trip including the auto-refocus fields`() {
+        assertRoundTrips(KeyboardShortcutSettings())
+        assertRoundTrips(KeyboardShortcutSettings(refocusOnIdle = false, refocusIdleSeconds = 60))
+        assertEquals(true, KeyboardShortcutSettings().refocusOnIdle, "auto-refocus defaults to on")
+        assertEquals(20, KeyboardShortcutSettings().refocusIdleSeconds, "the default idle is 20 seconds")
+    }
+
+    @Test
     fun `copy produces a value that no longer equals the original`() {
         assertNotEquals(AnnouncementsSettings(), AnnouncementsSettings().copy(text = "changed"))
         assertNotEquals(AppSettings(), AppSettings().copy(settingsVersion = 999))

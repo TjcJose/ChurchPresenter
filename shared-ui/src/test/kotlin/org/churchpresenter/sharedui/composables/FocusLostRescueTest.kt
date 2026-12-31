@@ -65,6 +65,52 @@ class FocusLostRescueTest {
         assertFalse(s.bannerVisible, "active=false gates the banner off entirely")
     }
 
+    // ── shouldAutoRefocus ───────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `auto refocus fires when the tab is active, the window focused, the tab unfocused and idle`() {
+        val s = state(active = true)
+        s.windowFocused = true
+        s.onFocusChanged(false)
+        assertTrue(s.shouldAutoRefocus(idleMillis = 20_000, timeoutMillis = 20_000))
+        assertTrue(s.shouldAutoRefocus(idleMillis = 30_000, timeoutMillis = 20_000))
+    }
+
+    @Test
+    fun `auto refocus waits for the full idle timeout`() {
+        val s = state(active = true)
+        s.windowFocused = true
+        s.onFocusChanged(false)
+        assertFalse(
+            s.shouldAutoRefocus(idleMillis = 19_999, timeoutMillis = 20_000),
+            "an operator who is still working is not idle",
+        )
+    }
+
+    @Test
+    fun `auto refocus does not fire while the tab already holds focus`() {
+        val s = state(active = true)
+        s.windowFocused = true
+        s.onFocusChanged(true)
+        assertFalse(s.shouldAutoRefocus(idleMillis = 60_000, timeoutMillis = 20_000))
+    }
+
+    @Test
+    fun `auto refocus does not fire while the window is not in front`() {
+        val s = state(active = true)
+        s.windowFocused = false
+        s.onFocusChanged(false)
+        assertFalse(s.shouldAutoRefocus(idleMillis = 60_000, timeoutMillis = 20_000))
+    }
+
+    @Test
+    fun `auto refocus does not fire when the tab is inactive`() {
+        val s = state(active = false)
+        s.windowFocused = true
+        s.onFocusChanged(false)
+        assertFalse(s.shouldAutoRefocus(idleMillis = 60_000, timeoutMillis = 20_000))
+    }
+
     // ── onFocusChanged / onPointerPress with no host window ──────────────────────────────────
 
     @Test

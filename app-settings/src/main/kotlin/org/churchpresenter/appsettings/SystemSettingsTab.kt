@@ -377,6 +377,7 @@ private fun GeneralCard(
                 }
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            RefocusIdleSettingsRows(settings, onSettingsChange)
             TabLabelsRow(
                 style = settings.tabLabelStyle,
                 margin = settings.tabLabelMargin,

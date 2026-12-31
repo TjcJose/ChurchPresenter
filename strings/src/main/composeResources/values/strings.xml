@@ -347,6 +347,10 @@
     <string name="songs_browse_paused_hint">Arrow keys paused — this is not the live song. %1$s: go live · %2$s: back to live</string>
     <string name="focus_search_on_tab_open">Focus search when opening a tab</string>
     <string name="focus_search_on_tab_open_hint">Opening Bible, Songs or Dictionary puts the cursor in the search box, unless that tab is already live</string>
+    <string name="auto_refocus_on_idle">Re-focus keyboard after idle</string>
+    <string name="auto_refocus_on_idle_hint">If the app is in front and this tab is active, take keyboard focus back after you stop using the keyboard and mouse, so the arrow keys and Go Live work without clicking first</string>
+    <string name="auto_refocus_idle_seconds">Idle time before re-focus</string>
+    <string name="auto_refocus_idle_seconds_value">%1$d s</string>
     <string name="shortcut_scope_mouse_hint">Gestures, which cannot be rebound</string>
     <string name="shortcut_conflicts_none">No conflicts</string>
     <string name="shortcut_conflicts_one">1 conflict</string>

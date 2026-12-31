@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -75,8 +76,54 @@ fun rememberFocusLostRescue(
             }
         }
     }
+    // Auto-refocus after idle: if the window is in front, this tab is active but does not hold
+    // focus (the operator clicked the preview panel or the schedule), and the operator has not
+    // touched the keyboard or mouse for the configured timeout, hand the tab focus back so its
+    // arrow keys and Go Live key work without clicking the banner first. Event-driven: the
+    // snapshotFlow observes the focus state and the window's last input, so nothing polls, and the
+    // `delay` is a single suspension to the end of the idle period — re-armed by the next input's
+    // snapshot write.
+    val idleAutoRefocus = LocalFocusIdleAutoRefocus.current
+    LaunchedEffect(state.windowFocused, state.active, idleAutoRefocus) {
+        val auto = idleAutoRefocus ?: return@LaunchedEffect
+        snapshotFlow {
+            AutoRefocusSnapshot(
+                windowFocused = state.windowFocused,
+                active = state.active,
+                tabHasFocus = state.tabHasFocus,
+                wickTyping = guide?.wickTyping == true,
+                lastInputMs = auto.tracker.lastInputMs.value,
+            )
+        }.collect { c ->
+            // Each check is its own early return: one compound condition here is complex enough to
+            // trip detekt's ComplexCondition, and four single checks read the same.
+            if (!c.windowFocused) return@collect
+            if (!c.active) return@collect
+            if (c.tabHasFocus) return@collect
+            if (c.wickTyping) return@collect
+            val wait = (auto.timeoutMillis - (System.currentTimeMillis() - c.lastInputMs)).coerceAtLeast(0)
+            if (wait > 0) delay(wait)
+            // Re-check with fresh state: input during the wait restarts the countdown on the next
+            // snapshot emission, and any focus regained — or Wick typing — aborts the refocus.
+            if (state.shouldAutoRefocus(auto.tracker.idleMillis(), auto.timeoutMillis) &&
+                guide?.wickTyping != true
+            ) {
+                state.restoreAwtFocusOwner()
+                requester.requestFocus()
+            }
+        }
+    }
     return state
 }
+
+/** What the idle auto-refocus observes; see the [rememberFocusLostRescue] effect that collects it. */
+private data class AutoRefocusSnapshot(
+    val windowFocused: Boolean,
+    val active: Boolean,
+    val tabHasFocus: Boolean,
+    val wickTyping: Boolean,
+    val lastInputMs: Long,
+)
 
 /** The rescue banner. Renders nothing while focus is healthy. */
 @Composable

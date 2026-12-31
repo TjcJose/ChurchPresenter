@@ -3,10 +3,12 @@ package org.churchpresenter.app.churchpresenter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.dp
 import org.churchpresenter.audiorecorder.engine.WaveformStyle
@@ -29,8 +32,13 @@ import org.churchpresenter.liveoutput.PresenterManager
 import org.churchpresenter.qa.QAManager
 import org.churchpresenter.stt.STTManager
 import org.churchpresenter.settings.AppSettings
+import org.churchpresenter.settings.KeyboardShortcutSettings
 import org.churchpresenter.settings.QuickBackground
 import org.churchpresenter.theme.ThemeMode
+import org.churchpresenter.sharedui.composables.FocusIdleAutoRefocus
+import org.churchpresenter.sharedui.composables.FocusIdleTracker
+import org.churchpresenter.sharedui.composables.LocalFocusIdleAutoRefocus
+import org.churchpresenter.sharedui.composables.focusIdleInputHook
 import java.awt.Window as AwtWindow
 
 /**
@@ -169,15 +177,15 @@ fun MainDesktop(
         TrailingEffects()
         PlaybackWiring()
 
-        Box(
-            modifier = modifier
-                .fillMaxSize()
+        // The window root tracks key/click/scroll input so a tab's rescue can re-focus after idle.
+        IdleAwareWindowRoot(
+            keyboard = appSettings.keyboardShortcutSettings,
+            modifier = modifier.fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                // Focus rings appear once Tab is used anywhere in the window, from any control.
                 .noteTabNavigation(LocalFocusVisibility.current)
                 .focusRequester(mainFocusRequester)
-                .focusable()
-                .onPreviewKeyEvent { keyEvent -> handleMainDesktopKey(keyEvent, keyContext()) }
+                .focusable(),
+            onKey = { keyEvent -> handleMainDesktopKey(keyEvent, keyContext()) },
         ) {
             MainDesktopPanels(appSettings, onSettingsChange, remember(scope) { panelSlots() })
             // While a recording is running, a round level disc sits to the left of the Wick lamp,
@@ -197,5 +205,39 @@ fun MainDesktop(
         }
 
         MainDesktopDialogs()
+    }
+}
+
+/**
+ * The main window's root: the window-level idle tracker behind the tabs' focus-lost rescue, and the
+ * content the tracker wraps. The tracker marks any key, click or scroll as operator input; a tab's
+ * rescue reads it to re-focus itself after the operator has been idle (see [FocusIdleAutoRefocus]).
+ */
+@Composable
+private fun IdleAwareWindowRoot(
+    keyboard: KeyboardShortcutSettings,
+    modifier: Modifier,
+    onKey: (KeyEvent) -> Boolean,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val idleTracker = remember { FocusIdleTracker() }
+    val idleAutoRefocus = remember(keyboard) {
+        if (keyboard.refocusOnIdle) {
+            FocusIdleAutoRefocus(idleTracker, keyboard.refocusIdleSeconds * 1000L)
+        } else {
+            null
+        }
+    }
+    CompositionLocalProvider(LocalFocusIdleAutoRefocus provides idleAutoRefocus) {
+        Box(
+            modifier = modifier
+                .focusIdleInputHook(idleTracker)
+                .onPreviewKeyEvent { keyEvent ->
+                    idleTracker.markInput()
+                    onKey(keyEvent)
+                },
+        ) {
+            content()
+        }
     }
 }

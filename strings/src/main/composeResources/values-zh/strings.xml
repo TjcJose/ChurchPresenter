@@ -285,6 +285,10 @@
     <string name="songs_browse_paused_hint">方向键已暂停 — 这不是上屏中的歌曲。%1$s：上屏 · %2$s：返回上屏内容</string>
     <string name="focus_search_on_tab_open">打开标签页时聚焦搜索框</string>
     <string name="focus_search_on_tab_open_hint">打开圣经、歌曲或词典时将光标放入搜索框，除非该标签页已在上屏</string>
+    <string name="auto_refocus_on_idle">空闲后重新聚焦键盘</string>
+    <string name="auto_refocus_on_idle_hint">如果应用在最前方且当前标签页处于激活状态，在你停止使用键盘和鼠标后自动把键盘焦点交还给该标签页，这样方向键和“上屏”无需先点击即可生效</string>
+    <string name="auto_refocus_idle_seconds">重新聚焦前的空闲时间</string>
+    <string name="auto_refocus_idle_seconds_value">%1$d 秒</string>
     <string name="shortcut_scope_mouse_hint">手势操作，无法重新绑定</string>
     <string name="shortcut_conflicts_none">无冲突</string>
     <string name="shortcut_conflicts_one">1 处冲突</string>

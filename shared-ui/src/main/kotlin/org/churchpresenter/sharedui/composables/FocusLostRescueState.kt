@@ -46,6 +46,14 @@ class FocusLostRescueState(
         tabHasFocus = hasFocus
     }
 
+    /**
+     * True when the idle auto-refocus should fire: the tab is active, the window is in front, the
+     * tab does not hold focus (so its keys would be dead), and the operator has been idle for at
+     * least [timeoutMillis] since the last key or mouse input anywhere in the window.
+     */
+    internal fun shouldAutoRefocus(idleMillis: Long, timeoutMillis: Long): Boolean =
+        active && windowFocused && !tabHasFocus && idleMillis >= timeoutMillis
+
     /** The banner's click action: heal AWT if wedged, then re-take Compose focus. */
     fun rescue() {
         resyncWedgedWindowFocus()

@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -155,4 +156,21 @@ class SystemSettingsTogglesTest {
             assertTrue(read().helper.snoozedUntil.isEmpty())
             onNodeWithText("Show dismissed suggestions again").assertIsNotEnabled()
         }
+
+    @Test
+    fun `the auto-refocus toggle writes its own setting`() = runComposeUiTest {
+        val read = tab(AppSettings())
+        assertTrue(read().keyboardShortcutSettings.refocusOnIdle, "auto-refocus starts on")
+        press("Re-focus keyboard after idle")
+        assertFalse(read().keyboardShortcutSettings.refocusOnIdle)
+    }
+
+    @Test
+    fun `the auto-refocus seconds button cycles the idle time`() = runComposeUiTest {
+        val read = tab(AppSettings())
+        assertEquals(20, read().keyboardShortcutSettings.refocusIdleSeconds)
+        onNodeWithTag("auto_refocus_idle_seconds_button").performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(30, read().keyboardShortcutSettings.refocusIdleSeconds, "20 cycles to the next duration")
+    }
 }
