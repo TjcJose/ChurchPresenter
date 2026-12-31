@@ -132,6 +132,50 @@ class HymnProjectionReclaimTest {
     }
 
     @Test
+    fun `reopening the hymn tab keeps the page the operator left`() = runComposeUiTest {
+        val folder = imageFolder("001", slides = 3)
+        val hymn = HymnItem("001", "Alpha", folder, null, null)
+        val viewModel = HymnViewModel(library = { listOf(hymn) }).apply {
+            rescan()
+            select(hymn)
+        }
+        val slidesViewModel = PresentationViewModel(AppSettings())
+        val output = RecordingSlidesOutput()
+        val showPane = mutableStateOf(true)
+
+        setContent {
+            MaterialTheme {
+                if (showPane.value) {
+                    HymnSlidePane(
+                        hymn = viewModel.selectedHymn,
+                        slidesViewModel = slidesViewModel,
+                        presenterManager = output,
+                        viewModel = viewModel,
+                    )
+                }
+            }
+        }
+
+        // The hymn loads, and the operator pages to slide 2.
+        waitUntil("the hymn's slides load", 10_000) { slidesViewModel.slideFiles.isNotEmpty() }
+        slidesViewModel.selectSlide(1)
+        assertEquals(1, slidesViewModel.selectedSlideIndex, "the operator is on slide 2")
+
+        // The tab is rebuilt on a switch away and back (it leaves composition), so the pane is
+        // disposed and re-composed with the same hymn. The page must not jump back to slide 1.
+        runOnIdle { showPane.value = false }
+        waitForIdle()
+        runOnIdle { showPane.value = true }
+        waitForIdle()
+
+        assertEquals(
+            1,
+            slidesViewModel.selectedSlideIndex,
+            "reopening the hymn must not jump back to page 1",
+        )
+    }
+
+    @Test
     fun `switching hymns while nothing is on air does not start the projection`() = runComposeUiTest {
         val firstFolder = imageFolder("001")
         val secondFolder = imageFolder("002")
@@ -168,9 +212,11 @@ class HymnProjectionReclaimTest {
     // ── Fixtures ────────────────────────────────────────────────────────────────────────────────
 
     /** A folder with one genuinely decodable JPEG, as a hymn's slides folder would be. */
-    private fun imageFolder(name: String): File =
+    private fun imageFolder(name: String, slides: Int = 1): File =
         Files.createTempDirectory("cp-hymn-$name").toFile().also { dir ->
-            ImageIO.write(BufferedImage(16, 9, BufferedImage.TYPE_INT_RGB), "jpg", File(dir, "1.jpg"))
+            repeat(slides) { index ->
+                ImageIO.write(BufferedImage(16, 9, BufferedImage.TYPE_INT_RGB), "jpg", File(dir, "${index + 1}.jpg"))
+            }
         }
 
     /** Records what the hymn pane told the output, and reports the same state back. */

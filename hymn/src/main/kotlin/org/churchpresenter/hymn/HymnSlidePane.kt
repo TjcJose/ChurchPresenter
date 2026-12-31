@@ -208,7 +208,15 @@ internal fun HymnSlidePane(
             // loaded — a row plays the hymn it names, never whatever the tab last showed. The flag
             // is reset once handled, so a later click or search never re-fires it.
             LaunchedEffect(folder.absolutePath, goLive) {
-                slidesViewModel.loadImageFolder(folder)
+                // A go-live always re-lists the folder: the schedule row plays the hymn it names from
+                // its first page, exactly as before. Otherwise re-list only when the hymn actually
+                // changed — the tab is rebuilt on every visit and this effect re-runs with the same
+                // folder, and `loadImageFolder` resets the page to slide 1, so an unconditional reload
+                // would jump back to the first page on every switch away and back. The view model
+                // survives (it is owned by the main screen), so the operator's page is still there.
+                if (goLive || slidesViewModel.selectedPresentation?.absolutePath != folder.absolutePath) {
+                    slidesViewModel.loadImageFolder(folder)
+                }
                 if (goLive && presenterManager != null && slidesViewModel.slideFiles.isNotEmpty()) {
                     hymnGoLiveRevealing(
                         viewModel, slidesViewModel, presenterManager,
