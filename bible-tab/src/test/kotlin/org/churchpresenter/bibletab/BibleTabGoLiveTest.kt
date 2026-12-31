@@ -2,6 +2,7 @@
 
 package org.churchpresenter.bibletab
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.churchpresenter.sharedui.models.Presenting
@@ -171,4 +172,31 @@ class BibleTabGoLiveTest {
                 "multi-verse mode must not linger into the next selection after going live",
             )
         }
+
+    @Test
+    fun `rebuilding the tab keeps a multi-verse passage on the projection`() {
+        val tabVisits = mutableStateOf(0)
+        bibleTab(isPresenting = true, tabVisit = tabVisits) { vm, reports ->
+            // A three-verse passage goes on screen, which clears the multi-verse selection.
+            vm.selectVerse(0)
+            vm.ctrlClickVerse(1)
+            vm.ctrlClickVerse(2)
+            waitForIdle()
+            actionButton(BibleLabel.GO_LIVE).performClick()
+            waitForIdle()
+
+            assertEquals("1-3", reports.selectedVerses.last().first().verseRange, "the whole passage is on screen")
+
+            // The app rebuilds the tab on a switch away and back (key(tabVisit.value)); the passage
+            // on screen must not be replaced by its first verse.
+            runOnIdle { tabVisits.value++ }
+            waitForIdle()
+
+            assertEquals(
+                "1-3",
+                reports.selectedVerses.last().first().verseRange,
+                "rebuilding the tab keeps the whole passage on screen, not its first verse",
+            )
+        }
+    }
 }

@@ -174,6 +174,14 @@ internal fun BibleTabScope.BibleSelectionEffects(viewModel: BibleViewModel) {
     // (multiVerse on) so it leaves the send to goLiveWithHistory. After that clears multiVerse, a
     // later run would otherwise republish only the range's first verse.
     LaunchedEffect(verseSelectionToken) {
+        // The tab is rebuilt on every visit and this effect re-runs with the same token. While a
+        // passage is on air, a re-run pushes the selection over it: a multi-verse go-live clears the
+        // multi-verse selection, so the push would replace the passage on screen with only its first
+        // verse. Skip the re-publish unless the selection actually changed since the last push.
+        if (currentIsPresenting && verseSelectionToken == viewModel.lastPublishedVerseToken) {
+            return@LaunchedEffect
+        }
+
         if (viewModel.multiVerseEnabled.value && currentIsPresenting) return@LaunchedEffect
 
         if (splitBrowseMode) return@LaunchedEffect
@@ -181,6 +189,7 @@ internal fun BibleTabScope.BibleSelectionEffects(viewModel: BibleViewModel) {
             val selectedVerses = viewModel.getSelectedVerses()
             if (selectedVerses.isNotEmpty()) {
                 onVerseSelected(selectedVerses)
+                viewModel.lastPublishedVerseToken = verseSelectionToken
 
                 if (currentIsPresenting && autoFollowLiveToken == autoFollowTokenGate.lastHandled) {
                     val primary = selectedVerses.first()

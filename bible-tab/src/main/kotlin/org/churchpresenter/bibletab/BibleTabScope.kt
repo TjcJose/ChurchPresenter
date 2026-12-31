@@ -220,6 +220,7 @@ internal class BibleTabScope(
 
         if (selectedVerses.isNotEmpty()) {
             onVerseSelected(selectedVerses)
+            viewModel.lastPublishedVerseToken = viewModel.verseSelectionToken.value
         }
         primaryVerse?.let { v ->
             onInstanceLinkSendVerse?.invoke(v.bookName, v.chapter, v.verseNumber, v.verseText, v.verseRange)

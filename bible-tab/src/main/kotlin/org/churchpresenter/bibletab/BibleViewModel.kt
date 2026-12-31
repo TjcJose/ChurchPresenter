@@ -158,6 +158,12 @@ class BibleViewModel(
 
     val verseSelectionToken: State<Int> = _verseSelectionToken
 
+    // The token value whose verses were last pushed to the presenter. The selection effect re-runs
+    // on every visit (the tab leaves composition on switch), and after a multi-verse go-live clears
+    // the multi-verse selection a re-run with the same token would put only its first verse over the
+    // passage on screen. -1 means nothing published yet.
+    internal var lastPublishedVerseToken = -1
+
     internal val _multiVerseEnabled = mutableStateOf(false)
 
     val multiVerseEnabled: State<Boolean> = _multiVerseEnabled
